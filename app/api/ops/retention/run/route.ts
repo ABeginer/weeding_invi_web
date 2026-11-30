@@ -1,11 +1,11 @@
 import { json, readBody } from "@/lib/server/http";
 import { opsRoute, recordAuditLog } from "@/lib/server/ops";
 import { coded } from "@/lib/server/owner";
-import { purgeExpiredFreeWeddings } from "@/lib/server/retention";
+import { purgeExpiredWeddings } from "@/lib/server/retention";
 import { deletePhotoObject } from "@/lib/server/storage";
 
 /**
- * Chạy job xoá dữ liệu hết hạn (gói free quá 30 ngày).
+ * Chạy job xoá dữ liệu hết hạn (gói free quá 180 ngày, Standard quá 760 ngày, Pro quá 1125 ngày).
  * `dryRun: true` chỉ liệt kê ứng viên, không xoá gì.
  */
 export const POST = opsRoute(async (req, admin) => {
@@ -19,8 +19,13 @@ export const POST = opsRoute(async (req, admin) => {
     );
   }
 
+  const rawPlan = body?.plan;
+  const plan =
+    rawPlan === "free" || rawPlan === "pro" || rawPlan === "vip" ? rawPlan : "free";
+
   const dryRun = body?.dryRun === true;
-  const result = await purgeExpiredFreeWeddings({
+  const result = await purgeExpiredWeddings({
+    plan,
     dryRun,
     deleteObject: dryRun ? undefined : deletePhotoObject,
   });
@@ -30,7 +35,7 @@ export const POST = opsRoute(async (req, admin) => {
     action: dryRun ? "RETENTION_DRY_RUN" : "RETENTION_PURGE",
     targetType: "wedding",
     targetId: "batch",
-    reason: `${dryRun ? "Kiểm tra" : "Xoá"} dữ liệu hết hạn (${result.candidates.length} thiệp, cutoff ${result.cutoff}): ${reason}`,
+    reason: `${dryRun ? "Kiểm tra" : "Xoá"} dữ liệu hết hạn gói ${plan} (${result.candidates.length} thiệp, ${result.r2Deleted} tệp R2, cutoff ${result.cutoff}): ${reason}`,
   });
 
   return json(result);

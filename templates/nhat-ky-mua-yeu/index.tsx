@@ -914,7 +914,7 @@ const DiaryHeroStage = React.forwardRef<
               src={heroUrl}
               alt={`Ảnh cưới ${groomName} và ${brideName}`}
               onLoad={onHeroImageLoad}
-              className="h-full w-full object-cover object-center"
+              className="h-full w-full object-cover object-[50%_25%]"
             />
           </div>
 
@@ -2589,7 +2589,7 @@ export function NhatKyMuaYeuTemplate({
                                       decoding="async"
                                       src={photoUrl}
                                       alt={personName}
-                                      className="h-full w-full object-cover object-top"
+                                      className="h-full w-full object-cover object-[50%_28%]"
                                     />
                                   </div>
                                 )}
@@ -3096,7 +3096,7 @@ export function NhatKyMuaYeuTemplate({
                                   decoding="async"
                                   src={photoSrc}
                                   alt={photoAlt}
-                                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                  className="h-full w-full object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-105"
                                 />
                               </div>
                             </button>

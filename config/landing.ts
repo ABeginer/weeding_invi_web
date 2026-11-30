@@ -26,7 +26,7 @@ export const LANDING_COPY = {
     eyebrow: "Gửi thiệp online một cách nhanh chóng",
     title: "Trao gửi lời mời trân trọng đến từng vị khách quý",
     description:
-      "Tạo thiệp cưới online tự động đổi cách xưng hô theo vai vế, cá nhân hóa ảnh hiển thị Zalo và quản lý bàn tiệc thông minh. Lưu trữ 6 tháng, không giới hạn lượt xem.",
+      "Tạo thiệp cưới online tự động đổi cách xưng hô theo vai vế, cá nhân hóa ảnh hiển thị Zalo và quản lý bàn tiệc thông minh. Lưu trữ 6 tháng, dùng thử miễn phí cho 20 khách mời.",
     primaryCta: "Tạo thiệp miễn phí",
     secondaryCta: "Xem bộ sưu tập mẫu",
     authenticatedCta: "Tạo thiệp miễn phí",

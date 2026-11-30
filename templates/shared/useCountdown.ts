@@ -36,14 +36,17 @@ export function useWeddingCountdown(dateInput?: string, timeInput?: string): Cou
 
   React.useEffect(() => {
     if (!targetIso) {
-      setState(null);
-      return;
+      const clearId = window.setTimeout(() => setState(null), 0);
+      return () => window.clearTimeout(clearId);
     }
-    setState(calcTimeLeft(targetIso));
+    const initId = window.setTimeout(() => setState(calcTimeLeft(targetIso)), 0);
     const timer = window.setInterval(() => {
       setState(calcTimeLeft(targetIso));
     }, 1000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initId);
+      window.clearInterval(timer);
+    };
   }, [targetIso]);
 
   if (!dateInput || !targetIso) return null;

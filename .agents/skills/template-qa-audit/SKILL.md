@@ -45,6 +45,9 @@ Duyệt toàn bộ 43 route `/qa/<id>?opened=1` qua Chrome hệ thống (`{ chan
    - Chạm thẻ phụ trái/phải (`offset ±1`): thẻ xoay ra giữa và `[data-mobile-template-popup="true"]` bằng `0` (không bật nhầm popup).
    - Chạm gọn thẻ trung tâm hoặc `[data-mobile-template-trigger="true"]` mở popup nhưng khóa ghost-click `~450ms` (không tự nhảy sang `/mau/...` hay `/tao-thiep`); vuốt ngang đổi mẫu và vuốt dọc cuộn thiệp không mở popup.
 7. Chụp screenshot mobile `390×844` và desktop `/mau/<id>` cho các mẫu tiêu biểu/vừa sửa và tự xem ảnh bằng `read_file`.
+8. **Lưu ý kỹ thuật khi kiểm chứng Playwright WebKit trên `/mau/<id>?embed=1` (Windows):**
+   - Route `?embed=1` đặt `html, body { overflow: hidden }` và cuộn bên trong `div.landing-theme.overflow-y-auto`, đồng thời tự bật `enableAutoScroll` sau `2.5s`. Sau khi mở bìa, dừng Auto-Scroll bằng `await page.touchscreen.tap(195, 420)` + `WheelEvent` (KHÔNG dùng `page.mouse.wheel(...)` vì mobile WebKit không hỗ trợ) và cuộn bằng `scroller.scrollTop` thay vì `window.scrollTo`.
+   - Khởi chạy `next start` trực tiếp qua `spawn(process.execPath, [nextCli, "start", "-p", port])` (KHÔNG dùng `shell: true` với `npx.cmd`) và dọn tiến trình con đồng bộ bằng `execFileSync("taskkill", ["/pid", String(server.pid), "/T", "/F"])` trong `finally` để script luôn thoát sạch.
 
 ## Bước 3 — Dọn dẹp & Xác minh sau lần sửa cuối
 1. Xóa sạch toàn bộ script, log `.txt`, ảnh `.png` tạm trong `scripts/` và kiểm tra lại bằng `Get-ChildItem scripts/`.

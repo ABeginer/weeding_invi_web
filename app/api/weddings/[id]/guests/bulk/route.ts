@@ -2,6 +2,11 @@ import { getGuestLimitMessage, getPlanLimits } from "@/config/plans";
 import { authRoute, fail, json, readBody, text, UUID_RE } from "@/lib/server/http";
 import { toGuest, type GuestRow } from "@/lib/server/mappers";
 import { db } from "@/lib/server/supabase";
+import {
+  TRIAL_GUEST_LIFETIME_MESSAGE,
+  TRIAL_GUEST_LIMIT_MESSAGE,
+  TRIAL_MAX_GUESTS,
+} from "@/lib/server/trial";
 import { getOwnedWedding } from "@/lib/server/weddings";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -60,10 +65,19 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   if (countError) throw countError;
   const currentCount = count ?? 0;
 
-  const maxGuests = getPlanLimits(wedding.plan).guests;
+  const isTrialWedding =
+    wedding.plan === "free" && wedding.trial_plan === "pro";
+  const maxGuests = isTrialWedding
+    ? TRIAL_MAX_GUESTS
+    : getPlanLimits(wedding.plan).guests;
   if (maxGuests !== null && currentCount + items.length > maxGuests) {
     const remaining = Math.max(0, maxGuests - currentCount);
-    return fail(getGuestLimitMessage(wedding.plan, remaining), 403);
+    return fail(
+      isTrialWedding
+        ? TRIAL_GUEST_LIMIT_MESSAGE
+        : getGuestLimitMessage(wedding.plan, remaining),
+      403,
+    );
   }
 
   const rowsToInsert = items.map((item) => ({
@@ -78,7 +92,32 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
     .insert(rowsToInsert)
     .select("*");
 
-  if (error) throw error;
+  if (error) {
+    const code = (error as { code?: string }).code ?? "";
+    const msg = (error as { message?: string }).message ?? "";
+    if (
+      code === "P0001" &&
+      (msg.includes("TRIAL_GUEST_LIMIT_REACHED") ||
+        msg.includes("TRIAL_GUEST_LIFETIME_LIMIT_REACHED") ||
+        msg.includes("FREE_GUEST_LIMIT_REACHED") ||
+        msg.includes("FREE_GUEST_LIFETIME_LIMIT_REACHED"))
+    ) {
+      if (msg.includes("TRIAL_GUEST_LIFETIME_LIMIT_REACHED")) {
+        return fail(TRIAL_GUEST_LIFETIME_MESSAGE, 403);
+      }
+      if (msg.includes("TRIAL_GUEST_LIMIT_REACHED")) {
+        return fail(TRIAL_GUEST_LIMIT_MESSAGE, 403);
+      }
+      const remaining = Math.max(0, (maxGuests ?? 20) - currentCount);
+      return fail(
+        msg.includes("FREE_GUEST_LIFETIME_LIMIT_REACHED")
+          ? "Tiệc Miễn phí đã dùng hết lượt tạo/thay thế khách (tối đa 25 lượt cho 20 khách). Nâng cấp gói Standard để không giới hạn khách mời."
+          : getGuestLimitMessage(wedding.plan, remaining),
+        403,
+      );
+    }
+    throw error;
+  }
   const createdRows = (data ?? []) as GuestRow[];
 
   // Gán events nếu có — xác minh eventIds thuộc đúng thiệp hiện tại (chống IDOR xuyên tenant)
@@ -170,7 +209,7 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
         ? text(body.tableNumber, 50)
         : null;
     if (rawTable !== null && wedding.plan !== "vip") {
-      return fail("Tính năng xếp bàn và thẻ check-in chỉ khả dụng trên gói VIP.", 403);
+      return fail("Tính năng xếp bàn và thẻ check-in chỉ khả dụng trên gói Pro.", 403);
     }
     patch.table_number = rawTable;
   }

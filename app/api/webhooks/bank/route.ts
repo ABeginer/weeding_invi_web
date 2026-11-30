@@ -68,10 +68,28 @@ export const POST = route(async (req: Request) => {
         const currentPlan = (currentWedding?.plan as "free" | "pro" | "vip" | undefined) ?? "free";
         const targetPlan = order.plan as "pro" | "vip";
         if ((PLAN_RANK[targetPlan] ?? 0) > (PLAN_RANK[currentPlan] ?? 0)) {
-          const { error: planError } = await client
+          let { error: planError } = await client
             .from("weddings")
-            .update({ plan: targetPlan })
+            .update({
+              plan: targetPlan,
+              trial_plan: null,
+              trial_expires_at: null,
+            })
             .eq("id", order.wedding_id);
+
+          if (
+            planError &&
+            (planError.code === "42703" ||
+              planError.code === "PGRST204" ||
+              /\btrial_plan\b|\btrial_expires_at\b/i.test(planError.message ?? ""))
+          ) {
+            const retry = await client
+              .from("weddings")
+              .update({ plan: targetPlan })
+              .eq("id", order.wedding_id);
+            planError = retry.error;
+          }
+
           if (planError) throw planError;
         }
       }

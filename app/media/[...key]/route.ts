@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { fail, route } from "@/lib/server/http";
 import { getDefaultEdgeCache } from "@/lib/server/edge-cache";
 import { getPhotoObject, isValidMediaStorageKey } from "@/lib/server/storage";
@@ -18,9 +19,10 @@ export const GET = route(async (req: Request, { params }: Ctx) => {
     return fail("Không tìm thấy ảnh.", 404);
   }
 
-  // R2 key là bất biến; cache theo URL ở data center hiện tại để không đọc R2
-  // lại cho mỗi lượt xem (tiết kiệm Class B + CPU của Worker).
-  const cache = getDefaultEdgeCache();
+  const rangeHeader = req.headers.get("range");
+
+  // R2 key là bất biến; cache theo URL ở data center hiện tại (bỏ qua khi có Range để giữ chuẩn 206 cho iOS Safari)
+  const cache = !rangeHeader ? getDefaultEdgeCache() : null;
   const cacheKey = cache
     ? new Request(new URL(req.url).toString(), { method: "GET" })
     : null;
@@ -39,7 +41,6 @@ export const GET = route(async (req: Request, { params }: Ctx) => {
   }
 
   const totalLength = obj.bytes.byteLength;
-  const rangeHeader = req.headers.get("range");
 
   // Hỗ trợ HTTP Range (206 Partial Content) — bắt buộc để phát/tua nhạc .mp3 ổn định trên iOS Safari
   if (rangeHeader) {
@@ -82,10 +83,16 @@ export const GET = route(async (req: Request, { params }: Ctx) => {
   });
 
   if (cache && cacheKey) {
+    const putPromise = cache.put(cacheKey, response.clone()).catch(() => undefined);
     try {
-      await cache.put(cacheKey, response.clone());
+      const cf = getCloudflareContext();
+      if (cf?.ctx?.waitUntil) {
+        cf.ctx.waitUntil(putPromise);
+      } else {
+        void putPromise;
+      }
     } catch {
-      // Bỏ qua: vẫn trả ảnh cho khách.
+      void putPromise;
     }
   }
 

@@ -161,6 +161,27 @@ const DynamicMotThoiDeNho = dynamic(() => import("./mot-thoi-de-nho"), {
 const DynamicSenNgocTramNam = dynamic(() => import("./sen-ngoc-tram-nam"), {
   loading: () => <TemplateLoadingFallback />,
 });
+const DynamicTinhKhoiBanMai = dynamic(() => import("./tinh-khoi-ban-mai"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicPhiaSauAnhNang = dynamic(() => import("./phia-sau-anh-nang"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicMotNgayTrongTreo = dynamic(() => import("./mot-ngay-trong-treo"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicTheArchiveOfUs = dynamic(() => import("./the-archive-of-us"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicTungManhKyUc = dynamic(() => import("./tung-manh-ky-uc"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicNhungNgayMinhCoNhau = dynamic(() => import("./nhung-ngay-minh-co-nhau"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicMuaThuong = dynamic(() => import("./mua-thuong"), {
+  loading: () => <TemplateLoadingFallback />,
+});
 const DynamicLongPhungEp2 = dynamic(() => import("./long-phung-ep2"), {
   loading: () => <TemplateLoadingFallback />,
 });
@@ -312,6 +333,27 @@ function TemplatePreviewRendererInner({
     case "sen-ngoc-tram-nam":
     case "sen_ngoc_tram_nam":
       return <DynamicSenNgocTramNam {...props} />;
+    case "tinh-khoi-ban-mai":
+    case "tinh_khoi_ban_mai":
+      return <DynamicTinhKhoiBanMai {...props} />;
+    case "phia-sau-anh-nang":
+    case "phia_sau_anh_nang":
+      return <DynamicPhiaSauAnhNang {...props} />;
+    case "mot-ngay-trong-treo":
+    case "mot_ngay_trong_treo":
+      return <DynamicMotNgayTrongTreo {...props} />;
+    case "the-archive-of-us":
+    case "the_archive_of_us":
+      return <DynamicTheArchiveOfUs {...props} />;
+    case "tung-manh-ky-uc":
+    case "tung_manh_ky_uc":
+      return <DynamicTungManhKyUc {...props} />;
+    case "nhung-ngay-minh-co-nhau":
+    case "nhung_ngay_minh_co_nhau":
+      return <DynamicNhungNgayMinhCoNhau {...props} />;
+    case "mua-thuong":
+    case "mua_thuong":
+      return <DynamicMuaThuong {...props} />;
     case "vuonkinh-xanh":
       return <DynamicVuonkinhXanh {...props} />;
     case "basic-1":

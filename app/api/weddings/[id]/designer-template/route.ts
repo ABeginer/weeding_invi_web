@@ -7,6 +7,7 @@ import {
 } from "@/lib/server/designer";
 import { toWedding, type WeddingRow } from "@/lib/server/mappers";
 import { db } from "@/lib/server/supabase";
+import { buildTrialExpirationIso, getWeddingTrialState } from "@/lib/server/trial";
 import { getOwnedWedding } from "@/lib/server/weddings";
 import type { WeddingDesignerTemplateInfo } from "@/lib/types";
 
@@ -91,8 +92,12 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   if (template.status !== "published") {
     return fail("Mẫu thiết kế chưa được xuất bản.", 409);
   }
-  if (!isTemplateAllowedForPlan(wedding.plan, template.plan)) {
-    return fail(getTemplateLockedMessage(wedding.plan, template.plan), 403);
+  const effectivePlan = getWeddingTrialState(wedding).effectivePlan;
+  if (wedding.plan === "free" && !wedding.trial_plan && template.plan === "pro") {
+    patch.trial_plan = "pro";
+    patch.trial_expires_at = buildTrialExpirationIso();
+  } else if (!isTemplateAllowedForPlan(effectivePlan, template.plan)) {
+    return fail(getTemplateLockedMessage(effectivePlan, template.plan), 403);
   }
 
   let version = template.version;

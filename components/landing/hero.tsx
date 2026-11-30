@@ -230,7 +230,7 @@ export function HeroSection() {
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[#6B655E] lg:justify-start">
                 <span>Miễn phí tạo & sửa</span>
                 <span className="text-[#B89B72]" aria-hidden="true">·</span>
-                <span>Không giới hạn lượt xem</span>
+                <span>Miễn phí cho 20 khách</span>
                 <span className="text-[#B89B72]" aria-hidden="true">·</span>
                 <span>Tối ưu hiển thị Zalo</span>
               </p>

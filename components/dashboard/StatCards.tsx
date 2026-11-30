@@ -265,7 +265,7 @@ export function StatCards({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {/* Sổ mừng */}
         <Link
-          href="/dashboard/so-mung"
+          href={`/dashboard/so-mung?weddingId=${encodeURIComponent(weddingId)}`}
           className="group flex items-center justify-between rounded-2xl border border-[#E8E2D9] bg-white p-4 shadow-2xs transition-all duration-200 hover:border-[#B89B72] hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]/40"
         >
           <div className="flex items-center gap-3">
@@ -296,7 +296,7 @@ export function StatCards({
               <h4 className="text-sm font-semibold text-[#1F1D1A] group-hover:text-[#7A1C24] transition-colors">
                 Bàn tiệc & Check-in
               </h4>
-              <p className="truncate text-xs text-[#6B655E]">Mã PIN trợ lý, QR đón khách VIP</p>
+              <p className="truncate text-xs text-[#6B655E]">Mã PIN trợ lý, QR đón khách Pro</p>
             </div>
           </div>
           <ChevronRight className="h-4 w-4 shrink-0 text-[#B89B72] transition-transform duration-200 group-hover:translate-x-0.5" />

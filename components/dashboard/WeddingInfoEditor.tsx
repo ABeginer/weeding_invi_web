@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
   Gift,
   GripVertical,
@@ -21,7 +23,9 @@ import {
   getPlanLabel,
   isTemplateAllowedForPlan,
 } from "@/config/plans";
-import { ApiError, assignDesignerTemplate, deletePhoto, deleteWedding, listDesignerTemplateOptions, uploadPhoto, uploadStoryPhoto } from "@/lib/api";
+import { ApiError, assignDesignerTemplate, deletePhoto, deleteWedding, listDesignerTemplateOptions, updateWedding, uploadPhoto, uploadStoryPhoto } from "@/lib/api";
+import { buildVietQrImageUrl, VIETNAM_BANKS } from "@/lib/banks";
+import { getWeddingTrialState } from "@/lib/server/trial";
 import { compressImage, formatSavedSize } from "@/lib/image/compress";
 import {
   GIFT_ACCOUNT_MAX_LENGTH,
@@ -48,6 +52,7 @@ import {
   collectDesignerTextFields,
   collectDesignerImageFields,
 } from "@/lib/designer-fields";
+import { CollaboratorsCard } from "./CollaboratorsCard";
 import { DesignerFieldsEditor } from "./DesignerFieldsEditor";
 import { MusicEditor } from "./MusicEditor";
 
@@ -71,6 +76,8 @@ interface WeddingInfoEditorProps {
   onSave: () => Promise<boolean>;
   onResetDraft: () => void;
   onDeleted: () => void;
+  onOpenUpgrade?: (plan: "pro" | "vip") => void;
+  onSlugChanged?: (nextSlug: string) => void;
 }
 
 /**
@@ -100,6 +107,7 @@ interface PickerTemplate {
   kind: "code" | "designer";
   isPlaceholder?: boolean;
   styleTags?: string[];
+  thumbnail?: string;
 }
 
 function readBlobAsDataUrl(blob: Blob): Promise<string> {
@@ -128,8 +136,13 @@ export function WeddingInfoEditor({
   onSave,
   onResetDraft,
   onDeleted,
+  onOpenUpgrade,
+  onSlugChanged,
 }: WeddingInfoEditorProps) {
   const { showToast } = useToast();
+  const [slugDraft, setSlugDraft] = React.useState(wedding.slug);
+  const [savingSlug, setSavingSlug] = React.useState(false);
+  const [slugError, setSlugError] = React.useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
   const [qrBusySlot, setQrBusySlot] = React.useState<"gift-groom" | "gift-bride" | null>(
@@ -234,6 +247,7 @@ export function WeddingInfoEditor({
       kind: "code",
       isPlaceholder: tpl.isPlaceholder,
       styleTags: tpl.styleTags,
+      thumbnail: tpl.snapshotImage || tpl.previewImage,
     }));
     const designer: PickerTemplate[] = designerOptions.map((tpl) => ({
       id: tpl.id,
@@ -863,9 +877,10 @@ export function WeddingInfoEditor({
                           tpl.kind === "designer"
                             ? selectedDesigner?.id === tpl.id
                             : !selectedDesigner && draftTemplateId === tpl.id;
+                        const effectivePlan = getWeddingTrialState(wedding).effectivePlan;
                         const allowed =
                           !tpl.isPlaceholder &&
-                          (isTemplateAllowedForPlan(wedding.plan, tpl.plan) ||
+                          (isTemplateAllowedForPlan(effectivePlan, tpl.plan) ||
                             tpl.id === wedding.templateId ||
                             (tpl.kind === "designer" && selectedDesigner?.id === tpl.id));
                         const busy = designerBusyId === tpl.id;
@@ -873,20 +888,40 @@ export function WeddingInfoEditor({
                           <li key={`${tpl.kind}-${tpl.id}`}>
                             <button
                               type="button"
-                              disabled={!allowed || Boolean(designerBusyId)}
+                              disabled={tpl.isPlaceholder || Boolean(designerBusyId)}
                               onClick={() => {
-                                if (!allowed) return;
+                                if (!allowed) {
+                                  if (!tpl.isPlaceholder && onOpenUpgrade) {
+                                    onOpenUpgrade(tpl.plan === "vip" ? "vip" : "pro");
+                                  }
+                                  return;
+                                }
                                 void handlePickerSelect(tpl);
                               }}
                               className={cn(
-                                "flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-xs transition-colors",
+                                "flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors",
                                 isSelected ? "bg-accent-soft" : "bg-bg hover:bg-surface-alt",
-                                (!allowed || designerBusyId) && "cursor-not-allowed opacity-60",
+                                (tpl.isPlaceholder || designerBusyId) && "cursor-not-allowed opacity-60",
                               )}
                             >
-                              <span className="min-w-0">
-                                <span className="block truncate font-semibold text-fg">{tpl.name}</span>
-                                <span className="block truncate text-[11px] text-fg-muted">{tpl.subtitle}</span>
+                              <span className="flex min-w-0 items-center gap-2.5">
+                                {tpl.thumbnail ? (
+                                  <img
+                                    src={tpl.thumbnail}
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-11 w-8 shrink-0 rounded-md border border-border object-cover object-top"
+                                  />
+                                ) : (
+                                  <span className="flex h-11 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-fg-muted">
+                                    <LayoutTemplate className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </span>
+                                )}
+                                <span className="min-w-0">
+                                  <span className="block truncate font-semibold text-fg">{tpl.name}</span>
+                                  <span className="block truncate text-[11px] text-fg-muted">{tpl.subtitle}</span>
+                                </span>
                               </span>
                               <span className="flex shrink-0 items-center gap-1.5">
                                 {busy && <Loader2 className="h-3 w-3 animate-spin text-accent-text" aria-hidden="true" />}
@@ -1145,20 +1180,25 @@ export function WeddingInfoEditor({
                 <div>
                   <p className="text-xs font-medium text-fg">3 màu dress code</p>
                   <div className="mt-2 grid grid-cols-3 gap-2">
-                    {["Đỏ rượu", "Hồng đào", "Hồng phấn"].map((label, index) => (
-                      <label key={label} className="block text-[10px] text-fg-muted">
-                        {label}
-                        <input
-                          type="color"
-                          value={
-                            draftContent.dressCode?.[index] ??
-                            ["#6B1E2B", "#B35A6B", "#F6B8C6"][index]
-                          }
-                          onChange={(event) => updateDressCode(index, event.target.value)}
-                          className="mt-1 h-10 w-full rounded-lg border border-border bg-bg px-1"
-                        />
-                      </label>
-                    ))}
+                    {["Màu chính", "Màu phụ 1", "Màu phụ 2"].map((label, index) => {
+                      const hex =
+                        draftContent.dressCode?.[index] ??
+                        ["#6B1E2B", "#B35A6B", "#F6B8C6"][index];
+                      return (
+                        <label key={label} className="block text-[10px] text-fg-muted">
+                          <span className="flex items-center justify-between">
+                            <span>{label}</span>
+                            <span className="font-mono uppercase">{hex}</span>
+                          </span>
+                          <input
+                            type="color"
+                            value={hex}
+                            onChange={(event) => updateDressCode(index, event.target.value)}
+                            className="mt-1 h-10 w-full rounded-lg border border-border bg-bg px-1"
+                          />
+                        </label>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1342,7 +1382,7 @@ export function WeddingInfoEditor({
                     Kéo thả để đổi thứ tự. Phần đang ẩn không hiện trong danh sách.
                   </p>
                   <div className="mt-2 space-y-1.5">
-                    {orderedSections.map((key) => (
+                    {orderedSections.map((key, idx) => (
                       <div
                         key={key}
                         data-section-row={key}
@@ -1354,16 +1394,44 @@ export function WeddingInfoEditor({
                         )}
                       >
                         <span className="min-w-0 flex-1 truncate">{sectionLabels[key]}</span>
-                        <span
-                          role="button"
-                          tabIndex={0}
-                          onPointerDown={startSectionDrag(key)}
-                          aria-label={`Kéo để đổi thứ tự: ${sectionLabels[key]}`}
-                          title="Kéo để đổi thứ tự"
-                          className="flex h-8 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text active:cursor-grabbing active:border-accent"
-                        >
-                          <GripVertical className="h-4 w-4" aria-hidden="true" />
-                        </span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => {
+                              const next = [...orderedSections];
+                              [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                              onDraftChange({ ...draftContent, sectionOrder: next });
+                            }}
+                            aria-label={`Đưa lên: ${sectionLabels[key]}`}
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text disabled:cursor-not-allowed disabled:opacity-35"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === orderedSections.length - 1}
+                            onClick={() => {
+                              const next = [...orderedSections];
+                              [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                              onDraftChange({ ...draftContent, sectionOrder: next });
+                            }}
+                            aria-label={`Đưa xuống: ${sectionLabels[key]}`}
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text disabled:cursor-not-allowed disabled:opacity-35"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onPointerDown={startSectionDrag(key)}
+                            aria-label={`Kéo để đổi thứ tự: ${sectionLabels[key]}`}
+                            title="Kéo để đổi thứ tự"
+                            className="flex h-8 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text active:cursor-grabbing active:border-accent"
+                          >
+                            <GripVertical className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1544,6 +1612,17 @@ export function WeddingInfoEditor({
                     <p className="mt-1 text-[11px] text-fg-muted">
                       Nâng cấp gói để thêm mốc kỷ niệm, chia sẻ câu chuyện tình yêu mộc mạc và chân thành trên thiệp cưới.
                     </p>
+                    {onOpenUpgrade && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        className="mt-3"
+                        onClick={() => onOpenUpgrade("pro")}
+                      >
+                        Nâng cấp lên Standard ngay
+                      </Button>
+                    )}
                   </div>
                 ) : storyMilestones.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border bg-bg/50 p-4 text-center">
@@ -1674,7 +1753,8 @@ export function WeddingInfoEditor({
               </Card>
             )}
 
-            {/* Thẻ vai diễn & Lời tự bạch cặp đôi (Cast Dossier) */}
+            {/* Thẻ vai diễn & Lời tự bạch cặp đôi (chỉ hiện ở các mẫu phong cách Hồng Kông / Điện ảnh) */}
+            {["hong-kong", "saigon-retro", "ngay-xua-co-mot-chuyen-tinh"].includes(draftTemplateId) && (
             <Card className="space-y-4 p-4 sm:p-5">
               <div className="flex items-center justify-between">
                 <div>
@@ -1705,6 +1785,17 @@ export function WeddingInfoEditor({
                   <p className="mt-1 text-[11px] text-fg-muted">
                     Nâng cấp gói để cá nhân hóa lời thoại và danh xưng điện ảnh trên thẻ lật của hai bạn.
                   </p>
+                  {onOpenUpgrade && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() => onOpenUpgrade("pro")}
+                    >
+                      Nâng cấp lên Standard ngay
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -1796,6 +1887,7 @@ export function WeddingInfoEditor({
                 </div>
               )}
             </Card>
+            )}
           </div>
         )}
 
@@ -1812,7 +1904,7 @@ export function WeddingInfoEditor({
                 </p>
               </div>
               <Link
-                href="/dashboard/so-mung"
+                href={`/dashboard/so-mung?weddingId=${encodeURIComponent(wedding.id)}`}
                 className="inline-flex items-center gap-1 rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-medium text-accent-text transition-colors hover:border-accent"
               >
                 <span>Mở Sổ mừng</span>
@@ -1842,6 +1934,31 @@ export function WeddingInfoEditor({
                   maxLength={40}
                   placeholder="Tài khoản Nhà ..."
                 />
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-fg">
+                    Chọn nhanh ngân hàng (tự sinh VietQR)
+                  </label>
+                  <select
+                    value={
+                      VIETNAM_BANKS.find(
+                        (b) =>
+                          b.shortName.toLowerCase() ===
+                          draftContent.gift.groomBankName.trim().toLowerCase(),
+                      )?.shortName ?? ""
+                    }
+                    onChange={(e) => {
+                      if (e.target.value) updateGift({ groomBankName: e.target.value });
+                    }}
+                    className="h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-xs text-fg focus:border-accent focus:outline-none"
+                  >
+                    <option value="">-- Chọn ngân hàng phổ biến --</option>
+                    {VIETNAM_BANKS.map((bank) => (
+                      <option key={bank.bin} value={bank.shortName}>
+                        {bank.shortName} ({bank.bin})
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <Input
                   label="Ngân hàng"
                   value={draftContent.gift.groomBankName}
@@ -1866,18 +1983,50 @@ export function WeddingInfoEditor({
                   placeholder="0123456789"
                   error={fieldErrors["gift.groomAccountNumber"]}
                 />
+                {(() => {
+                  const autoQr = buildVietQrImageUrl(
+                    draftContent.gift.groomBankName,
+                    draftContent.gift.groomAccountNumber,
+                    draftContent.gift.groomAccountName,
+                  );
+                  if (!autoQr || groomQrPhoto) return null;
+                  return (
+                    <div className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5">
+                      <img
+                        src={autoQr}
+                        alt="VietQR tự động Tài khoản 1"
+                        loading="lazy"
+                        decoding="async"
+                        className="h-16 w-16 shrink-0 rounded-md border border-border bg-white object-contain"
+                      />
+                      <p className="text-[11px] leading-relaxed text-emerald-900">
+                        <strong>VietQR tự động:</strong> Đã nhận diện ngân hàng &amp; số tài khoản. Khách mở thiệp có thể quét mã ngay mà không cần tự chụp ảnh QR.
+                      </p>
+                    </div>
+                  );
+                })()}
 
                 <div className="border-t border-border/80 pt-3">
                   <p className="text-xs font-medium text-fg">Ảnh QR Nhà trai</p>
                   {wedding.plan === "free" ? (
                     <p className="mt-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-xs text-text">
                       {getPhotoLimitMessage("free", "gift")}{" "}
-                      <Link
-                        href="/#bang-gia"
-                        className="font-semibold text-text underline"
-                      >
-                        Xem bảng giá
-                      </Link>
+                      {onOpenUpgrade ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenUpgrade("pro")}
+                          className="cursor-pointer font-semibold text-accent-text underline"
+                        >
+                          Nâng cấp Standard ngay
+                        </button>
+                      ) : (
+                        <Link
+                          href="/#bang-gia"
+                          className="font-semibold text-text underline"
+                        >
+                          Xem bảng giá
+                        </Link>
+                      )}
                     </p>
                   ) : (
                     <div className="mt-2 flex items-center gap-3">
@@ -2008,12 +2157,22 @@ export function WeddingInfoEditor({
                   {wedding.plan === "free" ? (
                     <p className="mt-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-xs text-text">
                       {getPhotoLimitMessage("free", "gift")}{" "}
-                      <Link
-                        href="/#bang-gia"
-                        className="font-semibold text-text underline"
-                      >
-                        Xem bảng giá
-                      </Link>
+                      {onOpenUpgrade ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenUpgrade("pro")}
+                          className="cursor-pointer font-semibold text-accent-text underline"
+                        >
+                          Nâng cấp Standard ngay
+                        </button>
+                      ) : (
+                        <Link
+                          href="/#bang-gia"
+                          className="font-semibold text-text underline"
+                        >
+                          Xem bảng giá
+                        </Link>
+                      )}
                     </p>
                   ) : (
                     <div className="mt-2 flex items-center gap-3">
@@ -2100,6 +2259,113 @@ export function WeddingInfoEditor({
               plan={wedding.plan}
               content={draftContent}
               onChange={onDraftChange}
+              onOpenUpgrade={onOpenUpgrade}
+            />
+
+            {/* Đổi đường dẫn thiệp (slug) */}
+            <Card className="space-y-3 p-4 sm:p-5">
+              <div>
+                <h3 className="font-sans text-base font-semibold text-fg">
+                  Đường dẫn thiệp cưới (Link chung)
+                </h3>
+                <p className="mt-0.5 text-xs text-fg-muted">
+                  Chỉnh sửa phần cuối đường dẫn <code className="font-mono text-fg">/w/{wedding.slug}</code>. Lưu ý: nếu bạn đã gửi link chung cũ cho khách, hãy gửi lại link mới sau khi đổi.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                <div className="flex-1">
+                  <Input
+                    label="Mã đường dẫn mới (chữ thường, số và dấu gạch ngang)"
+                    value={slugDraft}
+                    onChange={(e) => {
+                      setSlugDraft(e.target.value.toLowerCase());
+                      setSlugError(null);
+                    }}
+                    placeholder="minh-khoi-thao-nguyen"
+                    maxLength={40}
+                    error={slugError ?? undefined}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  loading={savingSlug}
+                  disabled={savingSlug || slugDraft.trim() === wedding.slug}
+                  onClick={async () => {
+                    setSlugError(null);
+                    setSavingSlug(true);
+                    try {
+                      const updated = await updateWedding(wedding.id, {
+                        slug: slugDraft.trim(),
+                      });
+                      setSlugDraft(updated.slug);
+                      onSlugChanged?.(updated.slug);
+                      showToast(`Đã đổi đường dẫn thiệp thành /w/${updated.slug}`, "success");
+                    } catch (err) {
+                      setSlugError(
+                        err instanceof Error ? err.message : "Không thể đổi đường dẫn lúc này.",
+                      );
+                    } finally {
+                      setSavingSlug(false);
+                    }
+                  }}
+                >
+                  Lưu đường dẫn
+                </Button>
+              </div>
+            </Card>
+
+            {/* Video Pre-wedding & Thông báo Email RSVP */}
+            <Card className="space-y-3 p-4 sm:p-5">
+              <div>
+                <h3 className="font-sans text-base font-semibold text-fg">
+                  Video Pre-wedding &amp; Thông báo Email
+                </h3>
+                <p className="mt-0.5 text-xs text-fg-muted">
+                  Lưu link video phóng sự cưới (YouTube / TikTok) và nhận email thông báo ngay khi có khách xác nhận tham dự.
+                </p>
+              </div>
+              <Input
+                label="Link Video Pre-wedding (YouTube / TikTok — tùy chọn)"
+                value={draftContent.preWeddingVideoUrl ?? ""}
+                onChange={(e) =>
+                  onDraftChange({
+                    ...draftContent,
+                    preWeddingVideoUrl: e.target.value,
+                  })
+                }
+                placeholder="https://www.youtube.com/watch?v=..."
+                maxLength={500}
+              />
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-bg px-3 py-2.5 text-xs">
+                <span>
+                  <strong className="block font-medium text-fg">
+                    Gửi Email thông báo khi có khách xác nhận RSVP
+                  </strong>
+                  <span className="text-[11px] text-fg-muted">
+                    Tự động gửi thông báo về email tài khoản của bạn mỗi khi khách gửi phản hồi.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={draftContent.notifyRsvpEmail === true}
+                  onChange={(e) =>
+                    onDraftChange({
+                      ...draftContent,
+                      notifyRsvpEmail: e.target.checked,
+                    })
+                  }
+                  className="h-4 w-4 accent-[#7A1C24]"
+                />
+              </label>
+            </Card>
+
+            {/* Đồng quản lý Cô dâu / Chú rể / Gia đình */}
+            <CollaboratorsCard
+              weddingId={wedding.id}
+              plan={wedding.plan}
+              onOpenUpgrade={onOpenUpgrade}
             />
           </div>
         )}

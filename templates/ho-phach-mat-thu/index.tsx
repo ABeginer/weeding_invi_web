@@ -554,7 +554,7 @@ const AmberEnvelopeHeroStage = React.forwardRef<HTMLDivElement, AmberEnvelopeHer
                     src={heroPhotoUrl}
                     alt="Ảnh cưới Polaroid"
                     onLoad={onHeroPhotoLoad}
-                    className="w-full h-full object-cover rounded-xs"
+                    className="w-full h-full object-cover object-[50%_20%] rounded-xs"
                   />
                 ) : (
                   <div className="w-full h-full bg-[#F3ECE1] border border-[#DFCBB5] rounded-xs flex flex-col items-center justify-center p-4 text-center">
@@ -587,7 +587,7 @@ const AmberEnvelopeHeroStage = React.forwardRef<HTMLDivElement, AmberEnvelopeHer
                     src={heroPhotoUrl}
                     alt="Ảnh cưới Polaroid"
                     onLoad={onHeroPhotoLoad}
-                    className="w-full h-full object-cover rounded-xs"
+                    className="w-full h-full object-cover object-[50%_20%] rounded-xs"
                   />
                 ) : (
                   <div className="w-full h-full bg-[#F3ECE1] border border-[#DFCBB5] rounded-xs flex flex-col items-center justify-center p-4 text-center">
@@ -2803,7 +2803,7 @@ export function HoPhachMatThuTemplate({
                               decoding="async"
                               src={albumPhotos[activePhotoIdx]?.url}
                               alt="Ảnh kỷ niệm"
-                              className="w-full h-full object-cover transition-all duration-500 hover:scale-105 cursor-pointer"
+                              className="w-full h-full object-cover object-[50%_20%] transition-all duration-500 hover:scale-105 cursor-pointer"
                               onClick={() => setLightboxIndex(activePhotoIdx)}
                             />
 
@@ -2845,7 +2845,7 @@ export function HoPhachMatThuTemplate({
                                     : "border-transparent opacity-60 hover:opacity-100",
                                 )}
                               >
-                                <img loading="lazy" decoding="async" src={p.url} alt="" className="w-full h-full object-cover" />
+                                <img loading="lazy" decoding="async" src={p.url} alt="" className="w-full h-full object-cover object-[50%_20%]" />
                               </button>
                             ))}
                           </div>

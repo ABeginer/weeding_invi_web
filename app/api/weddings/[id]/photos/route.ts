@@ -13,6 +13,7 @@ import {
   detectImageMimeFromBytes,
   putPhotoObject,
 } from "@/lib/server/storage";
+import { safeDeleteUnreferencedStorageKeys } from "@/lib/server/storage-cleanup";
 import { db } from "@/lib/server/supabase";
 import { getOwnedWedding, listWeddingPhotos } from "@/lib/server/weddings";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
@@ -233,9 +234,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
       .delete()
       .eq("wedding_id", wedding.id)
       .in("id", Array.from(replaceTargetIds));
-    await Promise.allSettled(
-      replaceStorageKeys.map((key) => deletePhotoObject(key)),
-    );
+    await safeDeleteUnreferencedStorageKeys(replaceStorageKeys);
   }
 
   const photo = toPhoto(inserted as PhotoRow);

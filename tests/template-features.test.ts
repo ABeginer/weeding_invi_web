@@ -38,8 +38,8 @@ function readRegistryProTemplates(): RegistrySummaryItem[] {
 describe("config/template-features.ts — chuẩn hóa mô tả riêng mẫu Standard", () => {
   const proTemplates = readRegistryProTemplates();
 
-  it("toàn bộ 10/10 mẫu Standard (pro) đều có extraFeatureIds đầy đủ và resolve được nhãn", () => {
-    assert.equal(proTemplates.length, 10);
+  it("toàn bộ 17/17 mẫu Standard (pro) đều có extraFeatureIds đầy đủ và resolve được nhãn", () => {
+    assert.equal(proTemplates.length, 17);
     for (const tpl of proTemplates) {
       assert.ok(tpl.extraFeatureIds.length > 0, `${tpl.id} thiếu extraFeatureIds`);
       const features = getTemplateFeatures(tpl.plan, tpl.extraFeatureIds);
@@ -52,7 +52,20 @@ describe("config/template-features.ts — chuẩn hóa mô tả riêng mẫu Sta
   });
 
   it("các mẫu Standard ngoài bộ Hồng Kông không bị dính mô tả Hồng Kông (K♥ & Q♥, mở vali, cửa VIP, nhũ vàng 24K)", () => {
-    const nonHkProIds = ["hac-vu-luu-ly", "sen-ngoc-tram-nam", "mot-thoi-de-nho", "ho-phach-mat-thu", "nhat-ky-mua-yeu"];
+    const nonHkProIds = [
+      "hac-vu-luu-ly",
+      "sen-ngoc-tram-nam",
+      "mot-thoi-de-nho",
+      "ho-phach-mat-thu",
+      "nhat-ky-mua-yeu",
+      "tinh-khoi-ban-mai",
+      "phia-sau-anh-nang",
+      "mot-ngay-trong-treo",
+      "the-archive-of-us",
+      "tung-manh-ky-uc",
+      "nhung-ngay-minh-co-nhau",
+      "mua-thuong",
+    ];
     const hkOnlyPattern = /K♥|Q♥|vali|cửa\s*(đôi\s*)?VIP|kéo rèm|nhũ vàng 24K|Hương Cảng/i;
 
     for (const id of nonHkProIds) {

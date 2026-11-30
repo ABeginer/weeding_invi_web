@@ -57,6 +57,13 @@ export const COVER_SFX_MAP: Record<CoverSfxType, string> = {
   "vintage-wax-letter": "/sfx/open-envelope.mp3",
   "amber-secret-letter": "/sfx/open-envelope.mp3",
   "diary-tape-peel-fall": "/sfx/open-envelope.mp3",
+  "dawn-silk-curtain": "/sfx/open-silk.mp3",
+  "sunlit-torn-matte": "/sfx/open-silk.mp3",
+  "clear-day-stationery": "/sfx/open-envelope.mp3",
+  "archive-folder-unfold": "/sfx/open-envelope.mp3",
+  "memory-journal-unfold": "/sfx/open-envelope.mp3",
+  "diary-polaroid-cover": "/sfx/open-envelope.mp3",
+  "harvest-linen-cover": "/sfx/open-envelope.mp3",
 };
 
 export const GIFT_SFX_MAP: Record<GiftSfxType, string> = {
@@ -73,6 +80,13 @@ export const GIFT_SFX_MAP: Record<GiftSfxType, string> = {
   "vintage-kraft-gift": "/sfx/gift-box.mp3",
   "amber-parcel-gift": "/sfx/gift-box.mp3",
   "diary-kraft-parcel": "/sfx/gift-box.mp3",
+  "dawn-linen-gift": "/sfx/gift-box.mp3",
+  "sunlit-linen-gift": "/sfx/gift-box.mp3",
+  "clear-day-gift": "/sfx/gift-box.mp3",
+  "archive-memory-box": "/sfx/gift-box.mp3",
+  "memory-envelope-gift": "/sfx/gift-envelope.mp3",
+  "diary-cotton-gift": "/sfx/gift-box.mp3",
+  "harvest-pouch-gift": "/sfx/gift-pouch.mp3",
 };
 
 const STANDARD_COVER_FOLEY_SET = new Set<string>([
@@ -86,6 +100,13 @@ const STANDARD_COVER_FOLEY_SET = new Set<string>([
   "vintage-wax-letter",
   "amber-secret-letter",
   "diary-tape-peel-fall",
+  "dawn-silk-curtain",
+  "sunlit-torn-matte",
+  "clear-day-stationery",
+  "archive-folder-unfold",
+  "memory-journal-unfold",
+  "diary-polaroid-cover",
+  "harvest-linen-cover",
 ]);
 
 const STANDARD_GIFT_FOLEY_SET = new Set<string>([
@@ -97,6 +118,13 @@ const STANDARD_GIFT_FOLEY_SET = new Set<string>([
   "vintage-kraft-gift",
   "amber-parcel-gift",
   "diary-kraft-parcel",
+  "dawn-linen-gift",
+  "sunlit-linen-gift",
+  "clear-day-gift",
+  "archive-memory-box",
+  "memory-envelope-gift",
+  "diary-cotton-gift",
+  "harvest-pouch-gift",
 ]);
 
 /**
@@ -106,11 +134,25 @@ const PURE_FOLEY_COVER_SET = new Set<string>([
   "vintage-wax-letter",
   "amber-secret-letter",
   "diary-tape-peel-fall",
+  "dawn-silk-curtain",
+  "sunlit-torn-matte",
+  "clear-day-stationery",
+  "archive-folder-unfold",
+  "memory-journal-unfold",
+  "diary-polaroid-cover",
+  "harvest-linen-cover",
 ]);
 const PURE_FOLEY_GIFT_SET = new Set<string>([
   "vintage-kraft-gift",
   "amber-parcel-gift",
   "diary-kraft-parcel",
+  "dawn-linen-gift",
+  "sunlit-linen-gift",
+  "clear-day-gift",
+  "archive-memory-box",
+  "memory-envelope-gift",
+  "diary-cotton-gift",
+  "harvest-pouch-gift",
 ]);
 
 let lastPureCoverFoleyTimestamp = 0;

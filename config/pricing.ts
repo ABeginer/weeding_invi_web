@@ -91,8 +91,8 @@ export const PRICING_ROWS: PricingRow[] = [
     feature: "Nhạc nền",
     values: {
       free: { text: "Nhạc nền có sẵn theo mẫu" },
-      pro: { text: "Nhạc nền có sẵn theo mẫu" },
-      vip: { text: "Nhạc nền có sẵn theo mẫu" },
+      pro: { text: "Nhạc có sẵn + Tải nhạc MP3 riêng" },
+      vip: { text: "Nhạc có sẵn + Tải nhạc MP3 riêng" },
     },
   },
   {
@@ -100,8 +100,8 @@ export const PRICING_ROWS: PricingRow[] = [
     feature: "Ảnh trên thiệp",
     values: {
       free: { text: "5 ảnh" },
-      pro: { text: "30 ảnh album cưới HD" },
-      vip: { text: "50 ảnh album cưới HD" },
+      pro: { text: "50 ảnh album cưới HD" },
+      vip: { text: "100 ảnh album cưới HD" },
     },
   },
   {
@@ -117,7 +117,7 @@ export const PRICING_ROWS: PricingRow[] = [
     id: "views",
     feature: "Lượt xem thiệp",
     values: {
-      free: { text: "Không giới hạn" },
+      free: { text: "30 lượt / link cá nhân" },
       pro: { text: "Không giới hạn" },
       vip: { text: "Không giới hạn" },
     },
@@ -127,8 +127,8 @@ export const PRICING_ROWS: PricingRow[] = [
     feature: "Lưu trữ",
     values: {
       free: { text: "6 tháng" },
-      pro: { text: "1 năm" },
-      vip: { text: "2 năm" },
+      pro: { text: "2 năm" },
+      vip: { text: "3 năm" },
     },
   },
   {
@@ -147,6 +147,42 @@ export const PRICING_ROWS: PricingRow[] = [
       free: { text: "Chỉ hiện thông tin chữ" },
       pro: { text: "2 ảnh QR (nhà trai & nhà gái)" },
       vip: { text: "2 ảnh QR (nhà trai & nhà gái)" },
+    },
+  },
+  {
+    id: "second-wedding",
+    feature: "Thiệp thứ 2 (Nhà Trai / Nhà Gái)",
+    values: {
+      free: { text: "—" },
+      pro: { text: "+39.000đ (nhân bản 1 chạm)" },
+      vip: { text: "+39.000đ (nhân bản 1 chạm)" },
+    },
+  },
+  {
+    id: "led-wall",
+    feature: "Màn hình LED sảnh tiệc",
+    values: {
+      free: { text: "Không có" },
+      pro: { text: "Không có" },
+      vip: { text: "Trình chiếu trực tiếp thời gian thực" },
+    },
+  },
+  {
+    id: "checkin-seating",
+    feature: "Xếp bàn tiệc & Thẻ QR Check-in",
+    values: {
+      free: { text: "Không có" },
+      pro: { text: "Không có" },
+      vip: { text: "Có sẵn kèm sơ đồ bàn" },
+    },
+  },
+  {
+    id: "moderation-pin",
+    feature: "Duyệt ảnh & Mã PIN lễ tân",
+    values: {
+      free: { text: "Không có" },
+      pro: { text: "Không có" },
+      vip: { text: "Cổng trợ lý mã PIN 4 số" },
     },
   },
 ];

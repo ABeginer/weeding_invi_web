@@ -441,7 +441,7 @@ export function DesignerInvitation({
                 <div className="px-3 pt-6">
                   <DesignerAlbum
                     photos={galleryPhotos}
-                    limit={plan === "free" ? 5 : 30}
+                    limit={plan === "free" ? 5 : plan === "vip" ? 100 : 50}
                     accentColor={canvas.accentColor}
                   />
                 </div>
@@ -454,7 +454,7 @@ export function DesignerInvitation({
           <div className="px-3 pt-6">
             <DesignerAlbum
               photos={galleryPhotos}
-              limit={plan === "free" ? 5 : 30}
+              limit={plan === "free" ? 5 : plan === "vip" ? 100 : 50}
               accentColor={canvas.accentColor}
             />
           </div>

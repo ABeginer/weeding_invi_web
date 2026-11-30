@@ -4,6 +4,8 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 const WIDTH = 1200;
 const HEIGHT = 630;
 
+const VALID_STYLES = new Set(["olive", "sage", "blush", "burgundy"]);
+
 function clean(value: string | null, max: number): string {
   return (value ?? "").trim().slice(0, max);
 }
@@ -15,8 +17,9 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const couple = clean(url.searchParams.get("couple"), 80) || "Thiệp cưới online";
   const guest = clean(url.searchParams.get("guest"), 60);
-  const date = clean(url.searchParams.get("date"), 40);
-  const style = clean(url.searchParams.get("style"), 20);
+  const date = clean(url.searchParams.get("date"), 20);
+  const rawStyle = clean(url.searchParams.get("style"), 20).toLowerCase();
+  const style = VALID_STYLES.has(rawStyle) ? rawStyle : "olive";
 
   // Modern Editorial Luxury Palettes
   const palette =

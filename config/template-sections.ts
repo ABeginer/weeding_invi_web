@@ -172,6 +172,41 @@ const TEMPLATE_OVERRIDES: Record<string, Partial<TemplateSections>> = {
     ...DEFAULT_TEMPLATE_SECTIONS,
     couplePhotos: false,
   },
+  "tinh-khoi-ban-mai": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    timelineEditor: false,
+  },
+  "phia-sau-anh-nang": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    timelineEditor: false,
+  },
+  "mot-ngay-trong-treo": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    timelineEditor: false,
+  },
+  "the-archive-of-us": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    timelineEditor: false,
+  },
+  "tung-manh-ky-uc": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    timelineEditor: false,
+  },
+  "nhung-ngay-minh-co-nhau": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    timelineEditor: false,
+  },
+  "mua-thuong": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    timelineEditor: false,
+  },
   "huyen-kim-long-phung": NO_STORY_NO_COUPLE,
   "lam-tu-ngoc-suong": NO_STORY_NO_COUPLE,
   "mac-lam-kim-tuyen": NO_STORY_NO_COUPLE,
@@ -316,6 +351,20 @@ const PHOTO_OVERRIDES: Record<string, Partial<TemplatePhotoSlots>> = {
   "nhat-ky-mua-yeu": { hero: true, couple: true, gallery: true },
   // Sen Ngọc Trăm Năm: có ảnh cưới lồng phong bì xanh rêu ở Hero, 2 ảnh chân dung lật 3D khung cổ điển, có album
   "sen-ngoc-tram-nam": { hero: true, couple: true, gallery: true },
+  // Tinh Khôi Ban Mai: ảnh cưới 3:4 ở Hero, không dùng 2 ảnh chân dung riêng, có album
+  "tinh-khoi-ban-mai": { hero: true, couple: false, gallery: true },
+  // Phía Sau Ánh Nắng: ảnh bìa & photobook 4:5 ở Hero, không dùng 2 ảnh chân dung riêng, có album
+  "phia-sau-anh-nang": { hero: true, couple: false, gallery: true },
+  // Một Ngày Trong Trẻo: ảnh Photobooth 3:4 ở Hero, không dùng 2 ảnh chân dung riêng, có album
+  "mot-ngay-trong-treo": { hero: true, couple: false, gallery: true },
+  // The Archive of Us: ảnh bìa/Hero 4:5 trưng bày bảo tàng, không dùng 2 ảnh chân dung riêng, có album Contact Sheet
+  "the-archive-of-us": { hero: true, couple: false, gallery: true },
+  // Từng Mảnh Ký Ức: ảnh Polaroid bìa & Hero góc dán cổ điển, không dùng 2 ảnh chân dung riêng, có album tự do
+  "tung-manh-ky-uc": { hero: true, couple: false, gallery: true },
+  // Những Ngày Mình Có Nhau: ảnh Polaroid bìa & Hero 2 mặt lật 3D, không dùng 2 ảnh chân dung riêng, có album Polaroid
+  "nhung-ngay-minh-co-nhau": { hero: true, couple: false, gallery: true },
+  // Mùa Thương: ảnh Collage bìa & Hero treo kẹp gỗ dây gai, không dùng 2 ảnh chân dung riêng, có album Collage đa chất liệu
+  "mua-thuong": { hero: true, couple: false, gallery: true },
 };
 
 export function getTemplatePhotos(templateId?: string | null): TemplatePhotoSlots {

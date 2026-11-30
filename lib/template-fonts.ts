@@ -1,10 +1,16 @@
 import {
   Carattere,
+  Charm,
+  Courier_Prime,
   Dancing_Script,
   EB_Garamond,
+  Fraunces,
   Great_Vibes,
   Lora,
+  Mali,
   Montserrat,
+  Newsreader,
+  Patrick_Hand,
   Pinyon_Script,
   Playfair_Display,
   The_Nautigal,
@@ -95,6 +101,56 @@ const montserrat = Montserrat({
   preload: false,
 });
 
+const fraunces = Fraunces({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500"],
+  style: ["normal", "italic"],
+  variable: "--font-fraunces",
+  display: "swap",
+  preload: false,
+});
+
+const charm = Charm({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "700"],
+  variable: "--font-charm",
+  display: "swap",
+  preload: false,
+});
+
+const patrickHand = Patrick_Hand({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400"],
+  variable: "--font-patrick-hand",
+  display: "swap",
+  preload: false,
+});
+
+const courierPrime = Courier_Prime({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "700"],
+  variable: "--font-courier-prime",
+  display: "swap",
+  preload: false,
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
+  display: "swap",
+  preload: false,
+});
+
+const mali = Mali({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500"],
+  variable: "--font-mali",
+  display: "swap",
+  preload: false,
+});
+
 export const TEMPLATE_FONT_VARIABLES = [
   lora.variable,
   playfairDisplay.variable,
@@ -106,4 +162,10 @@ export const TEMPLATE_FONT_VARIABLES = [
   dancingScript.variable,
   greatVibes.variable,
   montserrat.variable,
+  fraunces.variable,
+  charm.variable,
+  patrickHand.variable,
+  courierPrime.variable,
+  newsreader.variable,
+  mali.variable,
 ].join(" ");

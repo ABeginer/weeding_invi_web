@@ -17,13 +17,15 @@ interface CreateWeddingPageProps {
     template?: string;
     designerTemplate?: string;
     date?: string;
+    plan?: string;
   }>;
 }
 
 export default async function CreateWeddingPage({
   searchParams,
 }: CreateWeddingPageProps) {
-  const { template, designerTemplate, date } = await searchParams;
+  const { template, designerTemplate, date, plan } = await searchParams;
+  const initialPlan = plan === "pro" || plan === "vip" ? plan : undefined;
 
   let isAuthenticated = false;
   let userEmail: string | null = null;
@@ -50,6 +52,7 @@ export default async function CreateWeddingPage({
       initialTemplateId={template}
       initialDesignerTemplateId={designerTemplate}
       initialDate={date}
+      initialPlan={initialPlan}
     />
   );
 }

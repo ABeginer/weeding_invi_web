@@ -10,12 +10,12 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Dữ liệu được lưu bao lâu?",
     answer:
-      "Gói Miễn phí lưu 6 tháng, gói Standard lưu 1 năm và gói Pro lưu 2 năm. Bạn có thể nâng cấp bất cứ lúc nào để giữ thiệp lâu hơn.",
+      "Gói Miễn phí lưu 6 tháng, gói Standard lưu 2 năm và gói Pro lưu 3 năm. Bạn có thể nâng cấp bất cứ lúc nào để giữ thiệp lâu hơn.",
   },
   {
     question: "Thiệp có giới hạn lượt xem không?",
     answer:
-      "Không. Tất cả các gói (Miễn phí, Standard và Pro) đều cho khách mở thiệp không giới hạn lượt xem, không tính phí theo lượt.",
+      "Gói Miễn phí hỗ trợ tối đa 30 lượt xem cho mỗi link cá nhân (tối đa 20 khách). Gói Standard và Pro mở không giới hạn lượt xem và có thêm link công khai để gửi nhóm Zalo/Facebook.",
   },
   {
     question: "Thanh toán như thế nào?",
@@ -45,7 +45,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Hết thời hạn lưu trữ thì thiệp và dữ liệu có bị mất không?",
     answer:
-      "Trước khi hết hạn lưu trữ (6 tháng với gói Miễn phí, 1 năm với gói Standard và 2 năm với gói Pro), bạn có thể xuất toàn bộ danh sách khách mời ra file Excel, tải trọn bộ ảnh kỷ niệm về máy hoặc nâng cấp/gia hạn để tiếp tục lưu giữ thiệp lâu dài.",
+      "Trước khi hết hạn lưu trữ (6 tháng với gói Miễn phí, 2 năm với gói Standard và 3 năm với gói Pro), bạn có thể xuất toàn bộ danh sách khách mời ra file Excel, tải trọn bộ ảnh kỷ niệm về máy hoặc nâng cấp/gia hạn để tiếp tục lưu giữ thiệp lâu dài.",
   },
   {
     question: "Dùng thử gói Miễn phí (20 khách) rồi nâng cấp có phải tạo lại thiệp không?",

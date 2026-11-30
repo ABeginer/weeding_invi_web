@@ -2,9 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { LANDING_COPY } from "@/config/landing";
+import { PRICING_ROWS } from "@/config/pricing";
 import { SITE_LINKS, ZALO_SUPPORT_URL } from "@/config/site";
+import { buildLoginHref } from "@/lib/auth-url";
+import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 import type { WeddingPlan } from "@/lib/types";
 import { FeatureInfoPopover } from "@/components/pricing/FeatureInfoPopover";
 import { ScrollReveal } from "./scroll-reveal";
@@ -20,9 +23,11 @@ const INFO_POPOVER_TEXTS = {
   music:
     "Tự tải lên bài hát kỷ niệm của hai bạn (MP3) để phát ngay khi khách chạm mở phong bì.",
   qrOnlineAlbum:
-    "Tạo mã QR riêng dẫn thẳng tới album ảnh cưới online do cô dâu chú rể đăng tải. Khách mời chỉ cần quét mã để xem trọn bộ ảnh sắc nét ngay trên điện thoại mà không cần cài app hay đăng nhập.",
+    "Khách mời quét mã QR trên thiệp để xem và gửi trực tiếp tối đa 30 ảnh kỷ niệm vào Album cưới online (không cần cài app hay đăng nhập). Nâng cấp gói Pro để mở rộng lên 300 ảnh và chiếu trực tiếp lên màn hình LED sân khấu.",
   excel:
     "Tải toàn bộ danh sách xác nhận tham dự & thực đơn mặn/chay ra file Excel chuẩn tiếng Việt chỉ với 1 chạm.",
+  secondWedding:
+    "Đã mua gói Standard, bạn có thể nhân bản 1 chạm ra thêm 1 thiệp riêng cho Nhà Gái hoặc Nhà Trai (khác giờ tiệc, địa điểm, thứ tự phụ huynh) mà dùng chung toàn bộ ảnh cưới đã tải lên — chỉ thêm 39.000đ thay vì mua mới 159.000đ.",
   boardingPass:
     "Mỗi khách nhận sẵn số bàn trên thiệp mời điện tử; lễ tân chỉ cần dùng điện thoại quét mã là biết ngay khách ngồi bàn nào, khỏi dò sổ giấy.",
   livePhotoWall:
@@ -37,13 +42,15 @@ export function PricingTable({
 }: PricingTableProps) {
   const copy = LANDING_COPY.pricing;
   const [mobileTier, setMobileTier] = React.useState<"free" | "pro" | "vip">("pro");
+  const [showCompareMatrix, setShowCompareMatrix] = React.useState(false);
 
   const handleChoosePaidPlan = (plan: "pro" | "vip") => {
     if (!isAuthenticated) {
       // Auth0 endpoint yêu cầu full-page navigation thay vì RSC router.push để tránh lỗi CORS
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(
-        `/auth/login?returnTo=${encodeURIComponent(`/?pay=${plan}`)}`,
+        buildLoginHref(`/?pay=${plan}`, {
+          inAppBrowser: isEmbeddedInAppBrowser(),
+        }),
       );
       return;
     }
@@ -251,14 +258,14 @@ export function PricingTable({
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7A1C24]" />
-                  <span>30 ảnh album cưới HD &amp; 2 ảnh VietQR</span>
+                  <span>50 ảnh album cưới HD &amp; 2 ảnh VietQR</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7A1C24]" />
                   <div className="flex items-center gap-1.5 font-medium text-[#1F1D1A]">
-                    <span>QR Album ảnh cưới (chỉ đọc)</span>
+                    <span>Album QR khách gửi ảnh (tối đa 30 ảnh)</span>
                     <FeatureInfoPopover
-                      title="QR Album ảnh cưới"
+                      title="Album QR khách gửi ảnh"
                       content={INFO_POPOVER_TEXTS.qrOnlineAlbum}
                       variant="light"
                     />
@@ -277,7 +284,20 @@ export function PricingTable({
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7A1C24]" />
-                  <span>Lưu trữ 1 năm</span>
+                  <span>Lưu trữ 2 năm</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7A1C24]" />
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center rounded-md border border-[#C8AD7F]/60 bg-[#FAF3E3] px-2 py-0.5 font-semibold text-[#7A1C24]">
+                      +39.000đ cho thiệp thứ 2 (tách Nhà Trai / Nhà Gái)
+                    </span>
+                    <FeatureInfoPopover
+                      title="Nhân bản thiệp thứ 2 (+39.000đ)"
+                      content={INFO_POPOVER_TEXTS.secondWedding}
+                      variant="light"
+                    />
+                  </div>
                 </li>
               </ul>
             </div>
@@ -383,13 +403,67 @@ export function PricingTable({
                 <li className="flex items-start gap-2.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B89B72]" />
                   <span>
-                    50 ảnh album cưới HD &amp; Lưu trữ <strong className="font-semibold text-[#FAF8F5]">2 năm</strong>
+                    100 ảnh album cưới HD &amp; Lưu trữ <strong className="font-semibold text-[#FAF8F5]">3 năm</strong>
                   </span>
                 </li>
               </ul>
             </div>
           </article>
         </div>
+
+        {/* Bảng so sánh chi tiết 3 gói (có thể mở rộng) */}
+        <div className="mt-8 text-center">
+          <button
+            type="button"
+            onClick={() => setShowCompareMatrix((v) => !v)}
+            aria-expanded={showCompareMatrix}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-5 py-2 text-xs font-semibold text-[#1F1D1A] shadow-2xs transition hover:border-[#7A1C24]/40 hover:text-[#7A1C24]"
+          >
+            <span>
+              {showCompareMatrix
+                ? "Ẩn bảng so sánh chi tiết"
+                : "So sánh chi tiết 3 gói (Miễn phí · Standard · Pro)"}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${showCompareMatrix ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+          <p className="mt-2 text-[11px] text-[#6B655E]">
+            Mẹo: Bạn có thể chọn mẫu Standard để <strong>dùng thử 5 ngày miễn phí</strong> (tối đa 10 khách mời &amp; 50 lượt xem link chung) trước khi quyết định nâng cấp.
+          </p>
+        </div>
+
+        {showCompareMatrix && (
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white shadow-2xs">
+            <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#E8E2D9] bg-[#FAF8F5] text-[11px] font-semibold uppercase tracking-wide text-[#6B655E]">
+                  <th className="px-4 py-3">Quyền lợi</th>
+                  <th className="px-4 py-3 text-center">Miễn phí</th>
+                  <th className="px-4 py-3 text-center text-[#7A1C24]">Standard (159k)</th>
+                  <th className="px-4 py-3 text-center">Pro (399k)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E8E2D9]/70">
+                {PRICING_ROWS.map((row) => (
+                  <tr key={row.id} className="hover:bg-[#FAF8F5]/60">
+                    <td className="px-4 py-2.5 font-medium text-[#1F1D1A]">{row.feature}</td>
+                    <td className="px-4 py-2.5 text-center text-[#6B655E]">
+                      {row.values.free.text}
+                    </td>
+                    <td className="px-4 py-2.5 text-center font-medium text-[#7A1C24]">
+                      {row.values.pro.text}
+                    </td>
+                    <td className="px-4 py-2.5 text-center font-medium text-[#1F1D1A]">
+                      {row.values.vip.text}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {/* Footer Note Below Grid */}
         <p className="mt-8 text-center text-xs text-[#6B655E] max-w-2xl mx-auto leading-relaxed">
@@ -404,6 +478,17 @@ export function PricingTable({
             <span aria-hidden="true">→</span>
           </a>
         </p>
+        <div className="mt-3 text-center">
+          <a
+            href={ZALO_SUPPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-[#E8E2D9] bg-[#FAF8F5] px-4 py-1.5 text-xs text-[#57524C] transition hover:border-[#7A1C24]/35 hover:text-[#7A1C24]"
+          >
+            <span>Bận rộn? Nhờ Inviwedd làm hộ trọn gói trong 30 phút</span>
+            <span className="font-semibold text-[#7A1C24]">· Nhắn Zalo gửi ảnh &amp; thông tin →</span>
+          </a>
+        </div>
       </div>
     </section>
   );

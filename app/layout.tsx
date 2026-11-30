@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Be_Vietnam_Pro, Cormorant_Garamond } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui/Toast";
+import { ReferralTracker } from "@/components/ReferralTracker";
 import { resolveAppBaseUrl, SITE_NAME } from "@/config/site";
 import {
   BRAND_THEME_COOKIE_NAME,
@@ -115,6 +116,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen-dvh bg-bg text-text antialiased" suppressHydrationWarning>
+        <ReferralTracker />
         <ToastProvider>
           <ThemeProvider initialTheme="light">{children}</ThemeProvider>
         </ToastProvider>

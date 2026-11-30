@@ -53,7 +53,14 @@ export type BaseTemplateId =
   | "huong-cang-dem-neon"
   | "nhat-ky-mua-yeu"
   | "mot-thoi-de-nho"
-  | "sen-ngoc-tram-nam";
+  | "sen-ngoc-tram-nam"
+  | "tinh-khoi-ban-mai"
+  | "phia-sau-anh-nang"
+  | "mot-ngay-trong-treo"
+  | "the-archive-of-us"
+  | "tung-manh-ky-uc"
+  | "nhung-ngay-minh-co-nhau"
+  | "mua-thuong";
 
 export type TemplateId =
   | BaseTemplateId
@@ -63,7 +70,13 @@ export type TemplateId =
 
 export type TemplateRenderMode = TemplateMode;
 
-export type TemplateCategory = "traditional" | "romantic" | "minimal" | "hongkong";
+export type TemplateCategory =
+  | "traditional"
+  | "romantic"
+  | "minimal"
+  | "hongkong"
+  | "k-minimalist"
+  | "scrapbook";
 export type TemplateColorGroup =
   | "red"
   | "pink"

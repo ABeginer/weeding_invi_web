@@ -8,7 +8,7 @@ import type { TemplateData, WeddingPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { VietQRGiftBox } from "@/components/wedding/VietQRGiftBox";
 
-export type GiftTone = "olive" | "minimal" | "sunset" | "obsidian" | "red" | "velvet" | "ruby" | "minred" | "minbrown" | "flowery";
+export type GiftTone = "olive" | "minimal" | "sunset" | "obsidian" | "red" | "velvet" | "ruby" | "minred" | "minbrown" | "flowery" | "scrapbook";
 
 interface GiftModalProps {
   open: boolean;
@@ -56,6 +56,8 @@ async function copyTextSafe(value: string): Promise<boolean> {
   }
 }
 
+const emptySubscribe = () => () => {};
+
 export function GiftModal({
   open,
   onClose,
@@ -66,7 +68,11 @@ export function GiftModal({
   tone = "olive",
   wishAnchorId,
 }: GiftModalProps) {
-  const [mounted, setMounted] = React.useState(false);
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const [copiedSide, setCopiedSide] = React.useState<"groom" | "bride" | null>(
     null,
   );
@@ -74,10 +80,6 @@ export function GiftModal({
     null,
   );
   const closeButtonRef = React.useRef<HTMLButtonElement | null>(null);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
 
   React.useEffect(() => {
     if (!open) return;
@@ -275,6 +277,20 @@ export function GiftModal({
                   closeBtn:
                     "border-[#8A6A3A] bg-[#4A0B0A] text-[#E9CE91] hover:bg-[#5A0D0C]",
                   ring: "focus-visible:ring-[#E9CE91]",
+                }
+              : tone === "scrapbook"
+              ? {
+                  panel: "border-[#CBBBA2] border-dashed bg-[#F7F1E5] text-[#3B2E26] rounded-xl shadow-[0_1px_2px_rgba(45,35,25,0.12),0_12px_28px_-6px_rgba(45,35,25,0.22)]",
+                  subcard: "border-[#CBBBA2] border-dashed bg-[#FBF7EF] text-[#3B2E26]",
+                  heading: "text-[#3B2E26]",
+                  muted: "text-[#715E50]",
+                  copyBtn:
+                    "border-[#5C4638] bg-[#5C4638] text-[#FAF5EC] hover:bg-[#49372C]",
+                  outlineBtn:
+                    "border-[#CBBBA2] border-dashed bg-[#FAF5EC] text-[#5C4638] hover:bg-[#EFE6D5]",
+                  closeBtn:
+                    "border-[#CBBBA2] border-dashed bg-[#FAF5EC] text-[#5C4638] hover:bg-[#EFE6D5]",
+                  ring: "focus-visible:ring-[#A65B4B]",
                 }
               : {
               panel: "border-inv-olive/30 bg-inv-paper text-inv-ink",

@@ -41,11 +41,13 @@ export const SITE_CONFIG: SiteConfig = {
   contactEmail: "support@inviwedd.date",
   contactPhone: "0902 955 594",
   contactZalo: "0902955594",
-  contactFacebook: "",
-  companyName: "",
-  companyAddress: "",
-  taxCode: "",
-  legalNoticeVisible: false,
+  contactFacebook: process.env.NEXT_PUBLIC_CONTACT_FACEBOOK?.trim() || "",
+  companyName: process.env.NEXT_PUBLIC_COMPANY_NAME?.trim() || "",
+  companyAddress: process.env.NEXT_PUBLIC_COMPANY_ADDRESS?.trim() || "",
+  taxCode: process.env.NEXT_PUBLIC_TAX_CODE?.trim() || "",
+  legalNoticeVisible:
+    process.env.NEXT_PUBLIC_LEGAL_NOTICE_VISIBLE === "true" ||
+    Boolean(process.env.NEXT_PUBLIC_TAX_CODE?.trim()),
   showDashboardPreview: true,
 };
 
@@ -86,6 +88,7 @@ export const SITE_LINKS = {
   toolLunar: "/cong-cu/doi-am-lich",
   toolZaloInvite: "/cong-cu/tao-loi-moi-zalo",
   toolGuestList: "/cong-cu/tao-danh-sach-khach-moi",
+  toolWeddingQuiz: "/cong-cu/quiz-dam-cuoi-co-dau-chu-re",
   createWedding: "/tao-thiep",
   createWeddingSave: "/tao-thiep/luu",
   templatesAnchor: "/#mau-thiep",

@@ -42,7 +42,7 @@ import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
-import { toDatetimeLocalVn } from "./WeddingInfoEditor";
+import { toDatetimeLocalVn } from "@/lib/date-input";
 import { convertSolarToLunar, isValidSolarDate } from "@/lib/lunar";
 
 export function formatDefaultLunarDateFromSolar(dateStr: string): string {

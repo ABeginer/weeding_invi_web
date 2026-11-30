@@ -75,7 +75,7 @@ export const POST = route(async (req: Request) => {
   }
 
   if (mode === "auto" && !canUseFeature(wedding.plan, "livePhotoWall")) {
-    return fail("Tính năng tự động duyệt ảnh chỉ khả dụng cho thiệp cưới gói VIP.", 403);
+    return fail("Tính năng tự động duyệt ảnh chỉ khả dụng cho thiệp cưới gói Pro.", 403);
   }
 
   const nextContent: Record<string, unknown> = {

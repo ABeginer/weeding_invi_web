@@ -20,13 +20,39 @@ export function isPaid(plan: Plan): boolean {
 export async function ownedWedding(
   userId: string,
   weddingId: string,
-): Promise<{ id: string; plan: Plan } | null> {
-  const { data, error } = await db()
+): Promise<{ id: string; plan: Plan; parent_wedding_id: string | null } | null> {
+  const client = db();
+  const { data, error } = await client
     .from("weddings")
-    .select("id, plan")
+    .select("id, plan, parent_wedding_id")
     .eq("id", weddingId)
     .eq("owner_id", userId)
     .maybeSingle();
+
+  if (
+    error &&
+    (error.code === "42703" ||
+      error.code === "PGRST204" ||
+      /\bparent_wedding_id\b/i.test(error.message ?? ""))
+  ) {
+    const fallback = await client
+      .from("weddings")
+      .select("id, plan")
+      .eq("id", weddingId)
+      .eq("owner_id", userId)
+      .maybeSingle();
+    if (fallback.error) throw fallback.error;
+    if (!fallback.data) return null;
+    return {
+      id: String(fallback.data.id),
+      plan: fallback.data.plan as Plan,
+      parent_wedding_id: null,
+    };
+  }
+
   if (error) throw error;
-  return (data as { id: string; plan: Plan } | null) ?? null;
+  return (
+    (data as { id: string; plan: Plan; parent_wedding_id: string | null } | null) ??
+    null
+  );
 }

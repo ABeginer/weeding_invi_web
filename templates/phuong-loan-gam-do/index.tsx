@@ -791,7 +791,7 @@ export default function PhuongLoanGamDoTemplate({
                         <img loading="lazy" decoding="async"
                           src={groomPhotoUrl}
                           alt={groomDisplayName}
-                          className="w-full h-full object-cover rounded-full"
+                          className="w-full h-full object-cover object-[50%_20%] rounded-full"
                         />
                       ) : (
                         <div className="w-full h-full rounded-full flex items-center justify-center bg-[#4A0B12] text-[#E5C173] font-serif text-2xl">
@@ -836,7 +836,7 @@ export default function PhuongLoanGamDoTemplate({
                         <img loading="lazy" decoding="async"
                           src={bridePhotoUrl}
                           alt={brideDisplayName}
-                          className="w-full h-full object-cover rounded-full"
+                          className="w-full h-full object-cover object-[50%_20%] rounded-full"
                         />
                       ) : (
                         <div className="w-full h-full rounded-full flex items-center justify-center bg-[#4A0B12] text-[#E5C173] font-serif text-2xl">

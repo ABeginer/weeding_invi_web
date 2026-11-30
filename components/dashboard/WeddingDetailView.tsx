@@ -11,10 +11,13 @@ import {
   CalendarHeart,
   Check,
   Copy,
+  CopyPlus,
   Crown,
   ExternalLink,
   FileEdit,
+  Film,
   Image as ImageIcon,
+  Lock,
   MailOpen,
   MessageSquareHeart,
   Smartphone,
@@ -23,7 +26,15 @@ import {
   Users,
 } from "lucide-react";
 import { getPlanLabel } from "@/config/plans";
-import { ApiError, buildWeddingLink, getWedding, updateContent } from "@/lib/api";
+import {
+  ApiError,
+  buildWeddingLink,
+  cloneSecondWedding,
+  getWedding,
+  updateContent,
+} from "@/lib/api";
+import { getWeddingTrialState, TRIAL_PUBLIC_VIEW_LIMIT } from "@/lib/server/trial";
+import { canExportInvitationVideo } from "@/lib/video/video-plan";
 import type {
   DesignerTemplateAssignmentResult,
   WeddingContent,
@@ -34,9 +45,7 @@ import type {
 import { cn, formatWeddingDateParts } from "@/lib/utils";
 import { buildDesignerInviteValues } from "@/lib/designer-invite";
 import { collectDesignerImageFields } from "@/lib/designer-fields";
-import { DesignerInvitation } from "@/components/designer/designer-invitation";
 import type { DesignerCanvasContent, DesignerElement } from "@/components/ops/designer-types";
-import { DesignerPreviewEditor } from "./DesignerPreviewEditor";
 import { normalizeWeddingContent, toTemplateData } from "@/lib/wedding-data";
 import { weddingContentPatchSchema } from "@/lib/wedding-types";
 import { TemplatePreviewRenderer } from "@/templates/TemplatePreviewRenderer";
@@ -47,13 +56,38 @@ import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { EventsManager } from "./EventsManager";
 import { getTemplateSections } from "@/config/template-sections";
-import { GuestTable, type QuickFilter } from "./GuestTable";
-import { PhotosManager } from "./PhotosManager";
-import { StatCards } from "./StatCards";
+import type { QuickFilter } from "./GuestTable";
 import { WeddingInfoEditor } from "./WeddingInfoEditor";
-import { WishList } from "./WishList";
+
+const DesignerInvitation = dynamic(
+  () => import("@/components/designer/designer-invitation").then((m) => m.DesignerInvitation),
+  { ssr: false },
+);
+const DesignerPreviewEditor = dynamic(
+  () => import("./DesignerPreviewEditor").then((m) => m.DesignerPreviewEditor),
+  { ssr: false },
+);
+const EventsManager = dynamic(
+  () => import("./EventsManager").then((m) => m.EventsManager),
+  { ssr: false },
+);
+const GuestTable = dynamic(
+  () => import("./GuestTable").then((m) => m.GuestTable),
+  { ssr: false },
+);
+const PhotosManager = dynamic(
+  () => import("./PhotosManager").then((m) => m.PhotosManager),
+  { ssr: false },
+);
+const StatCards = dynamic(
+  () => import("./StatCards").then((m) => m.StatCards),
+  { ssr: false },
+);
+const WishList = dynamic(
+  () => import("./WishList").then((m) => m.WishList),
+  { ssr: false },
+);
 
 const PhotoModerator = dynamic(
   () => import("./PhotoModerator").then((m) => m.PhotoModerator),
@@ -78,6 +112,11 @@ export type DetailTab =
   | "wishes"
   | "stats"
   | "preview";
+
+const VideoExportModal = dynamic(
+  () => import("./VideoExportModal").then((m) => m.VideoExportModal),
+  { ssr: false },
+);
 
 interface WeddingDetailViewProps {
   weddingId: string;
@@ -122,10 +161,36 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [activeTab, setActiveTab] = React.useState<DetailTab>("info");
+  const [activeTab, setActiveTab] = React.useState<DetailTab>(() => {
+    if (typeof window === "undefined") return "info";
+    const tabParam = new URLSearchParams(window.location.search).get("tab");
+    const validTabs: DetailTab[] = [
+      "info",
+      "events",
+      "photos",
+      "guests",
+      "wishes",
+      "stats",
+      "moderation",
+      "assistant",
+      "preview",
+    ];
+    return tabParam && validTabs.includes(tabParam as DetailTab)
+      ? (tabParam as DetailTab)
+      : "info";
+  });
   const [guestFilter, setGuestFilter] = React.useState<QuickFilter>("all");
   const [guestEventId, setGuestEventId] = React.useState<string>("all");
   const [copiedPublic, setCopiedPublic] = React.useState(false);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("tab") !== activeTab) {
+      url.searchParams.set("tab", activeTab);
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, [activeTab]);
 
   const [savingInfo, setSavingInfo] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
@@ -139,6 +204,10 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
 
   const [upgradeModalOpen, setUpgradeModalOpen] = React.useState(false);
   const [upgradeTargetPlan, setUpgradeTargetPlan] = React.useState<"pro" | "vip">("pro");
+  const [cloningSecond, setCloningSecond] = React.useState(false);
+  const [cloneConfirmOpen, setCloneConfirmOpen] = React.useState(false);
+  const [checklistDismissed, setChecklistDismissed] = React.useState(false);
+  const [videoExportOpen, setVideoExportOpen] = React.useState(false);
 
   const loadWedding = React.useCallback(async () => {
     setLoading(true);
@@ -180,14 +249,46 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
     } else if (search.includes("payment=cancelled")) {
       showToast("Đã hủy giao dịch thanh toán.", "info");
       window.history.replaceState({}, "", window.location.pathname);
+    } else if (search.includes("upgrade=second")) {
+      setUpgradeTargetPlan("pro");
+      setUpgradeModalOpen(true);
+      window.history.replaceState({}, "", window.location.pathname);
     }
   }, [loadWedding, showToast]);
+
+  const handleCloneSecondWedding = async () => {
+    if (!wedding || cloningSecond) return;
+    setCloningSecond(true);
+    try {
+      const res = await cloneSecondWedding(wedding.id);
+      if (res.alreadyExists) {
+        showToast("Đã mở thiệp thứ 2 của bạn.", "info");
+        router.push(`/dashboard/weddings/${res.wedding.id}`);
+      } else {
+        showToast("Đã tạo thiệp thứ 2! Hãy thanh toán 39.000đ để kích hoạt.", "success");
+        router.push(`/dashboard/weddings/${res.wedding.id}?upgrade=second`);
+      }
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Không thể tách thiệp thứ 2 lúc này.",
+        "error",
+      );
+    } finally {
+      setCloningSecond(false);
+    }
+  };
+
+  const savedContentJson = React.useMemo(
+    () => (wedding ? JSON.stringify(wedding.content) : ""),
+    [wedding],
+  );
+  const deferredDraftContent = React.useDeferredValue(draftContent);
 
   const isDirty = React.useMemo(() => {
     if (!wedding || !draftContent) return false;
     if (draftTemplateId !== wedding.templateId) return true;
-    return JSON.stringify(draftContent) !== JSON.stringify(wedding.content);
-  }, [draftContent, draftTemplateId, wedding]);
+    return JSON.stringify(draftContent) !== savedContentJson;
+  }, [draftContent, draftTemplateId, savedContentJson, wedding]);
 
   React.useEffect(() => {
     if (!isDirty) return;
@@ -390,30 +491,31 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
   };
 
   const previewData = React.useMemo(() => {
-    if (!wedding || !draftContent) return null;
+    if (!wedding || !deferredDraftContent) return null;
+    const trialState = getWeddingTrialState(wedding);
     return toTemplateData({
       templateId: draftTemplateId,
-      plan: wedding.plan,
+      plan: trialState.effectivePlan,
       weddingSlug: wedding.slug,
-      content: draftContent,
+      content: deferredDraftContent,
       events,
       photos,
     });
-  }, [draftContent, draftTemplateId, events, photos, wedding]);
+  }, [deferredDraftContent, draftTemplateId, events, photos, wedding]);
 
   const designerValues = React.useMemo(() => {
-    if (!draftContent) return {};
+    if (!deferredDraftContent) return {};
     return buildDesignerInviteValues({
-      groomName: draftContent.couple.groomName,
-      brideName: draftContent.couple.brideName,
-      dateLabel: formatWeddingDateParts(draftContent.date).dotDate,
-      dateIso: draftContent.date,
+      groomName: deferredDraftContent.couple.groomName,
+      brideName: deferredDraftContent.couple.brideName,
+      dateLabel: formatWeddingDateParts(deferredDraftContent.date).dotDate,
+      dateIso: deferredDraftContent.date,
       events,
       guestName: null,
       salutation: "Trân trọng kính mời",
-      designerFields: draftContent.designerFields,
+      designerFields: deferredDraftContent.designerFields,
     });
-  }, [draftContent, events]);
+  }, [deferredDraftContent, events]);
 
   const designerCanvas = wedding?.designerCanvas
     ? (wedding.designerCanvas as unknown as DesignerCanvasContent)
@@ -662,8 +764,37 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#B89B72]/50 bg-[#F4EFEA] px-3 py-0.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#FAF8F5]"
               >
                 <Crown className="h-3.5 w-3.5 text-[#B89B72]" />
-                <span>Nâng cấp {wedding.plan === "free" ? "Standard / Pro" : "lên Pro"}</span>
+                <span>
+                  {wedding.parentWeddingId && wedding.plan === "free"
+                    ? "Kích hoạt thiệp thứ 2 (39.000đ)"
+                    : `Nâng cấp ${wedding.plan === "free" ? "Standard / Pro" : "lên Pro"}`}
+                </span>
               </button>
+            )}
+            {(wedding.plan === "pro" || wedding.plan === "vip") && !wedding.parentWeddingId && (
+              wedding.childWedding ? (
+                <Link
+                  href={`/dashboard/weddings/${wedding.childWedding.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C8AD7F]/60 bg-[#FAF3E3] px-3 py-0.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#F5E9CE]"
+                >
+                  <CopyPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Mở thiệp thứ 2 →</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled={cloningSecond}
+                  onClick={() => setCloneConfirmOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#C8AD7F]/60 bg-[#FAF3E3] px-3 py-0.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#F5E9CE] disabled:opacity-60"
+                >
+                  <CopyPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {cloningSecond
+                      ? "Đang tạo thiệp thứ 2..."
+                      : "Tách thiệp Nhà Gái / Nhà Trai (+39.000đ)"}
+                  </span>
+                </button>
+              )
             )}
             {isDirty && (
               <span className="rounded-full border border-accent/50 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-text">
@@ -680,51 +811,178 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {wedding.plan === "free" ? (
+          <Button variant="outline" size="sm" onClick={handleCopyPublic}>
+            {copiedPublic ? (
+              <Check className="h-3.5 w-3.5 text-success-fg" aria-hidden="true" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{copiedPublic ? "Đã chép link chung" : "Sao chép link chung"}</span>
+          </Button>
+          <a
+            href={`/w/${wedding.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-fg transition-colors hover:border-accent/60 hover:bg-surface-muted hover:text-accent-text"
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Mở trang thiệp</span>
+          </a>
+          {canExportInvitationVideo(wedding.plan) ? (
+            <button
+              type="button"
+              onClick={() => setVideoExportOpen(true)}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#B89B72]/60 bg-[#FAF3E3] px-3 text-sm font-medium text-[#7A1C24] transition-colors hover:bg-[#F5E9CE]"
+              title="Xuất 1 bản video thiệp động 9:16 gửi Zalo / Story"
+            >
+              <Film className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Xuất video thiệp</span>
+            </button>
+          ) : (
             <button
               type="button"
               onClick={() => {
                 setUpgradeTargetPlan("pro");
                 setUpgradeModalOpen(true);
               }}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#B89B72]/50 bg-[#F4EFEA] px-3 text-xs font-medium text-[#7A1C24] transition hover:bg-[#FAF8F5]"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-[#D6CEC2] bg-[#F5F2EC] px-3 text-xs font-medium text-[#6B655E] transition-colors hover:border-[#7A1C24]/50 hover:text-[#7A1C24]"
+              title="Nâng cấp lên gói Standard để mở khóa xuất video thiệp 9:16"
             >
-              <Crown className="h-3.5 w-3.5 text-[#B89B72]" />
-              <span>Link chung chỉ có ở gói Standard — Nâng cấp ngay</span>
+              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="line-through decoration-[#B5ACA0]">Xuất video thiệp</span>
+              <span className="rounded-full bg-[#7A1C24] px-2 py-0.5 text-[10px] font-semibold text-white">
+                Nâng cấp Standard
+              </span>
             </button>
-          ) : (
-            <>
-              <Button variant="outline" size="sm" onClick={handleCopyPublic}>
-                {copiedPublic ? (
-                  <Check className="h-3.5 w-3.5 text-success-fg" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{copiedPublic ? "Đã chép link chung" : "Sao chép link chung"}</span>
-              </Button>
-              <a
-                href={`/w/${wedding.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-fg transition-colors hover:border-accent/60 hover:bg-surface-muted hover:text-accent-text"
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Mở trang thiệp</span>
-              </a>
-              <a
-                href={`/led/${wedding.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-fg transition-colors hover:border-accent/60 hover:bg-surface-muted hover:text-accent-text"
-                title="Mở màn hình chiếu LED tiệc cưới"
-              >
-                <Tv className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
-                <span>Màn hình LED</span>
-              </a>
-            </>
+          )}
+          {wedding.plan !== "free" && (
+            <a
+              href={`/led/${wedding.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-fg transition-colors hover:border-accent/60 hover:bg-surface-muted hover:text-accent-text"
+              title="Mở màn hình chiếu LED tiệc cưới"
+            >
+              <Tv className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+              <span>Màn hình LED</span>
+            </a>
           )}
         </div>
       </div>
+
+      {/* Checklist chuẩn bị thiệp nhanh cho cặp đôi mới */}
+      {!checklistDismissed && (() => {
+        const steps = [
+          {
+            id: "info" as const,
+            label: "Điền tên & ngày cưới",
+            done: Boolean(
+              draftContent.couple?.groomName?.trim() &&
+                draftContent.couple?.brideName?.trim() &&
+                draftContent.date,
+            ),
+          },
+          {
+            id: "events" as const,
+            label: "Thêm địa điểm & bản đồ",
+            done: events.length > 0,
+          },
+          {
+            id: "photos" as const,
+            label: "Tải ảnh cưới lên thiệp",
+            done: photos.length > 0,
+          },
+          {
+            id: "info" as const,
+            label: "Nhập tài khoản mừng cưới",
+            done: Boolean(
+              draftContent.gift?.groomAccountNumber?.trim() ||
+                draftContent.gift?.brideAccountNumber?.trim(),
+            ),
+          },
+        ];
+        const doneCount = steps.filter((s) => s.done).length;
+        if (doneCount >= steps.length) return null;
+        return (
+          <div className="rounded-2xl border border-[#E8E2D9] bg-white p-3.5 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#1F1D1A]">
+                Tiến độ hoàn thiện thiệp: <span className="text-[#7A1C24]">{doneCount}/{steps.length} bước</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setChecklistDismissed(true)}
+                className="cursor-pointer text-[11px] text-[#6B655E] hover:text-[#1F1D1A]"
+              >
+                Ẩn gợi ý
+              </button>
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {steps.map((step) => (
+                <button
+                  key={step.label}
+                  type="button"
+                  onClick={() => handleSelectTab(step.id)}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-[11px] font-medium transition-colors",
+                    step.done
+                      ? "border-emerald-200 bg-emerald-50/70 text-emerald-900"
+                      : "border-[#E8E2D9] bg-[#FAF8F5] text-[#4A453E] hover:border-[#7A1C24]/40",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                      step.done ? "bg-emerald-600 text-white" : "border border-[#B89B72] text-[#8A6D3B]",
+                    )}
+                  >
+                    {step.done ? "✓" : "•"}
+                  </span>
+                  <span className="truncate">{step.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Banner trạng thái Dùng thử 5 ngày / Khóa mềm Standard */}
+      {(() => {
+        const trialState = getWeddingTrialState(wedding);
+        if (!trialState.isTrial) return null;
+        return (
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#C8AD7F]/60 bg-[#FAF3E3] p-4 text-xs text-[#3D2E1A] sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-[#7A1C24] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                  {trialState.isLocked
+                    ? trialState.mode === "trial_expired_views"
+                      ? `Đã đạt ${TRIAL_PUBLIC_VIEW_LIMIT}/${TRIAL_PUBLIC_VIEW_LIMIT} lượt xem link chung`
+                      : "Hết 5 ngày dùng thử"
+                    : `Bản dùng thử · Còn ${trialState.daysRemaining} ngày`}
+                </span>
+                <span className="text-[11px] font-medium text-[#6B5A42]">
+                  Link chung: {trialState.publicViewsUsed}/{trialState.publicViewsLimit} lượt xem · Tối đa 10 khách mời
+                </span>
+              </div>
+              <p className="leading-relaxed text-[#574938]">
+                Thiệp của hai bạn đang được bạn bè đón nhận nhiệt tình! Kích hoạt bản chính thức Standard (159.000đ) để gỡ nhãn dùng thử, mở khóa không giới hạn lượt xem và tạo danh sách khách mời thoải mái — toàn bộ ảnh, thông tin và lời chúc hai bạn đã chuẩn bị vẫn được giữ nguyên 100%.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setUpgradeTargetPlan("pro");
+                setUpgradeModalOpen(true);
+              }}
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#5E141B]"
+            >
+              <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Kích hoạt Standard (159.000đ)</span>
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Thanh tab ngang trên màn hình nhỏ / tablet */}
       <nav
@@ -899,6 +1157,13 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
                 onSave={handleSaveInfo}
                 onResetDraft={handleResetDraft}
                 onDeleted={() => router.replace("/dashboard")}
+                onOpenUpgrade={(plan) => {
+                  setUpgradeTargetPlan(plan);
+                  setUpgradeModalOpen(true);
+                }}
+                onSlugChanged={(nextSlug) => {
+                  setWedding((prev) => (prev ? { ...prev, slug: nextSlug } : prev));
+                }}
               />
             </div>
           )}
@@ -915,7 +1180,7 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
 
           {activeTab === "photos" && (
             <PhotosManager
-              templateId={wedding.templateId}
+              templateId={draftTemplateId}
               weddingId={wedding.id}
               weddingSlug={wedding.slug}
               plan={wedding.plan}
@@ -984,6 +1249,11 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
             <GuestTable
               weddingId={wedding.id}
               plan={wedding.plan}
+              isTrial={getWeddingTrialState(wedding).isTrial}
+              onRequestUpgrade={() => {
+                setUpgradeTargetPlan("pro");
+                setUpgradeModalOpen(true);
+              }}
               events={events}
               mealMode={draftContent.mealMode ?? "meat"}
               onMealModeChange={(mode) => {
@@ -1034,7 +1304,7 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
           )}
 
           {activeTab === "preview" && (
-            <div className="lg:hidden">{renderPhonePreviewCard()}</div>
+            <div className="mx-auto max-w-md">{renderPhonePreviewCard()}</div>
           )}
         </section>
 
@@ -1089,24 +1359,77 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
         </div>
       </Dialog>
 
-      <DesignerPreviewEditor
-        element={editingElement}
-        content={draftContent}
-        events={events}
-        onClose={() => setEditingElement(null)}
-        onApply={async (next) => {
-          const ok = await handleSaveInfo(next);
-          if (ok) setEditingElement(null);
-          return ok;
-        }}
-      />
+      {editingElement && (
+        <DesignerPreviewEditor
+          element={editingElement}
+          content={draftContent}
+          events={events}
+          onClose={() => setEditingElement(null)}
+          onApply={async (next) => {
+            const ok = await handleSaveInfo(next);
+            if (ok) setEditingElement(null);
+            return ok;
+          }}
+        />
+      )}
 
-      {wedding && (
+      {/* Hộp thoại xác nhận tách thiệp Nhà Gái / Nhà Trai (+39.000đ) */}
+      <Dialog
+        open={cloneConfirmOpen}
+        onClose={() => !cloningSecond && setCloneConfirmOpen(false)}
+        title="Tách thiệp Nhà Gái / Nhà Trai (+39.000đ)"
+        description="Hệ thống sẽ tạo thêm một thiệp độc lập với đường dẫn riêng để bạn gửi riêng cho khách nhà gái / nhà trai."
+      >
+        <div className="space-y-3 text-xs leading-relaxed text-fg-muted">
+          <ul className="list-disc space-y-1.5 pl-4 text-fg">
+            <li>Sao chép sẵn mẫu thiệp, ảnh cưới, lời mời và tự động đảo thứ tự hiển thị Nhà Trai ↔ Nhà Gái.</li>
+            <li>Danh sách khách mời, lời chúc và sổ mừng sẽ bắt đầu mới hoàn toàn (không lẫn với thiệp 1).</li>
+            <li>Sau khi tạo, bạn chỉ cần thanh toán <strong>39.000đ</strong> (1 lần duy nhất) để kích hoạt đầy đủ tính năng ngang gói hiện tại.</li>
+          </ul>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={cloningSecond}
+              onClick={() => setCloneConfirmOpen(false)}
+            >
+              Để sau
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              loading={cloningSecond}
+              onClick={async () => {
+                setCloneConfirmOpen(false);
+                await handleCloneSecondWedding();
+              }}
+            >
+              Tạo thiệp thứ 2 ngay
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {videoExportOpen && wedding && canExportInvitationVideo(wedding.plan) && (
+        <VideoExportModal
+          open={videoExportOpen}
+          onClose={() => setVideoExportOpen(false)}
+          wedding={wedding}
+          draftContent={draftContent}
+          events={events}
+          photos={photos}
+        />
+      )}
+
+      {upgradeModalOpen && wedding && (
         <UpgradeModal
           open={upgradeModalOpen}
           currentPlan={wedding.plan}
           weddingId={wedding.id}
           initialTargetPlan={upgradeTargetPlan}
+          isSecondWedding={Boolean(wedding.parentWeddingId) && wedding.plan === "free"}
           onClose={() => setUpgradeModalOpen(false)}
           onSuccess={() => {
             showToast("Nâng cấp gói thành công!", "success");

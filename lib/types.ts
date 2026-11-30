@@ -52,6 +52,12 @@ export interface UserProfile {
   createdAt?: string;
 }
 
+export interface ChildWeddingSummary {
+  id: string;
+  slug: string;
+  plan: WeddingPlan;
+}
+
 export interface Wedding {
   id: string;
   ownerId: string;
@@ -59,6 +65,12 @@ export interface Wedding {
   templateId: string;
   plan: WeddingPlan;
   content: WeddingContent;
+  /** ID thiệp gốc nếu đây là thiệp thứ 2 tách cho Nhà Trai / Nhà Gái (+39k). */
+  parentWeddingId?: string | null;
+  /** Chế độ trải nghiệm Standard 5 ngày (khi `plan === "free"`). */
+  trialPlan?: "pro" | null;
+  trialExpiresAt?: string | null;
+  publicViewCount?: number;
   /** Mẫu thiết kế (designer) được gán; `templateId` vẫn là fallback. */
   designerTemplateId: string | null;
   /** Version đã ghim lúc gán — không tự đổi khi designer publish bản mới. */
@@ -70,10 +82,22 @@ export interface Wedding {
 export interface WeddingDetail extends Wedding {
   events: WeddingEvent[];
   photos: WeddingPhoto[];
+  /** Thông tin thiệp thứ 2 (nếu thiệp hiện tại là thiệp gốc đã tách). */
+  childWedding?: ChildWeddingSummary | null;
   designerTemplate?: WeddingDesignerTemplateInfo | null;
   /** Canvas mới nhất để dashboard biết field ảnh khách cần điền. */
   designerCanvas?: Record<string, unknown> | null;
   ledToken?: string;
+}
+
+export interface CloneSecondWeddingInput {
+  slug?: string;
+  sideLabel?: "nha-trai" | "nha-gai";
+}
+
+export interface CloneSecondWeddingResult {
+  wedding: Wedding;
+  alreadyExists: boolean;
 }
 
 export type DesignerTemplateStatus = "draft" | "review" | "published" | "archived";
@@ -126,6 +150,12 @@ export interface Guest {
   dietaryPreference?: DietaryPreference | null;
   checkedInAt?: string | null;
   checkedInCount?: number | null;
+  isSent?: boolean;
+  sentAt?: string | null;
+  side?: "groom" | "bride" | "both" | null;
+  groupLabel?: string | null;
+  phone?: string | null;
+  note?: string | null;
   respondedAt: string | null;
   createdAt: string;
   eventIds?: string[];

@@ -3,9 +3,10 @@ import { authRoute, fail, json, readBody } from "@/lib/server/http";
 import { toWedding, type WeddingRow } from "@/lib/server/mappers";
 import {
   diffOrphanedStorageKeys,
-  safeRemoveStorageObjects,
+  safeDeleteUnreferencedStorageKeys,
 } from "@/lib/server/storage-cleanup";
 import { db } from "@/lib/server/supabase";
+import { getWeddingTrialState } from "@/lib/server/trial";
 import { getOwnedWedding } from "@/lib/server/weddings";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 import { weddingContentPatchSchema } from "@/lib/wedding-types";
@@ -105,8 +106,10 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
     if (!meta || meta.isPlaceholder) {
       return fail("Mẫu thiệp không tồn tại hoặc chưa mở sử dụng.");
     }
-    if (!isTemplateAllowedForPlan(wedding.plan, meta.plan)) {
-      return fail(getTemplateLockedMessage(wedding.plan, meta.plan), 403);
+    const keepingAssignedTemplate = meta.id === wedding.template_id;
+    const effectivePlan = getWeddingTrialState(wedding).effectivePlan;
+    if (!keepingAssignedTemplate && !isTemplateAllowedForPlan(effectivePlan, meta.plan)) {
+      return fail(getTemplateLockedMessage(effectivePlan, meta.plan), 403);
     }
     patch.template_id = meta.id;
   }
@@ -135,16 +138,18 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
 
   // Kiểm tra quyền gói cước cho các trường nâng cao (chống vượt Plan-Gate qua API trực tiếp)
   if (wedding.plan === "free") {
+    const musicPresetSwitchedToCustom =
+      content.musicPreset === "custom" && previousContent.musicPreset !== "custom";
     const musicUrlChanged =
       Boolean(content.musicUrl) && content.musicUrl !== previousContent.musicUrl;
-    if (content.musicPreset === "custom" || musicUrlChanged) {
-      return fail("Tải hoặc gắn nhạc nền tùy chỉnh chỉ dành cho gói Pro và VIP.", 403);
+    if (musicPresetSwitchedToCustom || musicUrlChanged) {
+      return fail("Tải hoặc gắn nhạc nền tùy chỉnh chỉ dành cho gói Standard và gói Pro.", 403);
     }
   }
 
   if (wedding.plan !== "vip") {
     if (content.photoApprovalMode === "auto" || content.sharePinEnabled === true) {
-      return fail("Tính năng Live Photo Wall & Cổng trợ lý mã PIN chỉ dành cho gói VIP.", 403);
+      return fail("Tính năng Live Photo Wall & Cổng trợ lý mã PIN chỉ dành cho gói Pro.", 403);
     }
   }
 
@@ -187,10 +192,14 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   if (error) throw error;
   if (!data) return fail("Không tìm thấy thiệp cưới.", 404);
 
-  // Storage Hygiene: Tự động dọn dẹp các ảnh bị xóa/thay thế
+  // Storage Hygiene: Tự động dọn dẹp các ảnh bị xóa/thay thế (không xóa nếu thiệp khác dùng chung)
   const orphanedKeys = diffOrphanedStorageKeys(previousContent, content, wedding.id);
   if (orphanedKeys.length > 0) {
-    void safeRemoveStorageObjects(orphanedKeys).catch((cleanupErr) => {
+    const parentId = (wedding as WeddingRow & { parent_wedding_id?: string | null }).parent_wedding_id;
+    void safeDeleteUnreferencedStorageKeys(orphanedKeys, {
+      excludeWeddingId: wedding.id,
+      linkedWeddingIds: parentId ? [parentId] : undefined,
+    }).catch((cleanupErr) => {
       console.warn("[Storage Hygiene] Lỗi dọn dẹp ảnh mồ côi:", cleanupErr);
     });
   }

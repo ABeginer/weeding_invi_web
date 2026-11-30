@@ -1,6 +1,8 @@
 import { getAccessToken } from "@auth0/nextjs-auth0";
 import type { BrandThemeMode } from "./brand-theme";
 import type {
+  CloneSecondWeddingInput,
+  CloneSecondWeddingResult,
   DesignerTemplateAssignmentResult,
   DesignerTemplateOption,
   Guest,
@@ -424,7 +426,7 @@ export function createWedding(input: {
 
 export function updateWedding(
   weddingId: string,
-  body: { content?: WeddingContent; templateId?: string },
+  body: { content?: WeddingContent; templateId?: string; slug?: string },
 ): Promise<Wedding> {
   return authRequest(`/api/weddings/${encodeURIComponent(weddingId)}`, patch(body));
 }
@@ -598,12 +600,26 @@ export function listGuests(weddingId: string): Promise<Guest[]> {
   return authRequest(`/api/weddings/${encodeURIComponent(weddingId)}/guests`);
 }
 
+export interface GuestPageSummary {
+  total: number;
+  accepted: number;
+  declined: number;
+  pending: number;
+  sent: number;
+  unsent: number;
+  veg: number;
+  unassigned: number;
+  checkedIn: number;
+  byEvent: Record<string, number>;
+}
+
 export interface GuestPage {
   items: Guest[];
   page: number;
   pageSize: number;
   total: number;
   totalPages: number;
+  summary?: GuestPageSummary;
 }
 
 export function listGuestsPage(
@@ -613,6 +629,10 @@ export function listGuestsPage(
     pageSize?: number;
     q?: string;
     status?: GuestStatus | "all";
+    filter?: string;
+    eventId?: string;
+    side?: "all" | "groom" | "bride" | "both";
+    exportAll?: boolean;
   },
 ): Promise<GuestPage> {
   const search = new URLSearchParams();
@@ -620,8 +640,19 @@ export function listGuestsPage(
   if (options?.pageSize) search.set("pageSize", String(options.pageSize));
   const q = options?.q?.trim();
   if (q) search.set("q", q);
-  if (options?.status && options.status !== "all") {
+  if (options?.filter && options.filter !== "all") {
+    search.set("filter", options.filter);
+  } else if (options?.status && options.status !== "all") {
     search.set("status", options.status);
+  }
+  if (options?.eventId && options.eventId !== "all") {
+    search.set("eventId", options.eventId);
+  }
+  if (options?.side && options.side !== "all") {
+    search.set("side", options.side);
+  }
+  if (options?.exportAll) {
+    search.set("export", "1");
   }
   return authRequest(
     `/api/weddings/${encodeURIComponent(weddingId)}/guests?${search.toString()}`,
@@ -633,6 +664,11 @@ export interface CreateGuestPayload {
   relationshipGroup?: Guest["relationshipGroup"] | null;
   tableNumber?: string | null;
   dietaryPreference?: Guest["dietaryPreference"] | null;
+  side?: Guest["side"];
+  groupLabel?: string | null;
+  phone?: string | null;
+  note?: string | null;
+  isSent?: boolean;
 }
 
 export function createGuest(
@@ -673,12 +709,17 @@ export function updateGuest(
   weddingId: string,
   guestId: string,
   body: {
-    name: string;
+    name?: string;
     relationshipGroup?: Guest["relationshipGroup"] | null;
     customPronounHost?: string | null;
     customPronounGuest?: string | null;
     tableNumber?: string | null;
     dietaryPreference?: Guest["dietaryPreference"] | null;
+    isSent?: boolean;
+    side?: Guest["side"];
+    groupLabel?: string | null;
+    phone?: string | null;
+    note?: string | null;
   },
 ): Promise<Guest> {
   return authRequest(
@@ -807,5 +848,53 @@ export function getOrder(orderId: string): Promise<OrderStatusResponse> {
 
 export function createPayosOrder(input: CreatePayosOrderInput): Promise<PayosOrderResponse> {
   return authRequest("/api/orders/payos", post(input));
+}
+
+export function cloneSecondWedding(
+  weddingId: string,
+  input?: CloneSecondWeddingInput,
+): Promise<CloneSecondWeddingResult> {
+  return authRequest(
+    `/api/weddings/${encodeURIComponent(weddingId)}/clone-second`,
+    post(input ?? {}),
+  );
+}
+
+export interface WeddingCollaborator {
+  id: string;
+  email: string;
+  role: "editor" | "viewer";
+  createdAt: string;
+}
+
+export function listCollaborators(
+  weddingId: string,
+): Promise<{ items: WeddingCollaborator[] }> {
+  return authRequest(
+    `/api/weddings/${encodeURIComponent(weddingId)}/collaborators`,
+  );
+}
+
+export function addCollaborator(
+  weddingId: string,
+  email: string,
+): Promise<WeddingCollaborator> {
+  return authRequest(
+    `/api/weddings/${encodeURIComponent(weddingId)}/collaborators`,
+    post({ email }),
+  );
+}
+
+export function removeCollaborator(
+  weddingId: string,
+  collaboratorId: string,
+): Promise<{ ok: boolean }> {
+  return authRequest(
+    `/api/weddings/${encodeURIComponent(weddingId)}/collaborators`,
+    {
+      method: "DELETE",
+      body: JSON.stringify({ collaboratorId }),
+    },
+  );
 }
 

@@ -10,14 +10,17 @@ import { LedMiniDemo } from "./LedMiniDemo";
 interface VipFeatureModalProps {
   open: boolean;
   onClose: () => void;
-  /** Link trực tiếp tới thanh toán hoặc anchor bảng giá */
+  /** Link trực tiếp tới thanh toán hoặc anchor bảng giá (fallback khi không truyền onUpgrade) */
   upgradeHref?: string;
+  /** Mở UpgradeModal trực tiếp tại chỗ trong Dashboard */
+  onUpgrade?: () => void;
 }
 
 export function VipFeatureModal({
   open,
   onClose,
   upgradeHref = "/#bang-gia",
+  onUpgrade,
 }: VipFeatureModalProps) {
   return (
     <Dialog
@@ -98,13 +101,26 @@ export function VipFeatureModal({
           <Button variant="outline" onClick={onClose} className="rounded-full px-4 text-xs font-medium">
             Để sau
           </Button>
-          <Link
-            href={upgradeHref}
-            onClick={onClose}
-            className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-5 text-xs font-semibold text-[#FAF8F5] shadow-xs transition-colors hover:bg-[#60161C] active:scale-95"
-          >
-            <span>Nâng cấp gói Pro ngay →</span>
-          </Link>
+          {onUpgrade ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onUpgrade();
+              }}
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-5 text-xs font-semibold text-[#FAF8F5] shadow-xs transition-colors hover:bg-[#60161C] active:scale-95"
+            >
+              <span>Nâng cấp gói Pro ngay →</span>
+            </button>
+          ) : (
+            <Link
+              href={upgradeHref}
+              onClick={onClose}
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-5 text-xs font-semibold text-[#FAF8F5] shadow-xs transition-colors hover:bg-[#60161C] active:scale-95"
+            >
+              <span>Nâng cấp gói Pro ngay →</span>
+            </Link>
+          )}
         </div>
       </div>
     </Dialog>

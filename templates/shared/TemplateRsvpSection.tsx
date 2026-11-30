@@ -43,6 +43,7 @@ interface TemplateRsvpSectionProps {
   initialDiet?: GuestDiet | null;
   initialSongRequest?: string | null;
   initialRideNeeded?: boolean;
+  onRsvpSuccess?: (choice: "accepted" | "declined") => void;
 }
 
 const MAX_WISH_LENGTH = 500;
@@ -62,6 +63,7 @@ export function TemplateRsvpSection({
   initialPlusOnes = 0,
   initialDiet = "meat",
   initialSongRequest = "",
+  onRsvpSuccess,
 }: TemplateRsvpSectionProps) {
   const isReadOnlyPreview = mode === "demo" || mode === "preview";
   const isPublicMode = !isReadOnlyPreview && invitationMode === "public";
@@ -122,27 +124,55 @@ export function TemplateRsvpSection({
   const [publicWishSent, setPublicWishSent] = React.useState(false);
 
   React.useEffect(() => {
-    setStatus(initialStatus);
-    setSelectedChoice(initialStatus !== "pending" ? initialStatus : null);
-    setIsEditingRsvp(initialStatus === "pending");
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setStatus(initialStatus);
+      setSelectedChoice(initialStatus !== "pending" ? initialStatus : null);
+      setIsEditingRsvp(initialStatus === "pending");
+    });
+    return () => {
+      active = false;
+    };
   }, [initialStatus]);
 
   React.useEffect(() => {
-    setPlusOnes(initialPlusOnes);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setPlusOnes(initialPlusOnes);
+    });
+    return () => {
+      active = false;
+    };
   }, [initialPlusOnes]);
 
   React.useEffect(() => {
-    setDiet(
-      mealMode === "both"
-        ? initialDiet
-        : mealMode === "veg"
-          ? "veg"
-          : "meat",
-    );
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setDiet(
+        mealMode === "both"
+          ? initialDiet
+          : mealMode === "veg"
+            ? "veg"
+            : "meat",
+      );
+    });
+    return () => {
+      active = false;
+    };
   }, [initialDiet, mealMode]);
 
   React.useEffect(() => {
-    if (guestName) setName(guestName);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (guestName) setName(guestName);
+    });
+    return () => {
+      active = false;
+    };
   }, [guestName]);
 
   const clearAlerts = () => {
@@ -203,6 +233,7 @@ export function TemplateRsvpSection({
         wishIncluded: trimmedMessage.length > 0,
       });
       setIsEditingRsvp(false);
+      onRsvpSuccess?.(selectedChoice);
       return;
     }
 
@@ -216,6 +247,7 @@ export function TemplateRsvpSection({
         wishIncluded: trimmedMessage.length > 0,
       });
       setIsEditingRsvp(false);
+      onRsvpSuccess?.(selectedChoice);
       return;
     }
 
@@ -269,6 +301,7 @@ export function TemplateRsvpSection({
         wishIncluded: Boolean(trimmedMessage && (res.wishSaved ?? true)),
       });
       setIsEditingRsvp(false);
+      onRsvpSuccess?.(selectedChoice);
     } catch (err) {
       setRsvpError(
         err instanceof Error

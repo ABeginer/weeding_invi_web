@@ -357,7 +357,7 @@ function FullTemplateDemoViewer({
       return;
     }
 
-    if (template.plan === "free") {
+    if (template.plan === "free" || template.plan === "pro") {
       router.push(
         `${SITE_LINKS.createWedding}?template=${encodeURIComponent(template.id)}`,
       );
@@ -374,10 +374,12 @@ function FullTemplateDemoViewer({
   };
 
   const isLockedForUser =
-    template.plan !== "free" && !canPlanUseTemplate(userPlan, template.plan);
+    template.plan === "vip" && !canPlanUseTemplate(userPlan, template.plan);
   const toolbarCtaLabel = isLockedForUser
     ? `Mở khóa gói ${LANDING_COPY.templates.planBadges[template.plan]}`
-    : LANDING_COPY.demo.useNowLabel;
+    : template.plan === "pro" && userPlan === "free"
+      ? "Dùng thử mẫu Standard (5 ngày)"
+      : LANDING_COPY.demo.useNowLabel;
 
   return (
     <div className="landing-theme min-h-screen-dvh bg-bg pb-20 text-text md:pb-10">

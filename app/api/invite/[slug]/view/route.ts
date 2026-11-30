@@ -18,9 +18,10 @@ export const POST = route(
     if (!SLUG_RE.test(slug)) return fail("Link không hợp lệ.", 404);
 
     const client = db();
+    // Gộp lookup guests + weddings trong 1 truy vấn duy nhất (PostgREST inner join)
     const guestRes = await client
       .from("guests")
-      .select("id, wedding_id")
+      .select("id, wedding_id, weddings!inner(plan, suspended, content)")
       .eq("slug", slug)
       .maybeSingle();
 
@@ -28,18 +29,20 @@ export const POST = route(
       return fail("Khách mời không tồn tại.", 404);
     }
 
-    // Chỉ đếm cho tiệc thuộc gói free và chưa bị khóa
-    const weddingRes = await client
-      .from("weddings")
-      .select("plan, suspended, content")
-      .eq("id", guestRes.data.wedding_id)
-      .maybeSingle();
+    const rawWedding = (
+      guestRes.data as unknown as {
+        weddings?:
+          | { plan?: string | null; suspended?: boolean | null; content?: unknown }
+          | Array<{ plan?: string | null; suspended?: boolean | null; content?: unknown }>;
+      }
+    ).weddings;
+    const weddingData = Array.isArray(rawWedding) ? rawWedding[0] : rawWedding;
 
-    if (!weddingRes.data || isWeddingSuspendedRow(weddingRes.data)) {
+    if (!weddingData || isWeddingSuspendedRow(weddingData)) {
       return fail("Link không hợp lệ.", 404);
     }
 
-    if (weddingRes.data.plan && weddingRes.data.plan !== "free") {
+    if (weddingData.plan && weddingData.plan !== "free") {
       return json({ ok: true, skipped: true });
     }
 

@@ -21,18 +21,55 @@ export async function ensureUserRecord(user: AuthUser): Promise<void> {
 export async function getOwnedWedding(
   weddingId: string,
   ownerId: string,
+  userEmail?: string | null,
 ): Promise<WeddingRow | null> {
   if (!UUID_RE.test(weddingId)) return null;
 
-  const { data, error } = await db()
+  const client = db();
+  const { data, error } = await client
     .from("weddings")
     .select("*")
     .eq("id", weddingId)
-    .eq("owner_id", ownerId)
     .maybeSingle();
 
   if (error) throw error;
-  return (data as WeddingRow | null) ?? null;
+  if (!data) return null;
+  const wedding = data as WeddingRow;
+  if (wedding.owner_id === ownerId) return wedding;
+
+  // Nếu không phải chủ sở hữu trực tiếp, kiểm tra quyền đồng quản lý theo email (chỉ 2 round-trip thay vì 3)
+  const cleanEmail = userEmail?.trim().toLowerCase();
+  if (cleanEmail) {
+    const { data: collab, error: collabError } = await client
+      .from("wedding_collaborators")
+      .select("wedding_id")
+      .eq("wedding_id", weddingId)
+      .eq("email", cleanEmail)
+      .maybeSingle();
+
+    if (!collabError && collab) {
+      return wedding;
+    }
+  }
+
+  return null;
+}
+
+export async function listCollaboratorWeddingIds(
+  userEmail?: string | null,
+): Promise<string[]> {
+  const cleanEmail = userEmail?.trim().toLowerCase();
+  if (!cleanEmail) return [];
+  const { data, error } = await db()
+    .from("wedding_collaborators")
+    .select("wedding_id")
+    .eq("email", cleanEmail);
+
+  if (error) {
+    if (error.code === "42P01") return [];
+    throw error;
+  }
+  return (data ?? []).map((row) => String(row.wedding_id));
 }
 
 export async function listWeddingEvents(

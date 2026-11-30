@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { FloatingZaloButton } from "@/components/landing/floating-zalo";
 import { LandingNavbar } from "@/components/landing/navbar";
 import { LiveTemplateCollection } from "@/components/templates/live-template-collection";
 import type { CollectionTemplate } from "@/components/templates/types";
@@ -92,6 +93,7 @@ export default function TemplateCollectionPage() {
           </p>
         </div>
       </main>
+      <FloatingZaloButton />
     </div>
   );
 }

@@ -822,7 +822,7 @@ function HeroSection({ data, showBody }: { data: TemplateData; showBody: boolean
                 <img loading="eager" decoding="async"
                   src={heroPhoto}
                   alt="Ảnh cưới Uyên Ương"
-                  className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+                  className="h-full w-full object-cover object-[50%_10%] transition-transform duration-700 hover:scale-105"
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-[#11253E] to-[#07111F] p-4 text-[#F4E8CE]">
@@ -1321,7 +1321,7 @@ function GallerySection({ data }: { data: TemplateData }) {
                 key={activeIndex}
                 src={galleryPhotos[activeIndex]?.url}
                 alt={galleryPhotos[activeIndex]?.alt || `Ảnh kỷ niệm ${activeIndex + 1}`}
-                className="h-full w-full cursor-pointer object-cover"
+                className="h-full w-full cursor-pointer object-cover object-[50%_20%]"
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 1.04 }}

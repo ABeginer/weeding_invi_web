@@ -5,6 +5,8 @@ import { useUser } from "@auth0/nextjs-auth0";
 import { ArrowRight, Check, ExternalLink, Music2, Pause, Play, X } from "lucide-react";
 import { PLAN_LABELS, getTemplateFeatures, type TemplateFeature } from "@/config/template-features";
 import { SITE_LINKS } from "@/config/site";
+import { buildLoginHref } from "@/lib/auth-url";
+import { isEmbeddedInAppBrowser } from "@/lib/export-boarding-pass";
 import { globalAudio } from "@/lib/global-audio";
 import { saveCatalogReturnState } from "@/lib/demo-return";
 import { cn } from "@/lib/utils";
@@ -93,6 +95,12 @@ export function TemplatePreviewDialog({
   const [closing, setClosing] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
   const [liveReady, setLiveReady] = React.useState(false);
+  const [inAppBrowser, setInAppBrowser] = React.useState(false);
+
+  React.useEffect(() => {
+    const id = window.setTimeout(() => setInAppBrowser(isEmbeddedInAppBrowser()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
   const [iframeOpened, setIframeOpened] = React.useState(false);
   const [musicOn, setMusicOn] = React.useState(false);
   const pausedRef = React.useRef(false);
@@ -321,7 +329,7 @@ export function TemplatePreviewDialog({
       : `${SITE_LINKS.createWedding}?template=${encodeURIComponent(template.id)}`;
   const useHref = user
     ? createPath
-    : `/auth/login?returnTo=${encodeURIComponent(createPath)}`;
+    : buildLoginHref(createPath, { inAppBrowser });
 
   const snapshotStyle = {
     "--snapshot-distance": `${distance}px`,
@@ -517,9 +525,19 @@ export function TemplatePreviewDialog({
               </div>
               {template.plan !== "free" && (
                 <p className="mt-2 text-center text-[11px] text-[#6B655E]">
-                  Xem trước miễn phí với tên &amp; ảnh của bạn · Cần gói{" "}
-                  <strong className="font-semibold text-[#7A1C24]">{planLabel}</strong>{" "}
-                  khi lưu &amp; xuất bản thiệp.
+                  {template.plan === "pro" ? (
+                    <>
+                      Trải nghiệm miễn phí mẫu{" "}
+                      <strong className="font-semibold text-[#7A1C24]">{planLabel}</strong>{" "}
+                      trong 5 ngày (tối đa 10 khách &amp; 50 lượt xem link chung).
+                    </>
+                  ) : (
+                    <>
+                      Xem trước miễn phí với tên &amp; ảnh của bạn · Cần gói{" "}
+                      <strong className="font-semibold text-[#7A1C24]">{planLabel}</strong>{" "}
+                      khi lưu &amp; xuất bản thiệp.
+                    </>
+                  )}
                 </p>
               )}
             </div>

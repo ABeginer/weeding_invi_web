@@ -72,4 +72,116 @@ describe("config/template-sections.ts", () => {
     assert.equal(getTemplateSections("song-hy-v2-do", "pro").couplePhotos, true);
     assert.equal(getTemplateSections("vuon-o-liu", "pro").reorderable, false);
   });
+
+  it("tinh-khoi-ban-mai bật storySupported, hostFirst, dressCodeEditor, reorderable và tắt couplePhotos/timelineEditor", () => {
+    const proCfg = getTemplateSections("tinh-khoi-ban-mai", "pro");
+    assert.equal(proCfg.storySupported, true);
+    assert.equal(proCfg.couplePhotos, false);
+    assert.equal(proCfg.hostFirst, true);
+    assert.equal(proCfg.dressCodeEditor, true);
+    assert.equal(proCfg.timelineEditor, false);
+    assert.equal(proCfg.reorderable, true);
+    assert.equal(proCfg.sections.includes("story"), true);
+    assert.equal(proCfg.sections.includes("albumQr"), true);
+
+    const freeCfg = getTemplateSections("tinh-khoi-ban-mai", "free");
+    assert.equal(freeCfg.sections.includes("story"), false);
+    assert.equal(freeCfg.sections.includes("albumQr"), false);
+  });
+
+  it("phia-sau-anh-nang bật storySupported, hostFirst, dressCodeEditor, reorderable và tắt couplePhotos/timelineEditor", () => {
+    const proCfg = getTemplateSections("phia-sau-anh-nang", "pro");
+    assert.equal(proCfg.storySupported, true);
+    assert.equal(proCfg.couplePhotos, false);
+    assert.equal(proCfg.hostFirst, true);
+    assert.equal(proCfg.dressCodeEditor, true);
+    assert.equal(proCfg.timelineEditor, false);
+    assert.equal(proCfg.reorderable, true);
+    assert.equal(proCfg.sections.includes("story"), true);
+    assert.equal(proCfg.sections.includes("albumQr"), true);
+
+    const freeCfg = getTemplateSections("phia-sau-anh-nang", "free");
+    assert.equal(freeCfg.sections.includes("story"), false);
+    assert.equal(freeCfg.sections.includes("albumQr"), false);
+  });
+
+  it("mot-ngay-trong-treo bật storySupported, hostFirst, dressCodeEditor, reorderable và tắt couplePhotos/timelineEditor", () => {
+    const proCfg = getTemplateSections("mot-ngay-trong-treo", "pro");
+    assert.equal(proCfg.storySupported, true);
+    assert.equal(proCfg.couplePhotos, false);
+    assert.equal(proCfg.hostFirst, true);
+    assert.equal(proCfg.dressCodeEditor, true);
+    assert.equal(proCfg.timelineEditor, false);
+    assert.equal(proCfg.reorderable, true);
+    assert.equal(proCfg.sections.includes("story"), true);
+    assert.equal(proCfg.sections.includes("albumQr"), true);
+
+    const freeCfg = getTemplateSections("mot-ngay-trong-treo", "free");
+    assert.equal(freeCfg.sections.includes("story"), false);
+    assert.equal(freeCfg.sections.includes("albumQr"), false);
+  });
+
+  it("the-archive-of-us bật storySupported, hostFirst, dressCodeEditor, reorderable và tắt couplePhotos/timelineEditor", () => {
+    const proCfg = getTemplateSections("the-archive-of-us", "pro");
+    assert.equal(proCfg.storySupported, true);
+    assert.equal(proCfg.couplePhotos, false);
+    assert.equal(proCfg.hostFirst, true);
+    assert.equal(proCfg.dressCodeEditor, true);
+    assert.equal(proCfg.timelineEditor, false);
+    assert.equal(proCfg.reorderable, true);
+    assert.equal(proCfg.sections.includes("story"), true);
+    assert.equal(proCfg.sections.includes("albumQr"), true);
+
+    const freeCfg = getTemplateSections("the-archive-of-us", "free");
+    assert.equal(freeCfg.sections.includes("story"), false);
+    assert.equal(freeCfg.sections.includes("albumQr"), false);
+  });
+
+  it("tung-manh-ky-uc bật storySupported, hostFirst, dressCodeEditor, reorderable và tắt couplePhotos/timelineEditor", () => {
+    const proCfg = getTemplateSections("tung-manh-ky-uc", "pro");
+    assert.equal(proCfg.storySupported, true);
+    assert.equal(proCfg.couplePhotos, false);
+    assert.equal(proCfg.hostFirst, true);
+    assert.equal(proCfg.dressCodeEditor, true);
+    assert.equal(proCfg.timelineEditor, false);
+    assert.equal(proCfg.reorderable, true);
+    assert.equal(proCfg.sections.includes("story"), true);
+    assert.equal(proCfg.sections.includes("albumQr"), true);
+
+    const freeCfg = getTemplateSections("tung-manh-ky-uc", "free");
+    assert.equal(freeCfg.sections.includes("story"), false);
+    assert.equal(freeCfg.sections.includes("albumQr"), false);
+  });
+
+  it("nhung-ngay-minh-co-nhau bật storySupported, hostFirst, dressCodeEditor, reorderable và tắt couplePhotos/timelineEditor", () => {
+    const proCfg = getTemplateSections("nhung-ngay-minh-co-nhau", "pro");
+    assert.equal(proCfg.storySupported, true);
+    assert.equal(proCfg.couplePhotos, false);
+    assert.equal(proCfg.hostFirst, true);
+    assert.equal(proCfg.dressCodeEditor, true);
+    assert.equal(proCfg.timelineEditor, false);
+    assert.equal(proCfg.reorderable, true);
+    assert.equal(proCfg.sections.includes("story"), true);
+    assert.equal(proCfg.sections.includes("albumQr"), true);
+
+    const freeCfg = getTemplateSections("nhung-ngay-minh-co-nhau", "free");
+    assert.equal(freeCfg.sections.includes("story"), false);
+    assert.equal(freeCfg.sections.includes("albumQr"), false);
+  });
+
+  it("mua-thuong bật storySupported, hostFirst, dressCodeEditor, reorderable và tắt couplePhotos/timelineEditor", () => {
+    const proCfg = getTemplateSections("mua-thuong", "pro");
+    assert.equal(proCfg.storySupported, true);
+    assert.equal(proCfg.couplePhotos, false);
+    assert.equal(proCfg.hostFirst, true);
+    assert.equal(proCfg.dressCodeEditor, true);
+    assert.equal(proCfg.timelineEditor, false);
+    assert.equal(proCfg.reorderable, true);
+    assert.equal(proCfg.sections.includes("story"), true);
+    assert.equal(proCfg.sections.includes("albumQr"), true);
+
+    const freeCfg = getTemplateSections("mua-thuong", "free");
+    assert.equal(freeCfg.sections.includes("story"), false);
+    assert.equal(freeCfg.sections.includes("albumQr"), false);
+  });
 });

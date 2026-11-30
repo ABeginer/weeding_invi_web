@@ -11,6 +11,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Copy,
   CreditCard,
   FileText,
   Image as ImageIcon,
@@ -27,13 +28,20 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useBrandTheme } from "@/components/theme/ThemeProvider";
-import { toDatetimeLocalVn } from "@/components/dashboard/WeddingInfoEditor";
+import { toDatetimeLocalVn } from "@/lib/date-input";
 import {
   getPlanLabel,
   getWeddingLimitMessage,
   isTemplateAllowedForPlan,
 } from "@/config/plans";
-import { SITE_LINKS } from "@/config/site";
+import { SITE_LINKS, ZALO_SUPPORT_URL } from "@/config/site";
+import {
+  buildAndroidChromeIntentUrl,
+  buildLoginHref,
+  isAndroidUserAgent,
+  isEmailOtpEnabled,
+} from "@/lib/auth-url";
+import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 import {
   ApiError,
   assignDesignerTemplate,
@@ -44,6 +52,10 @@ import {
   syncMe,
   uploadPhoto,
 } from "@/lib/api";
+import {
+  clearDraftPhotos,
+  saveDraftPhotos,
+} from "@/lib/draft-photos-idb";
 import { globalAudio } from "@/lib/global-audio";
 import {
   compressImageToWebP,
@@ -57,7 +69,7 @@ import {
   toIsoPlus07,
   type WeddingPlan,
 } from "@/lib/types";
-import { cn, formatWeddingDateParts } from "@/lib/utils";
+import { cn, formatWeddingDateParts, getCoverImageResponsive } from "@/lib/utils";
 import {
   clearWeddingDraft,
   readWeddingDraft,
@@ -76,6 +88,7 @@ interface CreateWeddingBuilderProps {
   initialTemplateId?: string;
   initialDesignerTemplateId?: string;
   initialDate?: string;
+  initialPlan?: "pro" | "vip";
 }
 
 const DEFAULT_WEDDING_DATE_ISO = "2027-03-20T10:00:00+07:00";
@@ -173,6 +186,7 @@ export function CreateWeddingBuilder({
   initialTemplateId,
   initialDesignerTemplateId,
   initialDate,
+  initialPlan,
 }: CreateWeddingBuilderProps) {
   const router = useRouter();
   const { setSessionInfo, adoptAccountTheme } = useBrandTheme();
@@ -199,6 +213,32 @@ export function CreateWeddingBuilder({
   const [quote, setQuote] = React.useState("");
   const [slug, setSlug] = React.useState("");
   const [slugManuallyEdited, setSlugManuallyEdited] = React.useState(false);
+  const [inAppBrowser, setInAppBrowser] = React.useState(false);
+  const [androidIntentUrl, setAndroidIntentUrl] = React.useState<string | null>(null);
+  const [isAndroidUa, setIsAndroidUa] = React.useState(false);
+  const [copiedBuilderLink, setCopiedBuilderLink] = React.useState(false);
+  const emailOtpEnabled = isEmailOtpEnabled();
+
+  React.useEffect(() => {
+    const id = window.setTimeout(() => {
+      setInAppBrowser(isEmbeddedInAppBrowser());
+      setIsAndroidUa(isAndroidUserAgent());
+      setAndroidIntentUrl(buildAndroidChromeIntentUrl(window.location.href));
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const handleCopyBuilderUrl = React.useCallback(async () => {
+    try {
+      const targetUrl = typeof window !== "undefined" ? window.location.href : "";
+      if (!targetUrl) return;
+      await navigator.clipboard.writeText(targetUrl);
+      setCopiedBuilderLink(true);
+      window.setTimeout(() => setCopiedBuilderLink(false), 2500);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn clipboard
+    }
+  }, []);
 
   // Parse initialDate param if provided (YYYY-MM-DD)
   const parsedInitialDateIso = React.useMemo(() => {
@@ -538,6 +578,8 @@ export function CreateWeddingBuilder({
           accountNumber: accountNumber.trim(),
           accountName: accountName.trim(),
           musicTrack: selectedMusic,
+          coverPhotoUrl,
+          albumPhotos,
         },
       },
       window.location.origin,
@@ -545,10 +587,12 @@ export function CreateWeddingBuilder({
   }, [
     accountName,
     accountNumber,
+    albumPhotos,
     audioMuted,
     bank,
     brideName,
     brideParents,
+    coverPhotoUrl,
     date,
     eventAddress,
     eventLocation,
@@ -676,7 +720,7 @@ export function CreateWeddingBuilder({
     const activePlan = designerTemplateId
       ? (designerPlan ?? "free")
       : (activeMeta?.plan ?? "free");
-    if (!isTemplateAllowedForPlan("free", activePlan)) {
+    if (activePlan !== "pro" && !isTemplateAllowedForPlan("free", activePlan)) {
       setSubmitError(
         `Mẫu "${designerTemplateId ? (designerName ?? "Mẫu này") : (activeMeta?.name ?? "này")}" thuộc gói ${getPlanLabel(activePlan)}. Bạn có thể xem trước miễn phí tại đây, hoặc chuyển sang mẫu Miễn phí để tạo thiệp rồi nâng cấp gói ${getPlanLabel(activePlan)} trong Dashboard.`,
       );
@@ -727,12 +771,17 @@ export function CreateWeddingBuilder({
       bank: bank.trim(),
       accountNumber: accountNumber.trim(),
       accountName: accountName.trim(),
+      desiredPlan: initialPlan,
     };
 
     writeWeddingDraft(draft);
 
     if (!isAuthenticated) {
-      window.location.assign("/auth/login?returnTo=/tao-thiep/luu");
+      await saveDraftPhotos({
+        coverFile: coverPhotoFileRef.current,
+        albumFiles: albumPhotoFilesRef.current,
+      });
+      window.location.assign(buildLoginHref("/tao-thiep/luu", { inAppBrowser }));
       return;
     }
 
@@ -823,10 +872,14 @@ export function CreateWeddingBuilder({
       }
 
       clearWeddingDraft(templateId);
-      router.push(`${SITE_LINKS.dashboard}/weddings/${created.id}`);
+      void clearDraftPhotos();
+      const targetPath = initialPlan
+        ? `${SITE_LINKS.dashboard}/weddings/${created.id}?upgrade=${initialPlan}`
+        : `${SITE_LINKS.dashboard}/weddings/${created.id}`;
+      router.push(targetPath);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        window.location.assign("/auth/login?returnTo=/tao-thiep/luu");
+        window.location.assign(buildLoginHref("/tao-thiep/luu", { inAppBrowser }));
         return;
       }
       if (err instanceof ApiError && err.status === 409) {
@@ -1021,6 +1074,90 @@ export function CreateWeddingBuilder({
           {/* Form Scroll Viewport */}
           <div className="flex-1 overflow-y-auto px-4 py-6 pb-28 sm:px-6 lg:pb-8">
             <form onSubmit={handleSubmit} className="space-y-6">
+              {!isAuthenticated && inAppBrowser && (
+                emailOtpEnabled ? (
+                  <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-xs text-emerald-950">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                    <div className="space-y-2">
+                      <p className="leading-relaxed">
+                        Đang mở trong Zalo/Facebook: Bạn có thể đăng nhập nhanh bằng{" "}
+                        <strong>mã xác nhận 6 số qua Email</strong> ngay tại đây mà không cần thoát ứng dụng.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {isAndroidUa && androidIntentUrl ? (
+                          <a
+                            href={androidIntentUrl}
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-[11px] font-semibold text-emerald-900 shadow-2xs transition hover:bg-emerald-100"
+                          >
+                            <span>Mở bằng Chrome (1 chạm)</span>
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleCopyBuilderUrl}
+                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-[11px] font-semibold text-emerald-900 shadow-2xs transition hover:bg-emerald-100"
+                          >
+                            {copiedBuilderLink ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-700" />
+                                <span>Đã sao chép link · Dán vào Safari</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                <span>Sao chép link mở Safari</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <div className="space-y-2">
+                      <p className="font-semibold">
+                        Bạn đang mở trong trình duyệt của Zalo / Facebook
+                      </p>
+                      <p className="leading-relaxed text-amber-900">
+                        Google thường chặn bước đăng nhập Google bên trong app Zalo hoặc Facebook. Hãy chạm biểu tượng{" "}
+                        <strong>&ldquo;···&rdquo;</strong> rồi chọn{" "}
+                        <strong>Mở bằng Safari / Chrome</strong> để lưu và xuất bản thiệp (hoặc điền nháp ngay tại đây, dữ liệu được lưu tự động).
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {isAndroidUa && androidIntentUrl ? (
+                          <a
+                            href={androidIntentUrl}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 shadow-2xs transition hover:bg-amber-100"
+                          >
+                            <span>Mở bằng Chrome (1 chạm)</span>
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleCopyBuilderUrl}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 shadow-2xs transition hover:bg-amber-100"
+                          >
+                            {copiedBuilderLink ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-700" />
+                                <span>Đã sao chép link · Dán vào Safari</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                <span>Sao chép link mở Safari</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )
+              )}
+
               {isAuthenticated && reachedFreeLimit && (
                 <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
@@ -1039,37 +1176,36 @@ export function CreateWeddingBuilder({
 
               {isPaidTemplateSelected && (
                 <div className="flex items-start gap-2.5 rounded-2xl border border-[#C8AD7F] bg-[#FFFDF7] p-4 text-xs text-[#4A3720]">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#9A6F26]" />
-                  <div className="space-y-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2F6F4E]" />
+                  <div className="space-y-1.5">
                     <p className="font-semibold text-[#1F1D1A]">
-                      Mẫu <span className="text-[#7A1C24]">{displayName}</span> thuộc gói{" "}
-                      <span className="rounded-full bg-[#1F1D1A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F2D488]">
-                        {selectedPlanLabel}
-                      </span>
+                      {selectedPlan === "pro" ? (
+                        <>
+                          Trải nghiệm miễn phí mẫu{" "}
+                          <span className="text-[#7A1C24]">{displayName}</span>{" "}
+                          <span className="rounded-full bg-[#1F1D1A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F2D488]">
+                            Standard · 5 ngày
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          Mẫu <span className="text-[#7A1C24]">{displayName}</span> thuộc gói{" "}
+                          <span className="rounded-full bg-[#1F1D1A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F2D488]">
+                            {selectedPlanLabel}
+                          </span>
+                        </>
+                      )}
                     </p>
                     <p className="leading-relaxed text-[#6B655E]">
-                      Bạn có thể nhập tên &amp; xem trước miễn phí tại đây. Để lưu và xuất bản thiệp dùng mẫu này, cần mua gói{" "}
-                      <strong className="text-[#1F1D1A]">{selectedPlanLabel}</strong> (hoặc tạo bằng mẫu Miễn phí trước rồi nâng cấp trong Dashboard).
+                      {selectedPlan === "pro" ? (
+                        "Trải nghiệm miễn phí mẫu Standard trong 5 ngày (tối đa 10 khách & 50 lượt xem link chung) — không cần thanh toán trước."
+                      ) : (
+                        <>
+                          Bạn có thể nhập tên &amp; xem trước miễn phí tại đây. Để lưu và xuất bản thiệp dùng mẫu này, cần mua gói{" "}
+                          <strong className="text-[#1F1D1A]">{selectedPlanLabel}</strong>.
+                        </>
+                      )}
                     </p>
-                    <div className="flex flex-wrap gap-2 pt-0.5">
-                      <Link
-                        href="/thiep-cuoi#bang-gia"
-                        className="inline-flex h-8 items-center rounded-full bg-[#7A1C24] px-3.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#5E141B]"
-                      >
-                        Xem bảng giá {selectedPlanLabel}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTemplateId("nau-toi-gian");
-                          setDesignerTemplateId(undefined);
-                          setSubmitError(null);
-                        }}
-                        className="inline-flex h-8 cursor-pointer items-center rounded-full border border-[#E8E2D9] bg-white px-3.5 text-[11px] font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA]"
-                      >
-                        Đổi sang mẫu Miễn phí
-                      </button>
-                    </div>
                   </div>
                 </div>
               )}
@@ -1536,12 +1672,20 @@ export function CreateWeddingBuilder({
                             )}
                           >
                             <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#F4EFEA]">
-                              <img
-                                src={tpl.coverImage}
-                                alt={tpl.name}
-                                loading="lazy"
-                                className="h-full w-full object-cover transition-transform duration-500 ease-luxury group-hover:scale-105"
-                              />
+                              {(() => {
+                                const responsive = getCoverImageResponsive(tpl.coverImage);
+                                return (
+                                  <img
+                                    src={responsive.src}
+                                    srcSet={responsive.srcSet}
+                                    sizes="(max-width: 640px) 42vw, 180px"
+                                    alt={tpl.name}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-full w-full object-cover transition-transform duration-500 ease-luxury group-hover:scale-105"
+                                  />
+                                );
+                              })()}
                               {tpl.plan !== "free" && (
                                 <span className="pointer-events-none absolute top-1.5 left-1.5 rounded-full border border-[#D8B15B]/75 bg-[#1F1D1A]/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#F2D488]">
                                   {getPlanLabel(tpl.plan)}
@@ -1784,6 +1928,17 @@ export function CreateWeddingBuilder({
 
           <p className="mt-3 text-center text-[11px] text-[#6B655E]">
             Mọi thông tin chỉnh sửa ở khung bên trái được cập nhật theo thời gian thực.
+          </p>
+          <p className="mt-1.5 text-center text-[11px] text-[#6B655E]">
+            Bận rộn hoặc cần hỗ trợ gấp?{" "}
+            <a
+              href={ZALO_SUPPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#7A1C24] hover:underline"
+            >
+              Nhờ Inviwedd tạo hộ trọn gói qua Zalo →
+            </a>
           </p>
         </div>
       </div>

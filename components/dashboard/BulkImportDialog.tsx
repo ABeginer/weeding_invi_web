@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Check, Copy, MessageSquareShare, Trash2, Users, AlertTriangle } from "lucide-react";
+import { Check, Copy, Download, FileSpreadsheet, MessageSquareShare, Trash2, Upload, Users, AlertTriangle } from "lucide-react";
 import { getGuestLimitMessage, getPlanLimits } from "@/config/plans";
 import { buildInviteShareMessage } from "@/config/share-templates";
 import { ApiError, buildGuestLink, createGuestsBulk } from "@/lib/api";
@@ -11,6 +11,11 @@ import {
   parseBulkGuestInput,
   type ParsedGuestItem,
 } from "@/lib/guest-import";
+import { TRIAL_MAX_GUESTS } from "@/lib/server/trial";
+import {
+  downloadGuestTemplateCsv,
+  readSpreadsheetFileToTabText,
+} from "@/lib/spreadsheet-import";
 import type { Guest, WeddingEvent, WeddingPlan } from "@/lib/types";
 import type { RelationshipGroup } from "@/lib/salutation-engine";
 import { formatWeddingDateParts } from "@/lib/utils";
@@ -22,6 +27,7 @@ import { useToast } from "@/components/ui/Toast";
 interface BulkImportDialogProps {
   weddingId: string;
   plan: WeddingPlan;
+  isTrial?: boolean;
   currentGuestCount: number;
   existingGuestNames: string[];
   events: WeddingEvent[];
@@ -61,6 +67,7 @@ const ROLE_OPTIONS: { value: RelationshipGroup; label: string }[] = [
 export function BulkImportDialog({
   weddingId,
   plan,
+  isTrial = false,
   currentGuestCount,
   existingGuestNames,
   events,
@@ -101,9 +108,34 @@ export function BulkImportDialog({
     [existingGuestNames, rawText],
   );
 
-  const guestLimit = getPlanLimits(plan).guests;
+  const guestLimit = isTrial && plan === "free" ? TRIAL_MAX_GUESTS : getPlanLimits(plan).guests;
   const remainingSlots =
     guestLimit !== null ? Math.max(0, guestLimit - currentGuestCount) : null;
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [uploadedFileName, setUploadedFileName] = React.useState<string | null>(null);
+
+  const handleSpreadsheetFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError(null);
+    try {
+      const tabText = await readSpreadsheetFileToTabText(file);
+      if (!tabText.trim()) {
+        setError("File không có dữ liệu khách mời nào.");
+        return;
+      }
+      setRawText(tabText);
+      setUploadedFileName(file.name);
+      showToast(`Đã đọc dữ liệu từ file "${file.name}"`, "success");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Không đọc được file Excel/CSV. Vui lòng thử lại hoặc dán trực tiếp.",
+      );
+    }
+  };
 
   // Active items in preview
   const validItems = React.useMemo(
@@ -307,6 +339,54 @@ export function BulkImportDialog({
               </div>
             </div>
           )}
+
+          {/* Tải file Excel / CSV trực tiếp (tiện cho cả Mobile & Desktop) */}
+          <div className="rounded-xl border border-dashed border-[#B89B72]/70 bg-[#FAF8F5] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E8E2D9] bg-white text-[#7A1C24]">
+                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#1F1D1A]">
+                    Tải file Excel (.xlsx) hoặc CSV trực tiếp
+                  </p>
+                  <p className="truncate text-[11px] text-[#6B655E]">
+                    {uploadedFileName
+                      ? `Đã nạp: ${uploadedFileName}`
+                      : "Hỗ trợ chọn file từ điện thoại hoặc máy tính"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                  onChange={(e) => void handleSpreadsheetFile(e)}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => downloadGuestTemplateCsv()}
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>File mẫu</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Chọn file Excel / CSV</span>
+                </Button>
+              </div>
+            </div>
+          </div>
 
           {/* Hướng dẫn trực quan dạng bảng Excel mini */}
           <div className="space-y-1.5">

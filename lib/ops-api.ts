@@ -143,6 +143,7 @@ export interface OpsOrder {
   status: OpsOrderStatus;
   weddingId: string;
   ownerEmail: string;
+  referralCode?: string | null;
   createdAt: string;
   paidAt: string | null;
 }

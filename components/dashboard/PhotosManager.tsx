@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -57,10 +58,17 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
-import { ImageCropDialog } from "./ImageCropDialog";
 import { LedMiniDemo } from "./LedMiniDemo";
-import { TableStandeeModal } from "./TableStandeeModal";
 import { VipFeatureModal } from "./VipFeatureModal";
+
+const ImageCropDialog = dynamic(
+  () => import("./ImageCropDialog").then((m) => m.ImageCropDialog),
+  { ssr: false },
+);
+const TableStandeeModal = dynamic(
+  () => import("./TableStandeeModal").then((m) => m.TableStandeeModal),
+  { ssr: false },
+);
 
 interface PhotosManagerProps {
   templateId?: string | null;
@@ -1588,25 +1596,29 @@ export function PhotosManager({
         </div>
       </Dialog>
 
-      <TableStandeeModal
-        open={standeeModalOpen}
-        onClose={() => setStandeeModalOpen(false)}
-        weddingSlug={weddingSlug}
-        coupleTitle={
-          [content.couple?.groomName, content.couple?.brideName]
-            .filter(Boolean)
-            .join(" & ") || "Tiệc Cưới"
-        }
-        weddingDate={content.date}
-      />
+      {standeeModalOpen && (
+        <TableStandeeModal
+          open={standeeModalOpen}
+          onClose={() => setStandeeModalOpen(false)}
+          weddingSlug={weddingSlug}
+          coupleTitle={
+            [content.couple?.groomName, content.couple?.brideName]
+              .filter(Boolean)
+              .join(" & ") || "Tiệc Cưới"
+          }
+          weddingDate={content.date}
+        />
+      )}
 
-      <ImageCropDialog
-        file={cropRequest?.file ?? null}
-        aspect={cropRequest?.aspect ?? 3 / 4}
-        title={cropRequest?.title}
-        onCancel={() => setCropRequest(null)}
-        onConfirm={(cropped) => cropRequest?.onConfirm(cropped)}
-      />
+      {cropRequest && (
+        <ImageCropDialog
+          file={cropRequest.file}
+          aspect={cropRequest.aspect}
+          title={cropRequest.title}
+          onCancel={() => setCropRequest(null)}
+          onConfirm={(cropped) => cropRequest.onConfirm(cropped)}
+        />
+      )}
     </div>
   );
 }

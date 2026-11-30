@@ -2,12 +2,9 @@
 
 import * as React from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
   MapPin,
   Calendar,
   Clock,
-  Heart,
 } from "lucide-react";
 import { m, useReducedMotion, AnimatePresence } from "motion/react";
 import { GiftModal } from "@/components/invitation/GiftModal";
@@ -21,14 +18,11 @@ import {
   getNearestUpcomingEvent,
   getEventDirectionsUrl,
 } from "@/lib/events";
-import type {
-  TemplateData,
-  WeddingEvent,
-  TemplatePhotoItem,
-} from "@/lib/wedding-types";
+import type { TemplatePhotoItem } from "@/lib/wedding-types";
 import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
+import { useWeddingCountdown } from "../shared/useCountdown";
 import type { WeddingTemplateProps } from "../types";
 
 /* ============================================================
@@ -44,32 +38,12 @@ import type { WeddingTemplateProps } from "../types";
    ============================================================ */
 
 const WINE_DEEP = "#2A060E";
-const WINE_DARK = "#1E040A";
-const WINE_CARD = "#350812";
-const WINE_CARD_TRANSLUCENT = "rgba(53, 8, 18, 0.85)";
-
 const GOLD_CHAMPAGNE = "#E8C987";
-const GOLD_LIGHT = "#F6E3B6";
-const GOLD_BORDER = "rgba(232, 201, 135, 0.35)";
-
-const SILK_CRIMSON = "#B81D3A";
-const DESTINY_RED = "#C92A42";
-
-const TEXT_LIGHT = "#FDF5EE";
-const TEXT_MUTED = "#DFC4B8";
 
 const TITLE_FONT = "var(--font-playfair), 'Cormorant Garamond', Georgia, serif";
 const BODY_FONT = "var(--font-be-vietnam), sans-serif";
 
 const EASE_IMPERIAL = [0.22, 1, 0.36, 1] as const;
-
-const DEFAULT_TIMELINE = [
-  { time: "16:30", label: "Đón tiếp quan khách & Chụp ảnh lưu niệm" },
-  { time: "17:30", label: "Cử hành Lễ Thành Hôn & Trao lời hẹn ước trăm năm" },
-  { time: "18:00", label: "Khai tiệc mừng se duyên & Nâng ly chúc phúc" },
-  { time: "19:30", label: "Âm nhạc & Gắn kết thân tình hai họ" },
-  { time: "20:30", label: "Tiễn khách & Trao quà cảm tạ tri ân" },
-];
 
 const DEFAULT_DRESS = [
   { name: "Đỏ Rượu Vang", color: "#680A22" },
@@ -145,7 +119,6 @@ export default function ToHongLuaThamTemplate({
   weddingSlug,
   invitationMode = "personal",
   guestName,
-  viewport = "phone",
 }: WeddingTemplateProps) {
   const prefersReduced = useReducedMotion();
 
@@ -157,15 +130,23 @@ export default function ToHongLuaThamTemplate({
   // 2-way sync với parent frame
   const parentOpenedRef = React.useRef(isOpened);
   React.useEffect(() => {
+    let syncTimer: number | undefined;
     if (isOpened && !isOpen) {
-      setIsOpen(true);
-      setCoverGone(true);
+      syncTimer = window.setTimeout(() => {
+        setIsOpen(true);
+        setCoverGone(true);
+      }, 0);
     } else if (!isOpened && parentOpenedRef.current) {
-      setIsOpen(false);
-      setCoverGone(false);
-      setIsOpening(false);
+      syncTimer = window.setTimeout(() => {
+        setIsOpen(false);
+        setCoverGone(false);
+        setIsOpening(false);
+      }, 0);
     }
     parentOpenedRef.current = isOpened;
+    return () => {
+      if (syncTimer !== undefined) window.clearTimeout(syncTimer);
+    };
   }, [isOpened, isOpen]);
 
   const handleOpenCover = () => {
@@ -207,45 +188,16 @@ export default function ToHongLuaThamTemplate({
     return data.plan === "free" ? list.slice(0, 5) : list;
   }, [data.photos?.gallery, data.plan]);
 
-  const [activePhotoIdx, setActivePhotoIdx] = React.useState(0);
-
   // Multi-event support
   const visibleEvents = getVisibleEvents(data);
   const targetEvent = getNearestUpcomingEvent(visibleEvents, data.date);
   const eventDateStr = targetEvent.startsAt || data.date || "2026-12-18";
-  const dateParts = formatWeddingDateParts(eventDateStr);
   const lunarDateClean = targetEvent.lunarDate
     ? formatLunarDateClean(targetEvent.lunarDate)
     : "Ngày Hoàng Đạo";
 
-  // Countdown timer an toàn hydration
-  const [mounted, setMounted] = React.useState(false);
-  const [timeLeft, setTimeLeft] = React.useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
-
-  React.useEffect(() => {
-    setMounted(true);
-    const target = new Date(eventDateStr).getTime();
-
-    const calcTime = () => {
-      const now = Date.now();
-      const diff = Math.max(0, target - now);
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / (1000 * 60)) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-      });
-    };
-
-    calcTime();
-    const timer = setInterval(calcTime, 1000);
-    return () => clearInterval(timer);
-  }, [eventDateStr]);
+  // Countdown timer dùng chung (an toàn hydration)
+  const timeLeft = useWeddingCountdown(eventDateStr);
 
   // Calendar month days calculation (hỗ trợ đa lễ)
   const calendarData = React.useMemo(() => {
@@ -338,8 +290,6 @@ export default function ToHongLuaThamTemplate({
     const google = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startIso}/${endIso}&details=${details}&location=${location}`;
     return { google };
   }, [groomDisplayName, brideDisplayName, targetEvent, eventDateStr]);
-
-  const mapDirectionUrl = targetEvent?.mapDirectionsUrl;
 
   return (
     <div
@@ -670,7 +620,7 @@ export default function ToHongLuaThamTemplate({
                         <img loading="lazy" decoding="async"
                           src={groomPhotoUrl}
                           alt={groomDisplayName}
-                          className="w-full h-full object-cover rounded-full"
+                          className="w-full h-full object-cover object-[50%_20%] rounded-full"
                         />
                       ) : (
                         <div className="w-full h-full rounded-full flex items-center justify-center bg-[#350812] text-[#E8C987] font-serif text-2xl">
@@ -715,7 +665,7 @@ export default function ToHongLuaThamTemplate({
                         <img loading="lazy" decoding="async"
                           src={bridePhotoUrl}
                           alt={brideDisplayName}
-                          className="w-full h-full object-cover rounded-full"
+                          className="w-full h-full object-cover object-[50%_20%] rounded-full"
                         />
                       ) : (
                         <div className="w-full h-full rounded-full flex items-center justify-center bg-[#350812] text-[#E8C987] font-serif text-2xl">
@@ -905,7 +855,7 @@ export default function ToHongLuaThamTemplate({
                 </div>
 
                 {/* THANH ĐẾM NGƯỢC NGANG TỐI GIẢN */}
-                {mounted && (
+                {timeLeft && (
                   <div className="relative z-10 max-w-md mx-auto mb-8">
                     <p
                       className="text-center text-[11px] sm:text-xs tracking-[0.2em] uppercase text-[#E8C987] font-semibold mb-3"

@@ -3,7 +3,8 @@ import { db } from "@/lib/server/supabase";
 import { fail, json, readBody, route, SLUG_RE, text } from "@/lib/server/http";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { verifyTurnstileToken } from "@/lib/server/turnstile";
-import { isWeddingSuspended } from "@/lib/server/weddings";
+import { isWeddingSuspended, isWeddingSuspendedRow } from "@/lib/server/weddings";
+import { scheduleRsvpNotification } from "@/lib/server/rsvp-notify";
 import { normalizeAuthorKey, saveWishOnce } from "@/lib/server/wishes";
 import { parseDiet, parsePlusOnes, sanitizeSongRequest } from "@/lib/rsvp-input";
 import type { WeddingPlan } from "@/lib/types";
@@ -170,6 +171,14 @@ export const POST = route(async (req: Request) => {
       wishSaved = saved?.saved === true;
     }
 
+    scheduleRsvpNotification({
+      weddingId: data.wedding_id,
+      guestName: data.name,
+      status,
+      plusOnes: resolvedPlusOnes,
+      wishMessage,
+    });
+
     return json({ ok: true, slug: data.slug, wishSaved });
   }
 
@@ -181,13 +190,13 @@ export const POST = route(async (req: Request) => {
 
   const { data: weddingRow, error: weddingError } = await client
     .from("weddings")
-    .select("id, plan")
+    .select("id, owner_id, plan, suspended, content")
     .eq("slug", weddingSlugCheck.slug)
     .maybeSingle();
 
   if (weddingError) throw weddingError;
   if (!weddingRow) return fail("Không tìm thấy thiệp cưới.", 404);
-  if (await isWeddingSuspended(weddingRow.id)) {
+  if (isWeddingSuspendedRow(weddingRow)) {
     return fail("Thiệp cưới này đang tạm khoá.", 403);
   }
 
@@ -252,24 +261,29 @@ export const POST = route(async (req: Request) => {
   if (!res.data) return fail("Không thể lưu xác nhận tham dự.", 500);
 
   const data = res.data;
+  const weddingContent = (weddingRow.content ?? {}) as Record<string, unknown>;
   let wishSaved = false;
   if (wishMessage) {
-    const { data: contentRow } = await client
-      .from("weddings")
-      .select("content")
-      .eq("id", weddingRow.id)
-      .maybeSingle();
-    const content = (contentRow?.content ?? {}) as Record<string, unknown>;
     const saved = await saveWishOnce(client, {
       weddingId: weddingRow.id,
       guestId: data.id,
       authorKey: authorKeyInput ?? `guest:${data.id}`,
       name,
       message: wishMessage,
-      autoApprove: content.wishApprovalMode === "auto",
+      autoApprove: weddingContent.wishApprovalMode === "auto",
     }).catch(() => null);
     wishSaved = saved?.saved === true;
   }
+
+  scheduleRsvpNotification({
+    weddingId: weddingRow.id,
+    guestName: name,
+    status,
+    plusOnes: resolvedPlusOnes,
+    wishMessage,
+    prefetchedOwnerId: String(weddingRow.owner_id ?? ""),
+    prefetchedNotifyEnabled: weddingContent.notifyRsvpEmail === true,
+  });
 
   return json({ ok: true, slug: data.slug, wishSaved }, 201);
 });

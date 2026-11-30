@@ -28,6 +28,7 @@ interface InvitePageClientProps {
   rawPhotos: WeddingPhoto[];
   guestExists: boolean;
   initialGuestName?: string | null;
+  initialInvite?: InviteResponse | null;
 }
 
 export function InvitePageClient({
@@ -40,12 +41,13 @@ export function InvitePageClient({
   rawPhotos,
   guestExists,
   initialGuestName = null,
+  initialInvite = null,
 }: InvitePageClientProps) {
-  // The invitation itself is server-rendered; this is only the per-guest
-  // state (RSVP status, plus-ones, diet). It must never block first paint.
-  const [invite, setInvite] = React.useState<InviteResponse | null>(null);
+  // Dữ liệu khách đã được SSR truyền sẵn qua `initialInvite`; chỉ fetch khi thiếu.
+  const [invite, setInvite] = React.useState<InviteResponse | null>(initialInvite);
 
   React.useEffect(() => {
+    if (initialInvite) return;
     let cancelled = false;
 
     getInvite(slug)
@@ -59,7 +61,7 @@ export function InvitePageClient({
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [initialInvite, slug]);
 
   const resolvedData = React.useMemo(() => {
     if (!invite) return initialData;

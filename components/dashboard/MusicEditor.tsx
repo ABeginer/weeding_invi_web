@@ -78,6 +78,7 @@ interface MusicEditorProps {
   plan: WeddingPlan;
   content: WeddingContent;
   onChange: (next: WeddingContent) => void;
+  onOpenUpgrade?: (plan: "pro" | "vip") => void;
 }
 
 export function MusicEditor({
@@ -85,6 +86,7 @@ export function MusicEditor({
   plan,
   content,
   onChange,
+  onOpenUpgrade,
 }: MusicEditorProps) {
   const { showToast } = useToast();
   const inputRef = React.useRef<HTMLInputElement | null>(null);
@@ -133,7 +135,7 @@ export function MusicEditor({
     if (!file) return;
     setError(null);
     if (!isPro) {
-      setError("Nâng cấp lên Pro để tải file nhạc riêng.");
+      setError("Nâng cấp lên Standard để tải file nhạc riêng.");
       return;
     }
     if (file.type !== "audio/mpeg" && !file.name.toLowerCase().endsWith(".mp3")) {
@@ -257,19 +259,42 @@ export function MusicEditor({
               </Button>
             </>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-2.5 py-1 text-[10px] font-semibold text-accent-text">
+            <button
+              type="button"
+              onClick={() => onOpenUpgrade?.("pro")}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-3 py-1.5 text-[11px] font-semibold text-accent-text transition-colors hover:bg-accent hover:text-white"
+            >
               <Lock className="h-3 w-3" />
-              Nâng cấp lên Pro để chọn file nhạc riêng
-            </span>
+              Nâng cấp lên Standard để chọn nhạc riêng
+            </button>
           )}
         </div>
 
         {selected === "custom" && content.musicUrl && (
-          <div className="mt-3 space-y-2">
-            <p className="text-[11px] font-medium text-fg">
-              {content.musicTitle || "Nhạc nền của chúng tôi"}
-            </p>
-            <audio controls src={content.musicUrl} className="w-full" preload="none" />
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Volume2 className="h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
+              <p className="truncate text-xs font-medium text-fg">
+                {content.musicTitle || "Nhạc nền của chúng tôi"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => togglePlay(e, content.musicUrl!, "custom-track")}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold text-accent-text transition-colors hover:bg-accent hover:text-white"
+            >
+              {playingId === "custom-track" ? (
+                <>
+                  <Pause className="h-3 w-3" />
+                  <span>Dừng</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3 w-3" />
+                  <span>Nghe thử</span>
+                </>
+              )}
+            </button>
           </div>
         )}
       </div>

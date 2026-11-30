@@ -44,7 +44,7 @@ export default async function FamilySharePage({ params }: PageProps) {
     notFound();
   }
 
-  // Khóa tính năng Cổng trợ lý PIN 4 số nếu thiệp chưa nâng cấp VIP
+  // Khóa tính năng Cổng trợ lý PIN 4 số nếu thiệp chưa nâng cấp Pro
   if (weddingRow.plan !== "vip") {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-[#FAF8F5] px-4 py-12 text-[#1F1D1A]">
@@ -54,15 +54,15 @@ export default async function FamilySharePage({ params }: PageProps) {
           </div>
 
           <span className="mt-4 inline-block rounded-full bg-[#1F1D1A] px-2.5 py-0.5 text-[10px] font-bold tracking-widest text-[#B89B72] uppercase">
-            VIP ONLY
+            CHỈ DÀNH CHO GÓI PRO
           </span>
 
           <h1 className="mt-3 font-serif text-2xl font-bold text-[#1F1D1A]">
-            Cổng trợ lý chỉ dành cho gói VIP
+            Cổng trợ lý chỉ dành cho gói Pro
           </h1>
 
           <p className="mt-3 text-xs leading-relaxed text-[#6B655E]">
-            Tính năng cấp link mã PIN 4 số cho người nhà duyệt ảnh và check-in khách chỉ khả dụng với thiệp cưới gói VIP.
+            Tính năng cấp link mã PIN 4 số cho người nhà duyệt ảnh và check-in khách chỉ khả dụng với thiệp cưới gói Pro.
           </p>
 
           <div className="mt-6 flex flex-col gap-2.5">
@@ -70,7 +70,7 @@ export default async function FamilySharePage({ params }: PageProps) {
               href="/#bang-gia"
               className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#7A1C24] bg-[#7A1C24] px-6 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#5E141B] active:scale-95"
             >
-              Nâng cấp gói VIP ngay →
+              Nâng cấp gói Pro ngay →
             </Link>
             <Link
               href={`/w/${slug}`}

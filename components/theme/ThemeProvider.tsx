@@ -116,18 +116,29 @@ export function ThemeProvider({
     await setTheme(next);
   }, [setTheme, theme]);
 
+  const contextValue = React.useMemo(
+    () => ({
+      theme,
+      isAuthenticated,
+      userEmail,
+      setTheme,
+      toggleTheme,
+      adoptAccountTheme,
+      setSessionInfo,
+    }),
+    [
+      theme,
+      isAuthenticated,
+      userEmail,
+      setTheme,
+      toggleTheme,
+      adoptAccountTheme,
+      setSessionInfo,
+    ],
+  );
+
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        isAuthenticated,
-        userEmail,
-        setTheme,
-        toggleTheme,
-        adoptAccountTheme,
-        setSessionInfo,
-      }}
-    >
+    <ThemeContext.Provider value={contextValue}>
       {children}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}

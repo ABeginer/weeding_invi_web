@@ -6,6 +6,7 @@ import {
   deletePhotoObject,
   putMusicObject,
 } from "@/lib/server/storage";
+import { safeDeleteUnreferencedStorageKeys } from "@/lib/server/storage-cleanup";
 import { db } from "@/lib/server/supabase";
 import { getOwnedWedding } from "@/lib/server/weddings";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
@@ -95,14 +96,18 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   }
   if (!data) return fail("Không tìm thấy thiệp cưới.", 404);
 
-  // Dọn file MP3 cũ trên R2 để tránh rác lưu trữ
+  // Dọn file MP3 cũ trên R2 để tránh rác lưu trữ (bảo vệ nếu thiệp phụ dùng chung)
   if (
     typeof oldMusicUrl === "string" &&
     oldMusicUrl.startsWith(`/media/weddings/${wedding.id}/music/`) &&
     oldMusicUrl !== url
   ) {
     const oldKey = oldMusicUrl.slice("/media/".length);
-    void deletePhotoObject(oldKey).catch(() => undefined);
+    const parentId = (wedding as WeddingRow & { parent_wedding_id?: string | null }).parent_wedding_id;
+    void safeDeleteUnreferencedStorageKeys([oldKey], {
+      excludeWeddingId: wedding.id,
+      linkedWeddingIds: parentId ? [parentId] : undefined,
+    }).catch(() => undefined);
   }
 
   return json({ wedding: toWedding(data as WeddingRow), url });

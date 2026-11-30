@@ -113,6 +113,10 @@ export type WeddingContent = {
   photoModeration?: Record<string, "pending" | "approved" | "hidden">;
   sharePinEnabled?: boolean;
   sharePin?: string;
+  /** Link video Pre-wedding (YouTube / TikTok / Vimeo). */
+  preWeddingVideoUrl?: string;
+  /** Gửi email thông báo qua Resend khi có khách xác nhận RSVP. */
+  notifyRsvpEmail?: boolean;
 };
 
 export type WeddingEvent = {
@@ -499,6 +503,17 @@ export const weddingContentInputSchema = z.object({
       brideQuote: z.string().trim().max(200).optional(),
     })
     .optional(),
+  preWeddingVideoUrl: z
+    .string()
+    .trim()
+    .max(500, "Link video tối đa 500 ký tự.")
+    .refine(
+      (val) => !val || /^https?:\/\//i.test(val),
+      "Link video phải bắt đầu bằng https://",
+    )
+    .optional()
+    .or(z.literal("")),
+  notifyRsvpEmail: z.boolean().optional(),
 });
 
 export const weddingContentPatchSchema = z.object({

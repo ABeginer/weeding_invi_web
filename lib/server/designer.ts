@@ -32,10 +32,13 @@ export interface DesignerTemplateInput {
   ritual?: string | null;
 }
 
+const DESIGNER_LIST_COLUMNS =
+  "id, name, display_title, plan, ritual, status, version, background_key, snapshot_key, created_by, created_at, updated_at";
+
 export async function listDesignerTemplates(query?: string): Promise<DesignerTemplate[]> {
   let request = db()
     .from("designer_templates")
-    .select("*")
+    .select(DESIGNER_LIST_COLUMNS)
     .order("updated_at", { ascending: false })
     .limit(100);
 
@@ -112,15 +115,15 @@ export async function getDesignerVersion(
       ? version
       : null;
 
-  // Version đã publish là bất biến: cache theo (template, version) ở data center.
-  const cache = explicitVersion ? getDefaultEdgeCache() : null;
-  const cacheKey =
-    cache && explicitVersion
-      ? new Request(
-          `https://inviwedd.internal/designer-version/${templateId}/${explicitVersion}`,
-          { method: "GET" },
-        )
-      : null;
+  // Version cụ thể là bất biến (cache 24h); bản latest cache ngắn 60s ở data center để tránh đọc JSONB lặp lại
+  const cache = getDefaultEdgeCache();
+  const cacheKey = cache
+    ? new Request(
+        `https://inviwedd.internal/designer-version/${templateId}/${explicitVersion ?? "latest"}`,
+        { method: "GET" },
+      )
+    : null;
+  const cacheMaxAge = explicitVersion ? 86400 : 60;
 
   if (cache && cacheKey) {
     try {
@@ -156,7 +159,7 @@ export async function getDesignerVersion(
         new Response(JSON.stringify(row), {
           headers: {
             "Content-Type": "application/json",
-            "Cache-Control": "public, max-age=86400",
+            "Cache-Control": `public, max-age=${cacheMaxAge}`,
           },
         }),
       );

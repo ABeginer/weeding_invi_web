@@ -52,6 +52,9 @@ if (process.env.NODE_ENV === "development" && process.env.CLOUDFLARE_DEV_BINDING
 
 const nextConfig: NextConfig = {
   compress: true,
+  experimental: {
+    optimizePackageImports: ["lucide-react", "motion"],
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     unoptimized: true,
@@ -157,6 +160,15 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/thiep-cuoi",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/mau/:templateId*",
         headers: [
           {
             key: "Cache-Control",

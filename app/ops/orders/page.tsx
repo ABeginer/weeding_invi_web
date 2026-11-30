@@ -162,6 +162,17 @@ export default function OpsOrdersPage() {
       ),
     },
     {
+      header: "Đối tác / Ref",
+      cell: (order: OpsOrder) =>
+        order.referralCode ? (
+          <span className="inline-flex items-center rounded-md bg-bg-subtle px-2 py-0.5 font-mono text-xs font-medium text-text">
+            {order.referralCode}
+          </span>
+        ) : (
+          <span className="text-text-muted">—</span>
+        ),
+    },
+    {
       header: "Thiệp",
       cell: (order: OpsOrder) => (
         <Link

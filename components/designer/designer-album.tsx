@@ -82,7 +82,7 @@ export function DesignerAlbum({ photos, limit, accentColor }: DesignerAlbumProps
         </div>
       </div>
       <p className="mt-4 px-5 text-[10px] leading-relaxed text-fg-muted">
-        Gói Free hiển thị tối đa 5 ảnh · Gói Pro hiển thị tối đa 30 ảnh.
+        Gói Free hiển thị tối đa 5 ảnh · Gói Standard 50 ảnh · Gói Pro 100 ảnh.
       </p>
     </section>
   );

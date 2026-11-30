@@ -52,18 +52,18 @@ export default function TermsOfServicePage() {
               hộp mừng cưới VietQR và lưu trữ thiệp trong vòng 06 tháng.
             </li>
             <li>
-              <strong>Gói Nâng Cao (Gói Pro — 159.000đ – 199.000đ):</strong>{" "}
+              <strong>Gói Standard (159.000đ – 199.000đ):</strong>{" "}
               Không giới hạn số lượng khách mời, tải file nhạc MP3 kỷ niệm riêng,
-              tùy biến giao diện nâng cao, album ảnh cưới chất lượng cao và lưu
-              trữ thiệp ổn định trong vòng 01 năm (12 tháng).
+              tùy biến giao diện nâng cao, album ảnh cưới chất lượng cao (tối đa 50 ảnh HD) và lưu
+              trữ thiệp ổn định trong vòng 02 năm (24 tháng).
             </li>
             <li>
-              <strong>Gói Đặc Quyền Sảnh Tiệc (Gói VIP — 399.000đ – 499.000đ):</strong>{" "}
-              Bao gồm toàn bộ tính năng Pro, tích hợp sơ đồ xếp bàn tiệc, phát
+              <strong>Gói Đặc Quyền Sảnh Tiệc (Gói Pro — 399.000đ – 499.000đ):</strong>{" "}
+              Bao gồm toàn bộ tính năng Standard, tối đa 100 ảnh cưới HD, tích hợp sơ đồ xếp bàn tiệc, phát
               hành thẻ check-in QR cho từng khách mời, tính năng phân quyền người
               thân hỗ trợ bằng mã PIN 4 số, tải file bảng QR chuẩn in để bàn,
               hệ thống chiếu ảnh khách chụp trực tiếp lên màn hình LED tại sảnh tiệc
-              và duy trì lưu trữ kỷ niệm trong vòng 02 năm (24 tháng).
+              và duy trì lưu trữ kỷ niệm trong vòng 03 năm (36 tháng).
             </li>
           </ul>
         </section>

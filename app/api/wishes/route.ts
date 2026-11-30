@@ -148,6 +148,11 @@ export const GET = route(async (req: Request) => {
 
   let weddingId: string | null = null;
   let guestId: string | null = null;
+  let prefetchedWedding: {
+    id: string;
+    suspended?: boolean | null;
+    content?: Record<string, unknown> | null;
+  } | null = null;
 
   if (rawSlug) {
     if (!SLUG_RE.test(rawSlug)) return fail("Link không hợp lệ.", 404);
@@ -163,17 +168,27 @@ export const GET = route(async (req: Request) => {
   } else if (weddingSlugCheck.valid) {
     const { data, error } = await client
       .from("weddings")
-      .select("id")
+      .select("id, suspended, content")
       .eq("slug", weddingSlugCheck.slug)
       .maybeSingle();
     if (error) throw error;
     if (!data) return fail("Không tìm thấy thiệp cưới.", 404);
-    weddingId = data.id;
+    weddingId = String(data.id);
+    prefetchedWedding = {
+      id: weddingId,
+      suspended: (data as { suspended?: boolean | null }).suspended,
+      content: (data.content as Record<string, unknown> | null) ?? null,
+    };
   } else {
     return fail("Thiếu thông tin thiệp mời.", 400);
   }
 
-  if (weddingId && (await isWeddingSuspended(weddingId))) {
+  if (prefetchedWedding) {
+    const isSuspended =
+      prefetchedWedding.suspended === true ||
+      prefetchedWedding.content?.suspended === true;
+    if (isSuspended) return fail("Thiệp cưới này đang tạm khoá.", 403);
+  } else if (weddingId && (await isWeddingSuspended(weddingId))) {
     return fail("Thiệp cưới này đang tạm khoá.", 403);
   }
 
@@ -207,8 +222,17 @@ export const GET = route(async (req: Request) => {
   if (!weddingId) return fail("Không xác định được thiệp cưới.", 400);
   const publicWeddingId = weddingId;
 
-  const settings = await loadWishSettings(publicWeddingId);
-  const enabled = Boolean(settings?.showWishesOnCard) && !settings?.wishesHidden;
+  let enabled = false;
+  if (prefetchedWedding) {
+    const rawContent = prefetchedWedding.content ?? {};
+    const hidden = Array.isArray(rawContent.hiddenSections)
+      ? rawContent.hiddenSections
+      : [];
+    enabled = rawContent.showWishesOnCard === true && !hidden.includes("rsvp");
+  } else {
+    const settings = await loadWishSettings(publicWeddingId);
+    enabled = Boolean(settings?.showWishesOnCard) && !settings?.wishesHidden;
+  }
   if (!enabled) return json({ enabled: false, wishes: [] });
 
   const { data, error } = await client

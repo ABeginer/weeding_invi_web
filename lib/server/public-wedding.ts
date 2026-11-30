@@ -23,9 +23,13 @@ interface PublicWeddingRow {
   suspended?: boolean | null;
   designer_template_id?: string | null;
   designer_template_version?: number | null;
+  trial_plan?: string | null;
+  trial_expires_at?: string | null;
+  public_view_count?: number | null;
 }
 
 const PUBLIC_WEDDING_SELECTS = [
+  "id, slug, template_id, plan, content, suspended, designer_template_id, designer_template_version, trial_plan, trial_expires_at, public_view_count",
   "id, slug, template_id, plan, content, suspended, designer_template_id, designer_template_version",
   "id, slug, template_id, plan, content, suspended",
   "id, slug, template_id, plan, content",
@@ -69,7 +73,7 @@ const GUEST_BASE_COLUMNS = "id, wedding_id, name";
 const GUEST_SALUTATION_COLUMNS =
   `${GUEST_BASE_COLUMNS}, relationship_group, custom_pronoun_host, custom_pronoun_guest`;
 const GUEST_FULL_COLUMNS =
-  `${GUEST_SALUTATION_COLUMNS}, status, plus_ones, diet, song_request, ride_needed, view_count`;
+  `${GUEST_SALUTATION_COLUMNS}, status, plus_ones, diet, song_request, ride_needed, view_count, table_number, dietary_preference`;
 
 interface GuestLookupRow {
   id: string;
@@ -84,6 +88,8 @@ interface GuestLookupRow {
   song_request?: string | null;
   ride_needed?: boolean | null;
   view_count?: number | null;
+  table_number?: string | null;
+  dietary_preference?: string | null;
 }
 
 const RELATIONSHIP_GROUPS = [
@@ -124,9 +130,13 @@ export interface PublicDesignerTemplateData {
 }
 
 export interface PublicWeddingData {
+  id: string;
   slug: string;
   templateId: string;
   plan: WeddingPlan;
+  trialPlan: "pro" | null;
+  trialExpiresAt: string | null;
+  publicViewCount: number;
   content: WeddingContent;
   events: WeddingEvent[];
   photos: WeddingPhoto[];
@@ -153,6 +163,8 @@ export interface PublicGuestWeddingData extends PublicWeddingData {
   songRequest: string | null;
   rideNeeded: boolean;
   viewCount: number;
+  tableNumber: string | null;
+  dietaryPreference: "standard" | "vegetarian" | null;
 }
 
 async function loadDesignerTemplate(
@@ -243,9 +255,14 @@ export async function getPublicWeddingBySlug(
 
   const plan = (row.plan as WeddingPlan) ?? "free";
   return {
+    id: row.id,
     slug: row.slug,
     templateId: row.template_id,
     plan,
+    trialPlan: row.trial_plan === "pro" ? "pro" : null,
+    trialExpiresAt: row.trial_expires_at ?? null,
+    publicViewCount:
+      typeof row.public_view_count === "number" ? row.public_view_count : 0,
     content: sanitizePublicContent(row.content),
     events,
     photos: filterPublicPhotos(photos, row.content, plan),
@@ -269,28 +286,36 @@ export async function getPublicWeddingByGuestSlug(
 
   if (!guest?.wedding_id) return null;
 
-  const wedding = await loadWeddingRow((columns) =>
-    client
-      .from("weddings")
-      .select(columns)
-      .eq("id", guest.wedding_id)
-      .maybeSingle(),
-  );
+  // Song song hóa: khi đã có guest.wedding_id và guest.id, tải cùng lúc wedding + events + photos
+  const [wedding, events, photos] = await Promise.all([
+    loadWeddingRow((columns) =>
+      client
+        .from("weddings")
+        .select(columns)
+        .eq("id", guest.wedding_id)
+        .maybeSingle(),
+    ),
+    getGuestVisibleEvents(guest.wedding_id, guest.id),
+    listWeddingPhotos(guest.wedding_id),
+  ]);
 
   if (!wedding) return null;
   if (isWeddingSuspendedRow(wedding)) return null;
 
-  const [events, photos, designerTemplate] = await Promise.all([
-    getGuestVisibleEvents(wedding.id, guest.id),
-    listWeddingPhotos(wedding.id),
-    loadDesignerTemplate(wedding),
-  ]);
+  const designerTemplate = wedding.designer_template_id
+    ? await loadDesignerTemplate(wedding)
+    : null;
 
   const plan = (wedding.plan as WeddingPlan) ?? "free";
   return {
+    id: wedding.id,
     slug: wedding.slug,
     templateId: wedding.template_id,
     plan,
+    trialPlan: wedding.trial_plan === "pro" ? "pro" : null,
+    trialExpiresAt: wedding.trial_expires_at ?? null,
+    publicViewCount:
+      typeof wedding.public_view_count === "number" ? wedding.public_view_count : 0,
     content: sanitizePublicContent(wedding.content),
     events,
     photos: filterPublicPhotos(photos, wedding.content, plan),
@@ -308,5 +333,11 @@ export async function getPublicWeddingByGuestSlug(
     songRequest: guest.song_request ?? null,
     rideNeeded: Boolean(guest.ride_needed),
     viewCount: typeof guest.view_count === "number" ? guest.view_count : 0,
+    tableNumber: guest.table_number ?? null,
+    dietaryPreference:
+      guest.dietary_preference === "vegetarian" ||
+        guest.dietary_preference === "standard"
+        ? guest.dietary_preference
+        : null,
   };
 }
