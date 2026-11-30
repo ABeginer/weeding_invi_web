@@ -15,7 +15,6 @@ export const metadata: Metadata = {
 interface CreateWeddingPageProps {
   searchParams: Promise<{
     template?: string;
-    designerTemplate?: string;
     date?: string;
     plan?: string;
   }>;
@@ -24,7 +23,7 @@ interface CreateWeddingPageProps {
 export default async function CreateWeddingPage({
   searchParams,
 }: CreateWeddingPageProps) {
-  const { template, designerTemplate, date, plan } = await searchParams;
+  const { template, date, plan } = await searchParams;
   const initialPlan = plan === "pro" || plan === "vip" ? plan : undefined;
 
   let isAuthenticated = false;
@@ -50,7 +49,6 @@ export default async function CreateWeddingPage({
       isAuthenticated={isAuthenticated}
       userEmail={userEmail}
       initialTemplateId={template}
-      initialDesignerTemplateId={designerTemplate}
       initialDate={date}
       initialPlan={initialPlan}
     />

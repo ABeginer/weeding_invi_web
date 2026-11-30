@@ -3,12 +3,9 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { toAbsoluteSiteUrl } from "@/config/site";
-import { DesignerInvitation } from "@/components/designer/designer-invitation";
-import type { DesignerCanvasContent } from "@/components/ops/designer-types";
 import { InvitationDesktopStage } from "@/components/invitation/InvitationDesktopStage";
 import { TrialBadgePill } from "@/components/invitation/TrialBadgePill";
 import { TrialSoftLockScreen } from "@/components/invitation/TrialSoftLockScreen";
-import { buildDesignerInviteValues } from "@/lib/designer-invite";
 import { isLikelyCrawler, trackPublicWeddingView } from "@/lib/server/invite-limits";
 import { getPublicWeddingBySlug } from "@/lib/server/public-wedding";
 import { getWeddingTrialState, TRIAL_PUBLIC_VIEW_LIMIT } from "@/lib/server/trial";
@@ -19,10 +16,8 @@ import { LiveTemplateRenderer } from "@/templates/LiveTemplateRenderer";
 
 export const dynamic = "force-dynamic";
 
-// metadata + page dùng chung một lần đọc DB; /w cũng hỗ trợ mẫu designer.
-const getWeddingBySlug = cache((slug: string) =>
-  getPublicWeddingBySlug(slug, { includeDesignerTemplate: true }),
-);
+// metadata + page dùng chung một lần đọc DB trong cùng request.
+const getWeddingBySlug = cache((slug: string) => getPublicWeddingBySlug(slug));
 
 function inferOgImageType(url: string): string | undefined {
   const lower = url.toLowerCase().split("?")[0];
@@ -166,67 +161,6 @@ export default async function PublicWeddingPage({ params }: PageProps) {
     trialState.mode === "trial_active" ? (
       <TrialBadgePill daysRemaining={trialState.daysRemaining} />
     ) : null;
-
-  if (wedding.designerTemplate) {
-    const values = buildDesignerInviteValues({
-      groomName: wedding.content.couple.groomName,
-      brideName: wedding.content.couple.brideName,
-      dateLabel: formatWeddingDateParts(wedding.content.date).dotDate,
-      dateIso: wedding.content.date,
-      events: wedding.events,
-      guestName: null,
-      salutation: "Trân trọng kính mời",
-      designerFields: wedding.content.designerFields,
-      hasGifts: Boolean(
-        wedding.content.gift?.groomAccountNumber ||
-        wedding.content.gift?.brideAccountNumber,
-      ),
-      hasPhotos: Boolean(wedding.photos?.length),
-      photoCount: wedding.photos?.length ?? 0,
-      hasMusic: true,
-      musicTitle: "Nhạc nền",
-      musicUrl: "/media/wedding.mp3",
-    });
-    const designerData = toTemplateData({
-      templateId: wedding.templateId,
-      plan: effectivePlan,
-      weddingSlug: wedding.slug,
-      content: wedding.content,
-      events: wedding.events,
-      photos: wedding.photos,
-    });
-    const coverPhoto =
-      wedding.photos.find((p) => p.kind === "og")?.url ??
-      designerData.photos.heroUrl ??
-      designerData.photos.gallery[0]?.url ??
-      null;
-    const coupleLabel = `${wedding.content.couple.groomName} & ${wedding.content.couple.brideName}`;
-
-    return (
-      <>
-        {trialPill}
-        <InvitationDesktopStage
-          coverPhotoUrl={coverPhoto}
-          coupleLabel={coupleLabel}
-          hasMusic={true}
-          musicTitle="Nhạc nền"
-        >
-          <DesignerInvitation
-            canvas={
-              wedding.designerTemplate.canvas as unknown as DesignerCanvasContent
-            }
-            values={values}
-            coupleLabel={coupleLabel}
-            data={designerData}
-            weddingSlug={wedding.slug}
-            invitationMode="public"
-            plan={effectivePlan}
-            overrides={wedding.content.designerOverrides}
-          />
-        </InvitationDesktopStage>
-      </>
-    );
-  }
 
   const templateData = toTemplateData({
     templateId: wedding.templateId,

@@ -36,16 +36,12 @@ import {
 import { getWeddingTrialState, TRIAL_PUBLIC_VIEW_LIMIT } from "@/lib/server/trial";
 import { canExportInvitationVideo } from "@/lib/video/video-plan";
 import type {
-  DesignerTemplateAssignmentResult,
   WeddingContent,
   WeddingDetail,
   WeddingEvent,
   WeddingPhoto,
 } from "@/lib/types";
-import { cn, formatWeddingDateParts } from "@/lib/utils";
-import { buildDesignerInviteValues } from "@/lib/designer-invite";
-import { collectDesignerImageFields } from "@/lib/designer-fields";
-import type { DesignerCanvasContent, DesignerElement } from "@/components/ops/designer-types";
+import { cn } from "@/lib/utils";
 import { normalizeWeddingContent, toTemplateData } from "@/lib/wedding-data";
 import { weddingContentPatchSchema } from "@/lib/wedding-types";
 import { TemplatePreviewRenderer } from "@/templates/TemplatePreviewRenderer";
@@ -60,14 +56,6 @@ import { getTemplateSections } from "@/config/template-sections";
 import type { QuickFilter } from "./GuestTable";
 import { WeddingInfoEditor } from "./WeddingInfoEditor";
 
-const DesignerInvitation = dynamic(
-  () => import("@/components/designer/designer-invitation").then((m) => m.DesignerInvitation),
-  { ssr: false },
-);
-const DesignerPreviewEditor = dynamic(
-  () => import("./DesignerPreviewEditor").then((m) => m.DesignerPreviewEditor),
-  { ssr: false },
-);
 const EventsManager = dynamic(
   () => import("./EventsManager").then((m) => m.EventsManager),
   { ssr: false },
@@ -199,7 +187,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
   const [pendingTab, setPendingTab] = React.useState<DetailTab | null>(null);
   const [previewOpened, setPreviewOpened] = React.useState(false);
   const [statsRefreshSignal, setStatsRefreshSignal] = React.useState(0);
-  const [editingElement, setEditingElement] = React.useState<DesignerElement | null>(null);
   const phoneScrollRef = React.useRef<HTMLDivElement | null>(null);
 
   const [upgradeModalOpen, setUpgradeModalOpen] = React.useState(false);
@@ -374,32 +361,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
     setSaveError(null);
   };
 
-  const handleDesignerAssignment = React.useCallback(
-    (result: DesignerTemplateAssignmentResult) => {
-      // Chỉ cập nhật phần gán mẫu; không đụng vào draft nội dung đang sửa.
-      setWedding((prev) =>
-        prev
-          ? {
-            ...prev,
-            designerTemplateId: result.wedding.designerTemplateId,
-            designerTemplateVersion: result.wedding.designerTemplateVersion,
-            designerTemplate: result.designerTemplate,
-          }
-          : prev,
-      );
-      // Tải lại canvas mới nhất để preview + field ảnh cập nhật ngay.
-      void getWedding(result.wedding.id)
-        .then((next) =>
-          setWedding({
-            ...next,
-            content: normalizeWeddingContent(next.content),
-          }),
-        )
-        .catch(() => { });
-    },
-    [],
-  );
-
   const handleSelectTab = (nextTab: DetailTab) => {
     if (nextTab === activeTab) return;
     if (isDirty && nextTab !== "preview" && nextTab !== "info") {
@@ -448,7 +409,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
               heroPhotoId: normalizedServer.heroPhotoId,
               groomPhotoId: normalizedServer.groomPhotoId,
               bridePhotoId: normalizedServer.bridePhotoId,
-              designerFields: normalizedServer.designerFields,
             },
           }
           : null,
@@ -461,7 +421,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
             heroPhotoId: normalizedServer.heroPhotoId,
             groomPhotoId: normalizedServer.groomPhotoId,
             bridePhotoId: normalizedServer.bridePhotoId,
-            designerFields: normalizedServer.designerFields,
           }
           : normalizedServer,
       );
@@ -502,28 +461,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
       photos,
     });
   }, [deferredDraftContent, draftTemplateId, events, photos, wedding]);
-
-  const designerValues = React.useMemo(() => {
-    if (!deferredDraftContent) return {};
-    return buildDesignerInviteValues({
-      groomName: deferredDraftContent.couple.groomName,
-      brideName: deferredDraftContent.couple.brideName,
-      dateLabel: formatWeddingDateParts(deferredDraftContent.date).dotDate,
-      dateIso: deferredDraftContent.date,
-      events,
-      guestName: null,
-      salutation: "Trân trọng kính mời",
-      designerFields: deferredDraftContent.designerFields,
-    });
-  }, [deferredDraftContent, events]);
-
-  const designerCanvas = wedding?.designerCanvas
-    ? (wedding.designerCanvas as unknown as DesignerCanvasContent)
-    : null;
-  const designerImageFields = React.useMemo(
-    () => collectDesignerImageFields(wedding?.designerCanvas),
-    [wedding?.designerCanvas],
-  );
 
   const showLivePhoneAside =
     activeTab === "info" || activeTab === "events" || activeTab === "photos";
@@ -604,11 +541,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
       </div>
 
       <div className="mx-auto w-full">
-        {Boolean(wedding.designerTemplateId) && (
-          <p className="mb-2 rounded-lg border border-accent/25 bg-accent-soft/40 px-3 py-2 text-center text-[11px] text-fg-muted">
-            Chạm vào tên hoặc ảnh trên thiệp để chỉnh nhanh.
-          </p>
-        )}
         <details className="mb-2 rounded-xl border border-border bg-surface px-3 py-2">
           <summary className="cursor-pointer text-[11px] font-semibold text-fg">
             Hiện / ẩn phần trên thiệp
@@ -658,69 +590,27 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
           </div>
         </details>
         <PhoneFrame
-          scrollRef={wedding.designerTemplate ? phoneScrollRef : undefined}
           enableFloat={false}
-          lockedScroll={wedding.designerTemplate ? false : true}
+          lockedScroll
           desktopOffsetPx={164}
           className="lg:w-full lg:max-w-[356px]"
         >
-          {wedding.designerTemplate ? (
-            designerCanvas ? (
-              <DesignerInvitation
-                canvas={designerCanvas}
-                values={designerValues}
-                coupleLabel={`${draftContent.couple.groomName} & ${draftContent.couple.brideName}`}
-                showCover={false}
-                data={previewData ?? undefined}
-                weddingSlug={wedding.slug}
-                readOnly
-                plan={wedding.plan}
-                overrides={draftContent.designerOverrides}
-                editable
-                onElementClick={setEditingElement}
-                onElementMove={(id, patch) => {
-                  setDraftContent((previous) =>
-                    previous
-                      ? {
-                        ...previous,
-                        designerOverrides: {
-                          ...(previous.designerOverrides ?? {}),
-                          [id]: {
-                            ...(previous.designerOverrides?.[id] ?? {}),
-                            ...patch,
-                          },
-                        },
-                      }
-                      : previous,
-                  );
-                }}
-              />
-            ) : (
-              <iframe
-                key={`${wedding.designerTemplate.id}-${wedding.designerTemplate.latestVersion}`}
-                src={`/mau/designer/${wedding.designerTemplate.id}/embed`}
-                title="Xem trước mẫu thiết kế Designer"
-                className="h-full w-full border-0 bg-bg"
-              />
-            )
-          ) : (
-            <MobilePreviewFrame
-              scrollRef={phoneScrollRef}
-              lockedScroll={!previewOpened}
-            >
-              <TemplatePreviewRenderer
-                key={draftTemplateId}
-                templateId={draftTemplateId}
-                data={previewData}
-                mode="preview"
-                contained
-                viewport="phone"
-                isOpened={previewOpened}
-                onOpenedChange={setPreviewOpened}
-                externalMusicControl
-              />
-            </MobilePreviewFrame>
-          )}
+          <MobilePreviewFrame
+            scrollRef={phoneScrollRef}
+            lockedScroll={!previewOpened}
+          >
+            <TemplatePreviewRenderer
+              key={draftTemplateId}
+              templateId={draftTemplateId}
+              data={previewData}
+              mode="preview"
+              contained
+              viewport="phone"
+              isOpened={previewOpened}
+              onOpenedChange={setPreviewOpened}
+              externalMusicControl
+            />
+          </MobilePreviewFrame>
         </PhoneFrame>
       </div>
     </div>
@@ -1141,7 +1031,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
                 wedding={wedding}
                 draftContent={draftContent}
                 draftTemplateId={draftTemplateId}
-                designerCanvas={wedding.designerCanvas}
                 photos={photos}
                 isDirty={isDirty}
                 saving={savingInfo}
@@ -1152,7 +1041,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
                   setDraftTemplateId(tplId);
                   setPreviewOpened(false);
                 }}
-                onDesignerAssignment={handleDesignerAssignment}
                 onPhotosStateChange={handlePhotosStateChange}
                 onSave={handleSaveInfo}
                 onResetDraft={handleResetDraft}
@@ -1186,7 +1074,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
               plan={wedding.plan}
               content={draftContent}
               photos={photos}
-              designerImageFields={designerImageFields}
               ledToken={wedding.ledToken}
               onPhotosStateChange={handlePhotosStateChange}
             />
@@ -1358,20 +1245,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
           </Button>
         </div>
       </Dialog>
-
-      {editingElement && (
-        <DesignerPreviewEditor
-          element={editingElement}
-          content={draftContent}
-          events={events}
-          onClose={() => setEditingElement(null)}
-          onApply={async (next) => {
-            const ok = await handleSaveInfo(next);
-            if (ok) setEditingElement(null);
-            return ok;
-          }}
-        />
-      )}
 
       {/* Hộp thoại xác nhận tách thiệp Nhà Gái / Nhà Trai (+39.000đ) */}
       <Dialog

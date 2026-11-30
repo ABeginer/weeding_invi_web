@@ -20,7 +20,6 @@ import {
 import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 import {
   ApiError,
-  assignDesignerTemplate,
   checkWeddingSlugAvailability,
   createEvent,
   createWedding,
@@ -139,15 +138,6 @@ export function SaveDraftPageClient({ userEmail }: SaveDraftPageClientProps) {
             });
           } catch {
             // Event creation optional on first step
-          }
-        }
-        if (targetDraft.designerTemplateId) {
-          try {
-            await assignDesignerTemplate(created.id, {
-              designerTemplateId: targetDraft.designerTemplateId,
-            });
-          } catch {
-            // Thiệp vẫn được tạo; dashboard cho phép gán lại mẫu designer.
           }
         }
         // Tải lên ảnh bìa & ảnh album đã lưu tạm trong IndexedDB trước khi login

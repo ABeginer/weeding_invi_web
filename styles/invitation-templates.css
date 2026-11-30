@@ -113,46 +113,6 @@
   }
 }
 
-/* RSVP chuẩn dùng trên thiệp Designer: luôn có palette sáng ổn định,
-   không phụ thuộc theme của template code phía trước. */
-.designer-rsvp-theme {
-  --inv-bg: #faf7f2;
-  --inv-paper: #ffffff;
-  --inv-cream: #f3eee6;
-  --inv-input-bg: #ffffff;
-  --inv-title: #3f2b2b;
-  --inv-ink: #3f2b2b;
-  --inv-text-small: #5b4a43;
-  --inv-muted: #7a6a62;
-  --inv-olive: #a58b6f;
-  --inv-olive-mid: #8f7258;
-  --inv-olive-deep: #5f4636;
-  --inv-olive-btn: #5f4636;
-  --inv-olive-hover: #4a3328;
-  --inv-tint: #f3e9df;
-  --inv-cream-text: #ffffff;
-  --inv-cream-soft: #f7efe8;
-  --inv-tap-hint: #8f7258;
-  --color-inv-bg: #faf7f2;
-  --color-inv-paper: #ffffff;
-  --color-inv-cream: #f3eee6;
-  --color-inv-input: #ffffff;
-  --color-inv-title: #3f2b2b;
-  --color-inv-ink: #3f2b2b;
-  --color-inv-text: #5b4a43;
-  --color-inv-muted: #7a6a62;
-  --color-inv-olive: #a58b6f;
-  --color-inv-olive-mid: #8f7258;
-  --color-inv-olive-deep: #5f4636;
-  --color-inv-olive-btn: #5f4636;
-  --color-inv-olive-hover: #4a3328;
-  --color-inv-tint: #f3e9df;
-  --color-inv-cream-text: #ffffff;
-  --color-inv-cream-soft: #f7efe8;
-  --color-inv-tap-hint: #8f7258;
-  color: var(--inv-ink);
-}
-
 @keyframes inv-tap-hint-pulse {
 
   0%,

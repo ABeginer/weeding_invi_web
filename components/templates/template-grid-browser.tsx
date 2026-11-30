@@ -778,10 +778,7 @@ export function TemplateGridBrowser({
             {filtered.map((template, index) => {
               const isEager = index < 2;
               const isHighPriority = index === 0;
-              const coverImg = getCoverImageResponsive(
-                template.previewImage,
-                template.kind,
-              );
+              const coverImg = getCoverImageResponsive(template.previewImage);
               const createUrl = `${SITE_LINKS.createWedding}?template=${encodeURIComponent(
                 template.id,
               )}`;

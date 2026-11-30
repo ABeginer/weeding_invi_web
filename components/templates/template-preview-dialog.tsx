@@ -10,7 +10,7 @@ import { isEmbeddedInAppBrowser } from "@/lib/export-boarding-pass";
 import { globalAudio } from "@/lib/global-audio";
 import { saveCatalogReturnState } from "@/lib/demo-return";
 import { cn } from "@/lib/utils";
-import { findFrameScroller, frameOffsetMax, setFrameOffset } from "@/lib/frame-scroll";
+import { setFrameOffset } from "@/lib/frame-scroll";
 import { getTemplateMeta } from "@/templates/registry";
 import type { CollectionTemplate } from "./types";
 
@@ -166,14 +166,12 @@ export function TemplatePreviewDialog({
     };
   }, [musicSrc]);
 
-  const baseLiveUrl =
-    template.embedUrl ??
-    (template.demoUrl ? `${template.demoUrl}?embed=1` : null);
+  const baseLiveUrl = template.demoUrl ? `${template.demoUrl}?embed=1` : null;
   const liveUrl = baseLiveUrl
     ? `${baseLiveUrl}${baseLiveUrl.includes("?") ? "&" : "?"}externalAudio=1`
     : null;
 
-  // Reset vị trí cuộn & đồng bộ thông điệp từ iframe (code template tự cuộn qua InvitationExperienceProvider)
+  // Reset vị trí cuộn & đồng bộ thông điệp từ iframe (tự cuộn qua InvitationExperienceProvider)
   React.useEffect(() => {
     currentOffsetRef.current = 0;
     const frame = liveFrameRef.current;
@@ -184,7 +182,7 @@ export function TemplatePreviewDialog({
   }, [liveUrl]);
 
   React.useEffect(() => {
-    if (!liveUrl || template.kind === "designer") return;
+    if (!liveUrl) return;
     const handleMessage = (event: MessageEvent) => {
       if (event.data?.type === "inviwedd:demo:opened") {
         const opened = Boolean(event.data.opened);
@@ -207,67 +205,12 @@ export function TemplatePreviewDialog({
     };
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [liveUrl, template.kind]);
-
-  // Fallback cuộn tự động chỉ dành cho mẫu designer (không bọc InvitationExperienceProvider)
-  React.useEffect(() => {
-    if (template.kind !== "designer" || !liveUrl || !liveReady || paused) return;
-    const frame = liveFrameRef.current;
-    if (!frame) return;
-    let raf = 0;
-    let started = 0;
-    let scroller = findFrameScroller(frame);
-    const prevBehavior = scroller?.element.style.scrollBehavior;
-    if (scroller) {
-      scroller.element.style.scrollBehavior = "auto";
-    }
-    const startOffset = currentOffsetRef.current;
-    const tick = (now: number) => {
-      try {
-        if (!scroller) {
-          scroller = findFrameScroller(frame);
-          if (scroller) scroller.element.style.scrollBehavior = "auto";
-        }
-        const max = scroller ? scroller.max : frameOffsetMax(frame);
-        if (!max) {
-          raf = window.requestAnimationFrame(tick);
-          return;
-        }
-        const clampedStart = Math.min(startOffset, max);
-        const remaining = max - clampedStart;
-        if (remaining <= 1) {
-          currentOffsetRef.current = max;
-          return;
-        }
-        if (!started) started = now;
-        const fullDuration = Math.min(30_000, Math.max(12_000, max * 9));
-        const duration = Math.max(1_000, fullDuration * (remaining / max));
-        const progress = Math.min(1, (now - started) / duration);
-        const nextOffset = clampedStart + remaining * progress;
-        currentOffsetRef.current = nextOffset;
-        if (scroller) {
-          scroller.element.scrollTop = nextOffset;
-        } else {
-          setFrameOffset(frame, nextOffset);
-        }
-        if (progress < 1) raf = window.requestAnimationFrame(tick);
-      } catch {
-        raf = window.requestAnimationFrame(tick);
-      }
-    };
-    raf = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      if (scroller && prevBehavior !== undefined) {
-        scroller.element.style.scrollBehavior = prevBehavior;
-      }
-    };
-  }, [liveReady, liveUrl, paused, template.kind]);
+  }, [liveUrl]);
 
   const handleToggleAutoScroll = () => {
     const nextPaused = !paused;
     setPaused(nextPaused);
-    if (template.kind !== "designer" && liveFrameRef.current?.contentWindow && (iframeOpened || nextPaused)) {
+    if (liveFrameRef.current?.contentWindow && (iframeOpened || nextPaused)) {
       try {
         liveFrameRef.current.contentWindow.postMessage(
           { type: "inviwedd:preview:set-autoscroll", paused: nextPaused },
@@ -323,10 +266,7 @@ export function TemplatePreviewDialog({
   const durationSec = Math.min(60, Math.max(12, Math.round(distance / 45)));
   const state = closing ? "closing" : "open";
 
-  const createPath =
-    template.kind === "designer"
-      ? `${SITE_LINKS.createWedding}?designerTemplate=${encodeURIComponent(template.id)}`
-      : `${SITE_LINKS.createWedding}?template=${encodeURIComponent(template.id)}`;
+  const createPath = `${SITE_LINKS.createWedding}?template=${encodeURIComponent(template.id)}`;
   const useHref = user
     ? createPath
     : buildLoginHref(createPath, { inAppBrowser });

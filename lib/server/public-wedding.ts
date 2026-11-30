@@ -1,4 +1,3 @@
-import { getPinnedDesignerTemplate } from "./designer";
 import { SLUG_RE } from "./http";
 import { db } from "./supabase";
 import { normalizeWeddingContent } from "../wedding-data";
@@ -21,16 +20,13 @@ interface PublicWeddingRow {
   plan: string | null;
   content: unknown;
   suspended?: boolean | null;
-  designer_template_id?: string | null;
-  designer_template_version?: number | null;
   trial_plan?: string | null;
   trial_expires_at?: string | null;
   public_view_count?: number | null;
 }
 
 const PUBLIC_WEDDING_SELECTS = [
-  "id, slug, template_id, plan, content, suspended, designer_template_id, designer_template_version, trial_plan, trial_expires_at, public_view_count",
-  "id, slug, template_id, plan, content, suspended, designer_template_id, designer_template_version",
+  "id, slug, template_id, plan, content, suspended, trial_plan, trial_expires_at, public_view_count",
   "id, slug, template_id, plan, content, suspended",
   "id, slug, template_id, plan, content",
 ] as const;
@@ -122,13 +118,6 @@ async function loadGuestRow(
   return null;
 }
 
-/** Layout JSON của đúng version đã ghim (không tự lấy bản mới nhất). */
-export interface PublicDesignerTemplateData {
-  id: string;
-  version: number;
-  canvas: Record<string, unknown>;
-}
-
 export interface PublicWeddingData {
   id: string;
   slug: string;
@@ -140,11 +129,6 @@ export interface PublicWeddingData {
   content: WeddingContent;
   events: WeddingEvent[];
   photos: WeddingPhoto[];
-  /**
-   * Thiệp có mẫu designer đã ghim thì trường này có dữ liệu; `null` để
-   * trang thiệp dùng template code như trước.
-   */
-  designerTemplate: PublicDesignerTemplateData | null;
 }
 
 export interface PublicGuestSalutationData {
@@ -165,17 +149,6 @@ export interface PublicGuestWeddingData extends PublicWeddingData {
   viewCount: number;
   tableNumber: string | null;
   dietaryPreference: "standard" | "vegetarian" | null;
-}
-
-async function loadDesignerTemplate(
-  row: PublicWeddingRow,
-): Promise<PublicDesignerTemplateData | null> {
-  const pinned = await getPinnedDesignerTemplate({
-    designerTemplateId: row.designer_template_id,
-    designerTemplateVersion: row.designer_template_version,
-  });
-  if (!pinned) return null;
-  return { id: pinned.id, version: pinned.version, canvas: pinned.canvas };
 }
 
 function filterPublicPhotos(
@@ -227,7 +200,6 @@ function sanitizePublicContent(rawContent: unknown): WeddingContent {
 
 export async function getPublicWeddingBySlug(
   slug: string,
-  options?: { includeDesignerTemplate?: boolean },
 ): Promise<PublicWeddingData | null> {
   const slugCheck = validateWeddingSlug(slug);
   if (!slugCheck.valid) return null;
@@ -245,12 +217,9 @@ export async function getPublicWeddingBySlug(
   // Thiệp bị ops tạm khoá thì coi như không tồn tại với khách.
   if (isWeddingSuspendedRow(row)) return null;
 
-  const includeDesigner = options?.includeDesignerTemplate !== false;
-
-  const [events, photos, designerTemplate] = await Promise.all([
+  const [events, photos] = await Promise.all([
     listWeddingEvents(row.id),
     listWeddingPhotos(row.id),
-    includeDesigner ? loadDesignerTemplate(row) : Promise.resolve(null),
   ]);
 
   const plan = (row.plan as WeddingPlan) ?? "free";
@@ -266,7 +235,6 @@ export async function getPublicWeddingBySlug(
     content: sanitizePublicContent(row.content),
     events,
     photos: filterPublicPhotos(photos, row.content, plan),
-    designerTemplate,
   };
 }
 
@@ -302,10 +270,6 @@ export async function getPublicWeddingByGuestSlug(
   if (!wedding) return null;
   if (isWeddingSuspendedRow(wedding)) return null;
 
-  const designerTemplate = wedding.designer_template_id
-    ? await loadDesignerTemplate(wedding)
-    : null;
-
   const plan = (wedding.plan as WeddingPlan) ?? "free";
   return {
     id: wedding.id,
@@ -319,7 +283,6 @@ export async function getPublicWeddingByGuestSlug(
     content: sanitizePublicContent(wedding.content),
     events,
     photos: filterPublicPhotos(photos, wedding.content, plan),
-    designerTemplate,
     guestId: guest.id,
     guestName: guest.name,
     guestSalutation: {

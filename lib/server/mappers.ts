@@ -32,9 +32,6 @@ export interface WeddingRow {
   groom_name_changes?: number | null;
   bride_name_changes?: number | null;
   names_locked_at?: string | null;
-  /** Có từ migration_v15; DB cũ hơn sẽ không trả về hai cột này. */
-  designer_template_id?: string | null;
-  designer_template_version?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -125,11 +122,6 @@ export function toWedding(row: WeddingRow): Wedding {
     trialExpiresAt: row.trial_expires_at ?? null,
     publicViewCount:
       typeof row.public_view_count === "number" ? row.public_view_count : 0,
-    designerTemplateId: row.designer_template_id ?? null,
-    designerTemplateVersion:
-      typeof row.designer_template_version === "number"
-        ? row.designer_template_version
-        : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

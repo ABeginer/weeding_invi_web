@@ -1,7 +1,6 @@
 import { getTemplateLockedMessage, isTemplateAllowedForPlan } from "@/config/plans";
 import { generateLedToken } from "@/lib/led-token";
 import { authRoute, fail, json, readBody, text } from "@/lib/server/http";
-import { getWeddingDesignerTemplateInfo, getPinnedDesignerTemplate } from "@/lib/server/designer";
 import { toWedding, type WeddingRow } from "@/lib/server/mappers";
 import { buildTrialExpirationIso, getWeddingTrialState } from "@/lib/server/trial";
 import {
@@ -28,20 +27,15 @@ export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const wedding = await getOwnedWedding(id, user.id, user.email);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
-  const [events, photos, designerTemplate, ledToken, childResult, designer] = await Promise.all([
+  const [events, photos, ledToken, childResult] = await Promise.all([
     listWeddingEvents(wedding.id),
     listWeddingPhotos(wedding.id),
-    getWeddingDesignerTemplateInfo(wedding),
     generateLedToken(wedding.slug),
     db()
       .from("weddings")
       .select("id, slug, plan")
       .eq("parent_wedding_id", wedding.id)
       .maybeSingle(),
-    getPinnedDesignerTemplate({
-      designerTemplateId: wedding.designer_template_id,
-      designerTemplateVersion: wedding.designer_template_version,
-    }),
   ]);
 
   const childWedding =
@@ -58,8 +52,6 @@ export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
     events,
     photos,
     childWedding,
-    designerTemplate,
-    designerCanvas: designer?.canvas ?? null,
     ledToken,
   });
 });

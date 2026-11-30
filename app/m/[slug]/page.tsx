@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { toAbsoluteSiteUrl } from "@/config/site";
-import { DesignerInvitation } from "@/components/designer/designer-invitation";
-import type { DesignerCanvasContent } from "@/components/ops/designer-types";
 import { FreeInviteLimit } from "@/components/invitation/FreeInviteLimit";
 import { GuestViewTracker } from "@/components/invitation/GuestViewTracker";
-import { InvitationDesktopStage } from "@/components/invitation/InvitationDesktopStage";
 import { InvitePageClient } from "@/components/invitation/InvitePageClient";
 import { TrialBadgePill } from "@/components/invitation/TrialBadgePill";
 import { TrialSoftLockScreen } from "@/components/invitation/TrialSoftLockScreen";
-import { buildDesignerInviteValues } from "@/lib/designer-invite";
 import { FREE_INVITE_VIEW_LIMIT } from "@/lib/server/invite-limits";
 import { getPublicWeddingByGuestSlug } from "@/lib/server/public-wedding";
 import { getWeddingTrialState } from "@/lib/server/trial";
-import { buildSalutation } from "@/lib/salutation-engine";
 import { formatWeddingDateParts } from "@/lib/utils";
 import { createDefaultWeddingContent, toTemplateData } from "@/lib/wedding-data";
 import { getTemplateMeta } from "@/templates/registry";
@@ -178,82 +173,6 @@ export default async function PersonalInvitePage({ params }: PageProps) {
     trialState?.mode === "trial_active" ? (
       <TrialBadgePill daysRemaining={trialState.daysRemaining} />
     ) : null;
-
-  // Thiệp đã ghim mẫu designer: render đúng layout của version đó với dữ liệu thật.
-  if (wedding?.designerTemplate) {
-    const salutation = buildSalutation({
-      guestName: wedding.guestName,
-      relationshipGroup: wedding.guestSalutation.relationshipGroup,
-      customPronounHost: wedding.guestSalutation.customPronounHost,
-      customPronounGuest: wedding.guestSalutation.customPronounGuest,
-    });
-    const values = buildDesignerInviteValues({
-      groomName: content.couple.groomName,
-      brideName: content.couple.brideName,
-      dateLabel: formatWeddingDateParts(content.date).dotDate,
-      dateIso: content.date,
-      events: wedding.events,
-      guestName: wedding.guestName,
-      salutation: salutation.invitePrefix,
-      designerFields: content.designerFields,
-      hasGifts: Boolean(
-        content.gift?.groomAccountNumber ||
-        content.gift?.brideAccountNumber,
-      ),
-      hasPhotos: Boolean(wedding.photos?.length),
-      photoCount: wedding.photos?.length ?? 0,
-      hasMusic: true,
-      musicTitle: "Nhạc nền",
-      musicUrl: "/media/wedding.mp3",
-    });
-    const designerData = toTemplateData({
-      templateId: wedding.templateId,
-      plan: effectivePlan,
-      weddingSlug: wedding.slug,
-      content,
-      events: wedding.events,
-      photos: wedding.photos,
-    });
-
-    const coverPhoto =
-      wedding.photos.find((p) => p.kind === "og")?.url ??
-      designerData.photos.heroUrl ??
-      designerData.photos.gallery[0]?.url ??
-      null;
-    const coupleLabel = `${content.couple.groomName} & ${content.couple.brideName}`;
-
-    return (
-      <>
-        {trialPill}
-        <InvitationDesktopStage
-          coverPhotoUrl={coverPhoto}
-          coupleLabel={coupleLabel}
-          hasMusic={true}
-          musicTitle="Nhạc nền"
-        >
-          {shouldTrackFreePersonalViews && <GuestViewTracker slug={slug} />}
-          <DesignerInvitation
-            canvas={
-              wedding.designerTemplate.canvas as unknown as DesignerCanvasContent
-            }
-            values={values}
-            coupleLabel={coupleLabel}
-            data={designerData}
-            weddingSlug={wedding.slug}
-            guestName={wedding.guestName}
-            invitationMode="personal"
-            plan={effectivePlan}
-            overrides={content.designerOverrides}
-            initialStatus={wedding.rsvpStatus}
-            initialPlusOnes={wedding.plusOnes}
-            initialDiet={wedding.diet}
-            initialSongRequest={wedding.songRequest}
-            initialRideNeeded={wedding.rideNeeded}
-          />
-        </InvitationDesktopStage>
-      </>
-    );
-  }
 
   const initialData = toTemplateData({
     templateId: wedding?.templateId ?? "vuon-o-liu",

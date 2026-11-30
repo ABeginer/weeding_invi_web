@@ -8,8 +8,6 @@ import {
   ClipboardList,
   Heart,
   LayoutDashboard,
-  LayoutGrid,
-  LayoutTemplate,
   ShoppingBag,
   UserCog,
   Users,
@@ -32,18 +30,6 @@ export interface NavItem {
 export const OPS_NAV_ITEMS: NavItem[] = [
   { label: "Tổng quan", href: "/ops", icon: LayoutDashboard, roles: ["admin"] },
   { label: "Thiệp", href: "/ops/weddings", icon: Heart, roles: ["admin"] },
-  {
-    label: "Template",
-    href: "/ops/templates",
-    icon: LayoutGrid,
-    roles: ["admin", "designer"],
-  },
-  {
-    label: "Thiết kế mẫu",
-    href: "/ops/designer",
-    icon: LayoutTemplate,
-    roles: ["admin", "designer"],
-  },
   { label: "Người dùng", href: "/ops/users", icon: Users, roles: ["admin"] },
   { label: "Đơn hàng", href: "/ops/orders", icon: ShoppingBag, roles: ["admin"] },
   {

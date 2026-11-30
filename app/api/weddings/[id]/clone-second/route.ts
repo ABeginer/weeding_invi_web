@@ -101,8 +101,6 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
         template_id: parent.template_id,
         plan: "free",
         parent_wedding_id: parent.id,
-        designer_template_id: parent.designer_template_id ?? null,
-        designer_template_version: parent.designer_template_version ?? null,
         content: initialChildContent,
       })
       .select("*")

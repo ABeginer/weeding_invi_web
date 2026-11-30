@@ -90,22 +90,6 @@ export function opsRoute<C = { params: Promise<Record<string, string>> }>(
   };
 }
 
-/** Route dùng chung cho admin và designer (Template / Thiết kế mẫu). */
-export function opsDesignerRoute<C = { params: Promise<Record<string, string>> }>(
-  handler: (req: Request, user: AuthUser, context: C) => Promise<Response>,
-) {
-  return async (req: Request, context: C): Promise<Response> => {
-    try {
-      const member = await getOpsMember(req);
-      if (!member) return opsErrorResponse();
-      return await handler(req, member.user, context);
-    } catch (error) {
-      console.error("[Ops Designer Route Error]", error);
-      return coded("Có lỗi xảy ra ở máy chủ.", "VALIDATION", 500);
-    }
-  };
-}
-
 export async function recordAuditLog(log: {
   adminEmail: string;
   action: string;

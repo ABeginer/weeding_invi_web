@@ -27,21 +27,6 @@ export type WeddingGiftInfo = {
   brideAccountNumber: string;
 };
 
-export type DesignerElementOverride = {
-  xPct?: number;
-  yPct?: number;
-  wPct?: number;
-  hPct?: number;
-  text?: string;
-  color?: string;
-  fontSize?: number;
-  radius?: number;
-  imageUrl?: string;
-  imageScale?: number;
-  imageX?: number;
-  imageY?: number;
-};
-
 export type WeddingTimelineItem = {
   id?: string;
   time: string;
@@ -77,10 +62,6 @@ export type WeddingContent = {
   groomPhotoId: string | null;
   bridePhotoId: string | null;
   gift: WeddingGiftInfo;
-  /** Ảnh/giá trị khách điền cho các field designer đánh dấu (key = element id). */
-  designerFields?: Record<string, string>;
-  /** Ghi đè theo từng thiệp: vị trí khung, chữ, ảnh, zoom/pan ảnh. */
-  designerOverrides?: Record<string, DesignerElementOverride>;
   dressCode?: string[];
   hiddenSections?: string[];
   sectionOrder?: string[];
@@ -342,36 +323,6 @@ export const emptyGiftInfo = (): WeddingGiftInfo => ({
   brideAccountNumber: "",
 });
 
-const designerOverrideSchema = z.object({
-  xPct: z.number().min(0).max(100).optional(),
-  yPct: z.number().min(0).max(100).optional(),
-  wPct: z.number().min(1).max(100).optional(),
-  hPct: z.number().min(1).max(100).optional(),
-  text: z.string().max(2000).optional(),
-  color: z.string().max(40).optional(),
-  fontSize: z.number().min(8).max(120).optional(),
-  radius: z.number().min(0).max(100).optional(),
-  imageUrl: z
-    .string()
-    .max(2_000_000)
-    .refine(
-      (val) => {
-        if (!val) return true;
-        if (val.startsWith("/media/")) return true;
-        if (isValidHttpsUrl(val)) return true;
-        if (val.startsWith("data:image/") && !val.startsWith("data:image/svg+xml")) {
-          return true;
-        }
-        return false;
-      },
-      "URL ảnh chỉ chấp nhận https://, /media/ hoặc ảnh data URI (ngoại trừ svg+xml).",
-    )
-    .optional(),
-  imageScale: z.number().min(0.5).max(4).optional(),
-  imageX: z.number().min(-100).max(100).optional(),
-  imageY: z.number().min(-100).max(100).optional(),
-});
-
 export const weddingContentInputSchema = z.object({
   couple: z.object({
     groomName: z
@@ -423,14 +374,6 @@ export const weddingContentInputSchema = z.object({
   groomPhotoId: uuidOrNullSchema,
   bridePhotoId: uuidOrNullSchema,
   gift: weddingGiftInputSchema.optional().transform((val) => val ?? emptyGiftInfo()),
-  designerFields: z
-    .record(z.string().max(100), z.string().max(2000))
-    .refine((rec) => Object.keys(rec).length <= 100, "Tối đa 100 trường tùy chỉnh.")
-    .optional(),
-  designerOverrides: z
-    .record(z.string().max(100), designerOverrideSchema)
-    .refine((rec) => Object.keys(rec).length <= 100, "Tối đa 100 phần tử ghi đè.")
-    .optional(),
   dressCode: z.array(z.string().max(40)).max(3).optional(),
   hiddenSections: z.array(z.string().max(40)).max(20).optional(),
   sectionOrder: z.array(z.string().max(40)).max(20).optional(),

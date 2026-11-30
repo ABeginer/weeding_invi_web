@@ -6,8 +6,6 @@ export function getTemplateDraftKey(templateSlug: string): string {
 
 export interface WeddingDraft {
   templateId: string;
-  /** Mẫu designer sẽ gán ngay sau khi tạo thiệp (nếu có). */
-  designerTemplateId?: string;
   groomName: string;
   brideName: string;
   date: string;
@@ -52,10 +50,6 @@ export function readWeddingDraft(templateSlug?: string): WeddingDraft | null {
     }
     return {
       templateId: obj.templateId,
-      designerTemplateId:
-        typeof obj.designerTemplateId === "string" && obj.designerTemplateId
-          ? obj.designerTemplateId
-          : undefined,
       groomName: obj.groomName,
       brideName: obj.brideName,
       date: obj.date,

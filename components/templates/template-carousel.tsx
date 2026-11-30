@@ -40,7 +40,6 @@ export function TemplateCarousel({ templates }: TemplateCarouselProps) {
   const [openAt, setOpenAt] = React.useState<number | null>(null);
   const [hoveredCopy, setHoveredCopy] = React.useState<number | null>(null);
   const [liveReady, setLiveReady] = React.useState(false);
-  const [canHover, setCanHover] = React.useState(false);
   const liveFrameRef = React.useRef<HTMLIFrameElement | null>(null);
   const [failedImages, setFailedImages] = React.useState<Set<string>>(
     () => new Set(),
@@ -61,21 +60,10 @@ export function TemplateCarousel({ templates }: TemplateCarouselProps) {
     [templates, total],
   );
 
-  React.useEffect(() => {
-    const query = window.matchMedia("(hover: hover) and (pointer: fine)");
-    setCanHover(query.matches);
-    const onChange = () => setCanHover(query.matches);
-    query.addEventListener?.("change", onChange);
-    return () => query.removeEventListener?.("change", onChange);
-  }, []);
-
   const activeLogical = total > 0 ? logicalIndex(position, total) : 0;
   const current = templates[activeLogical];
 
-  // Mẫu designer đang ở giữa tự chạy preview trên desktop; mẫu code chỉ chạy khi hover.
-  const liveCopy =
-    hoveredCopy ??
-    (canHover && current?.kind === "designer" ? position : null);
+  const liveCopy = hoveredCopy;
 
   React.useEffect(() => {
     setLiveReady(false);
@@ -272,10 +260,7 @@ export function TemplateCarousel({ templates }: TemplateCarouselProps) {
                 <span className="block">
                   <span className="relative block aspect-[9/16] overflow-hidden rounded-2xl border border-border bg-surface-alt shadow-xl">
                     {shouldLoadImage && !imageFailed ? (() => {
-                      const coverImg = getCoverImageResponsive(
-                        template.previewImage,
-                        template.kind,
-                      );
+                      const coverImg = getCoverImageResponsive(template.previewImage);
                       return (
                         <img
                           src={coverImg.src}
@@ -324,10 +309,7 @@ export function TemplateCarousel({ templates }: TemplateCarouselProps) {
                       liveCopy === copyIndex && (
                         <iframe
                           ref={liveFrameRef}
-                          src={
-                            template.embedUrl ??
-                            (template.demoUrl ? `${template.demoUrl}?embed=1` : "")
-                          }
+                          src={template.demoUrl ? `${template.demoUrl}?embed=1` : ""}
                           title={`Xem trước ${template.name}`}
                           tabIndex={-1}
                           loading="lazy"

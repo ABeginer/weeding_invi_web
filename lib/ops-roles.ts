@@ -1,18 +1,13 @@
 /**
- * Vai trò nội bộ của ops. `admin` thấy toàn bộ; `designer` chỉ thấy
- * "Template" (mẫu đã publish) và "Thiết kế mẫu" (canvas).
+ * Vai trò nội bộ của ops. Chỉ hỗ trợ `admin` (quản trị toàn bộ `/ops`).
  */
-export const OPS_ROLES = ["admin", "designer"] as const;
+export const OPS_ROLES = ["admin"] as const;
 
 export type OpsRole = (typeof OPS_ROLES)[number];
 
 export const OPS_ROLE_LABELS: Record<OpsRole, string> = {
   admin: "Quản trị viên",
-  designer: "Designer",
 };
-
-/** Các path designer được phép mở; mọi path /ops khác đều admin-only. */
-const DESIGNER_ALLOWED_PREFIXES = ["/ops/templates", "/ops/designer"];
 
 export function isOpsRole(value: unknown): value is OpsRole {
   return typeof value === "string" && (OPS_ROLES as readonly string[]).includes(value);
@@ -35,15 +30,12 @@ export function isValidOpsEmail(email: string | null | undefined): boolean {
 }
 
 export function isOpsPathAllowed(role: OpsRole, pathname: string): boolean {
-  if (role === "admin") return true;
-  return DESIGNER_ALLOWED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return role === "admin" && pathname.startsWith("/ops");
 }
 
 /** Trang mặc định sau khi đăng nhập / khi bị chặn path. */
 export function getOpsHomePath(role: OpsRole): string {
-  return role === "designer" ? "/ops/templates" : "/ops";
+  return role === "admin" ? "/ops" : "/";
 }
 
 export function getOpsRoleLabel(role: OpsRole | null | undefined): string {

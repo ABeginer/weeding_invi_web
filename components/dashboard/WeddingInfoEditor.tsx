@@ -23,7 +23,7 @@ import {
   getPlanLabel,
   isTemplateAllowedForPlan,
 } from "@/config/plans";
-import { ApiError, assignDesignerTemplate, deletePhoto, deleteWedding, listDesignerTemplateOptions, updateWedding, uploadPhoto, uploadStoryPhoto } from "@/lib/api";
+import { ApiError, deletePhoto, deleteWedding, updateWedding, uploadPhoto, uploadStoryPhoto } from "@/lib/api";
 import { buildVietQrImageUrl, VIETNAM_BANKS } from "@/lib/banks";
 import { getWeddingTrialState } from "@/lib/server/trial";
 import { compressImage, formatSavedSize } from "@/lib/image/compress";
@@ -32,8 +32,6 @@ import {
   GIFT_TEXT_MAX_LENGTH,
   NAME_MAX_LENGTH,
   QUOTE_MAX_LENGTH,
-  type DesignerTemplateAssignmentResult,
-  type DesignerTemplateOption,
   type PhotoSlot,
   type WeddingContent,
   type WeddingDetail,
@@ -48,19 +46,13 @@ import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input, Textarea } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
-import {
-  collectDesignerTextFields,
-  collectDesignerImageFields,
-} from "@/lib/designer-fields";
 import { CollaboratorsCard } from "./CollaboratorsCard";
-import { DesignerFieldsEditor } from "./DesignerFieldsEditor";
 import { MusicEditor } from "./MusicEditor";
 
 interface WeddingInfoEditorProps {
   wedding: WeddingDetail;
   draftContent: WeddingContent;
   draftTemplateId: string;
-  designerCanvas?: Record<string, unknown> | null;
   photos: WeddingPhoto[];
   isDirty: boolean;
   saving: boolean;
@@ -68,7 +60,6 @@ interface WeddingInfoEditorProps {
   fieldErrors: Record<string, string>;
   onDraftChange: (next: WeddingContent) => void;
   onTemplateChange: (nextTemplateId: string) => void;
-  onDesignerAssignment: (result: DesignerTemplateAssignmentResult) => void;
   onPhotosStateChange: (
     nextPhotos: WeddingPhoto[],
     serverContent?: WeddingContent,
@@ -104,26 +95,15 @@ interface PickerTemplate {
   name: string;
   subtitle: string;
   plan: "free" | "pro" | "vip";
-  kind: "code" | "designer";
   isPlaceholder?: boolean;
   styleTags?: string[];
   thumbnail?: string;
-}
-
-function readBlobAsDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("Không đọc được ảnh."));
-    reader.readAsDataURL(blob);
-  });
 }
 
 export function WeddingInfoEditor({
   wedding,
   draftContent,
   draftTemplateId,
-  designerCanvas,
   photos,
   isDirty,
   saving,
@@ -131,7 +111,6 @@ export function WeddingInfoEditor({
   fieldErrors,
   onDraftChange,
   onTemplateChange,
-  onDesignerAssignment,
   onPhotosStateChange,
   onSave,
   onResetDraft,
@@ -155,116 +134,23 @@ export function WeddingInfoEditor({
   const [templatePickerOpen, setTemplatePickerOpen] = React.useState(false);
   const [templateQuery, setTemplateQuery] = React.useState("");
   const [templateTheme, setTemplateTheme] = React.useState("Tất cả");
-  const [designerOptions, setDesignerOptions] = React.useState<DesignerTemplateOption[]>([]);
-  const [designerLoading, setDesignerLoading] = React.useState(true);
-  const [designerError, setDesignerError] = React.useState<string | null>(null);
-  const [designerBusyId, setDesignerBusyId] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    let cancelled = false;
-    listDesignerTemplateOptions()
-      .then((result) => {
-        if (!cancelled) setDesignerOptions(result.items ?? []);
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setDesignerError(
-            error instanceof Error
-              ? error.message
-              : "Không tải được mẫu thiết kế Designer.",
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setDesignerLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const selectedDesigner = wedding.designerTemplate ?? null;
-  const selectedTemplate = selectedDesigner
-    ? null
-    : TEMPLATE_REGISTRY.find((tpl) => tpl.id === draftTemplateId);
-  const selectedDesignerOption = selectedDesigner
-    ? designerOptions.find((option) => option.id === selectedDesigner.id) ?? null
-    : null;
-  const selectedName = selectedDesigner
-    ? selectedDesignerOption?.displayTitle ??
-    selectedDesigner.displayTitle ??
-    selectedDesignerOption?.name ??
-    selectedDesigner.name
-    : selectedTemplate?.name;
-  const selectedSubtitle = selectedDesigner
-    ? selectedDesignerOption?.ritual ?? "Mẫu thiệp cưới"
-    : selectedTemplate?.subtitle;
-  const selectedPlan = selectedDesignerOption?.plan ?? selectedTemplate?.plan;
-  const designerImageFields = React.useMemo(
-    () => collectDesignerImageFields(designerCanvas),
-    [designerCanvas],
-  );
-  const designerTextFields = React.useMemo(
-    () => collectDesignerTextFields(designerCanvas),
-    [designerCanvas],
-  );
-  const [designerFieldBusy, setDesignerFieldBusy] = React.useState<string | null>(
-    null,
-  );
-  const [designerFieldError, setDesignerFieldError] = React.useState<string | null>(
-    null,
-  );
-
-  const updateDesignerField = (key: string, value: string | null) => {
-    const next = { ...(draftContent.designerFields ?? {}) };
-    if (value) next[key] = value;
-    else delete next[key];
-    onDraftChange({ ...draftContent, designerFields: next });
-  };
-
-  const handleDesignerImage = async (key: string, file: File) => {
-    setDesignerFieldError(null);
-    setDesignerFieldBusy(key);
-    try {
-      const compressed = await compressImage(file, "gallery");
-      const dataUrl = await readBlobAsDataUrl(compressed.blob);
-      updateDesignerField(key, dataUrl);
-    } catch (error) {
-      setDesignerFieldError(
-        error instanceof Error ? error.message : "Không tải được ảnh.",
-      );
-    } finally {
-      setDesignerFieldBusy(null);
-    }
-  };
+  const selectedTemplate = TEMPLATE_REGISTRY.find((tpl) => tpl.id === draftTemplateId);
+  const selectedName = selectedTemplate?.name;
+  const selectedSubtitle = selectedTemplate?.subtitle;
+  const selectedPlan = selectedTemplate?.plan;
 
   const pickerTemplates = React.useMemo<PickerTemplate[]>(() => {
-    const code: PickerTemplate[] = TEMPLATE_REGISTRY.map((tpl) => ({
+    return TEMPLATE_REGISTRY.map((tpl) => ({
       id: tpl.id,
       name: tpl.name,
       subtitle: tpl.subtitle,
       plan: tpl.plan,
-      kind: "code",
       isPlaceholder: tpl.isPlaceholder,
       styleTags: tpl.styleTags,
       thumbnail: tpl.snapshotImage || tpl.previewImage,
     }));
-    const designer: PickerTemplate[] = designerOptions.map((tpl) => ({
-      id: tpl.id,
-      name: tpl.displayTitle ?? tpl.name,
-      subtitle: tpl.ritual ?? "Mẫu thiệp cưới",
-      plan: tpl.plan,
-      kind: "designer",
-      styleTags: tpl.ritual ? [tpl.ritual] : [],
-    }));
-    const seen = new Set<string>();
-    return [...designer, ...code].filter((tpl) => {
-      const key = tpl.name.trim().toLocaleLowerCase("vi");
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [designerOptions]);
+  }, []);
 
   const filteredTemplates = pickerTemplates.filter((tpl) => {
     const searchable = [tpl.name, tpl.subtitle ?? "", ...(tpl.styleTags ?? [])]
@@ -600,52 +486,7 @@ export function WeddingInfoEditor({
     }
   };
 
-  const handlePickerSelect = async (tpl: PickerTemplate) => {
-    if (tpl.kind === "designer") {
-      if (selectedDesigner?.id === tpl.id) {
-        setTemplatePickerOpen(false);
-        return;
-      }
-      setDesignerBusyId(tpl.id);
-      setDesignerError(null);
-      try {
-        const result = await assignDesignerTemplate(wedding.id, {
-          designerTemplateId: tpl.id,
-        });
-        onDesignerAssignment(result);
-        setTemplatePickerOpen(false);
-      } catch (error) {
-        setDesignerError(
-          error instanceof Error
-            ? error.message
-            : "Không gán được mẫu thiết kế Designer.",
-        );
-      } finally {
-        setDesignerBusyId(null);
-      }
-      return;
-    }
-
-    if (designerBusyId) return;
-    if (selectedDesigner) {
-      setDesignerBusyId(tpl.id);
-      setDesignerError(null);
-      try {
-        const result = await assignDesignerTemplate(wedding.id, {
-          designerTemplateId: null,
-        });
-        onDesignerAssignment(result);
-      } catch (error) {
-        setDesignerError(
-          error instanceof Error
-            ? error.message
-            : "Không bỏ được mẫu thiết kế Designer.",
-        );
-        setDesignerBusyId(null);
-        return;
-      }
-      setDesignerBusyId(null);
-    }
+  const handlePickerSelect = (tpl: PickerTemplate) => {
     onTemplateChange(tpl.id);
     setTemplatePickerOpen(false);
   };
@@ -694,7 +535,6 @@ export function WeddingInfoEditor({
   >("basic");
 
   const datePreview = formatWeddingDateParts(draftContent.date);
-  const isDesignerTemplate = Boolean(wedding.designerTemplateId);
 
   const hasBasicError = Object.keys(fieldErrors).some(
     (k) => k.startsWith("couple.") || k === "date" || k === "quote",
@@ -873,22 +713,17 @@ export function WeddingInfoEditor({
 
                     <ul className="mt-2 max-h-[276px] divide-y divide-border overflow-y-auto rounded-lg border border-border">
                       {filteredTemplates.map((tpl) => {
-                        const isSelected =
-                          tpl.kind === "designer"
-                            ? selectedDesigner?.id === tpl.id
-                            : !selectedDesigner && draftTemplateId === tpl.id;
+                        const isSelected = draftTemplateId === tpl.id;
                         const effectivePlan = getWeddingTrialState(wedding).effectivePlan;
                         const allowed =
                           !tpl.isPlaceholder &&
                           (isTemplateAllowedForPlan(effectivePlan, tpl.plan) ||
-                            tpl.id === wedding.templateId ||
-                            (tpl.kind === "designer" && selectedDesigner?.id === tpl.id));
-                        const busy = designerBusyId === tpl.id;
+                            tpl.id === wedding.templateId);
                         return (
-                          <li key={`${tpl.kind}-${tpl.id}`}>
+                          <li key={tpl.id}>
                             <button
                               type="button"
-                              disabled={tpl.isPlaceholder || Boolean(designerBusyId)}
+                              disabled={tpl.isPlaceholder}
                               onClick={() => {
                                 if (!allowed) {
                                   if (!tpl.isPlaceholder && onOpenUpgrade) {
@@ -896,12 +731,12 @@ export function WeddingInfoEditor({
                                   }
                                   return;
                                 }
-                                void handlePickerSelect(tpl);
+                                handlePickerSelect(tpl);
                               }}
                               className={cn(
                                 "flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left text-xs transition-colors",
                                 isSelected ? "bg-accent-soft" : "bg-bg hover:bg-surface-alt",
-                                (tpl.isPlaceholder || designerBusyId) && "cursor-not-allowed opacity-60",
+                                tpl.isPlaceholder && "cursor-not-allowed opacity-60",
                               )}
                             >
                               <span className="flex min-w-0 items-center gap-2.5">
@@ -924,20 +759,13 @@ export function WeddingInfoEditor({
                                 </span>
                               </span>
                               <span className="flex shrink-0 items-center gap-1.5">
-                                {busy && <Loader2 className="h-3 w-3 animate-spin text-accent-text" aria-hidden="true" />}
-                                {isSelected && tpl.kind === "designer" ? (
-                                  <span className="rounded-full border border-accent/45 bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent-text">
-                                    Đang gán
-                                  </span>
-                                ) : (
-                                  <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-fg-muted">
-                                    {tpl.isPlaceholder
-                                      ? "Sắp có"
-                                      : allowed
-                                        ? getPlanLabel(tpl.plan)
-                                        : `Gói ${getPlanLabel(tpl.plan)}`}
-                                  </span>
-                                )}
+                                <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-fg-muted">
+                                  {tpl.isPlaceholder
+                                    ? "Sắp có"
+                                    : allowed
+                                      ? getPlanLabel(tpl.plan)
+                                      : `Gói ${getPlanLabel(tpl.plan)}`}
+                                </span>
                               </span>
                             </button>
                           </li>
@@ -947,18 +775,6 @@ export function WeddingInfoEditor({
                         <li className="px-3 py-6 text-center text-xs text-fg-muted">Không tìm thấy mẫu phù hợp.</li>
                       )}
                     </ul>
-
-                    {designerLoading && (
-                      <p className="mt-2 flex items-center gap-1.5 text-[11px] text-fg-muted">
-                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                        Đang tải mẫu Designer…
-                      </p>
-                    )}
-                    {designerError && (
-                      <p role="alert" className="mt-2 text-[11px] text-danger-fg">
-                        {designerError}
-                      </p>
-                    )}
 
                     <p className="mt-2 text-[11px] text-fg-muted">
                       Hiển thị {Math.min(filteredTemplates.length, 6)} trong {filteredTemplates.length} mẫu · cuộn để xem thêm
@@ -979,12 +795,6 @@ export function WeddingInfoEditor({
                 <h3 className="font-sans text-base font-semibold text-accent-text">
                   Chú rể &amp; Nhà trai
                 </h3>
-                {isDesignerTemplate && (
-                  <div className="rounded-xl border border-accent/25 bg-accent-soft/35 px-3 py-2.5 text-xs leading-relaxed text-fg-muted">
-                    <strong className="text-fg">Tên gọi ngắn chỉnh trên thiệp:</strong>{" "}
-                    bấm trực tiếp vào tên chú rể/cô dâu ở khung xem trước bên cạnh.
-                  </div>
-                )}
                 <Input
                   label="Danh xưng chú rể"
                   value={draftContent.couple.groomTitle ?? ""}
@@ -1025,12 +835,6 @@ export function WeddingInfoEditor({
                 <h3 className="font-sans text-base font-semibold text-accent-text">
                   Cô dâu &amp; Nhà gái
                 </h3>
-                {isDesignerTemplate && (
-                  <div className="rounded-xl border border-accent/25 bg-accent-soft/35 px-3 py-2.5 text-xs leading-relaxed text-fg-muted">
-                    <strong className="text-fg">Tên gọi ngắn chỉnh trên thiệp:</strong>{" "}
-                    bấm trực tiếp vào tên cô dâu/chú rể ở khung xem trước bên cạnh.
-                  </div>
-                )}
                 <Input
                   label="Danh xưng cô dâu"
                   value={draftContent.couple.brideTitle ?? ""}
@@ -1153,14 +957,6 @@ export function WeddingInfoEditor({
                 </div>
               )}
             </Card>
-
-            {/* Trường nội dung tùy chỉnh theo mẫu thiết kế (Designer Text Fields) */}
-            <DesignerFieldsEditor
-              fields={designerTextFields}
-              values={draftContent.designerFields ?? {}}
-              onChange={(key, value) => updateDesignerField(key, value || null)}
-              disabled={saving}
-            />
           </div>
         )}
 

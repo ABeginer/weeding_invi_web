@@ -71,10 +71,6 @@ export interface Wedding {
   trialPlan?: "pro" | null;
   trialExpiresAt?: string | null;
   publicViewCount?: number;
-  /** Mẫu thiết kế (designer) được gán; `templateId` vẫn là fallback. */
-  designerTemplateId: string | null;
-  /** Version đã ghim lúc gán — không tự đổi khi designer publish bản mới. */
-  designerTemplateVersion: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -84,9 +80,6 @@ export interface WeddingDetail extends Wedding {
   photos: WeddingPhoto[];
   /** Thông tin thiệp thứ 2 (nếu thiệp hiện tại là thiệp gốc đã tách). */
   childWedding?: ChildWeddingSummary | null;
-  designerTemplate?: WeddingDesignerTemplateInfo | null;
-  /** Canvas mới nhất để dashboard biết field ảnh khách cần điền. */
-  designerCanvas?: Record<string, unknown> | null;
   ledToken?: string;
 }
 
@@ -98,36 +91,6 @@ export interface CloneSecondWeddingInput {
 export interface CloneSecondWeddingResult {
   wedding: Wedding;
   alreadyExists: boolean;
-}
-
-export type DesignerTemplateStatus = "draft" | "review" | "published" | "archived";
-
-/** Một mẫu designer đã publish, dùng cho danh sách trong dashboard. */
-export interface DesignerTemplateOption {
-  id: string;
-  name: string;
-  /** Tên khách hàng thấy khi chọn mẫu; null thì dùng `name`. */
-  displayTitle: string | null;
-  plan: WeddingPlan;
-  ritual: string | null;
-  version: number;
-  coverUrl: string | null;
-}
-
-/** Thông tin mẫu designer đang gán cho một thiệp. */
-export interface WeddingDesignerTemplateInfo {
-  id: string;
-  name: string;
-  displayTitle: string | null;
-  /** Version đang ghim; `null` khi dữ liệu cũ chưa có version. */
-  pinnedVersion: number | null;
-  latestVersion: number;
-  status: DesignerTemplateStatus;
-}
-
-export interface DesignerTemplateAssignmentResult {
-  wedding: Wedding;
-  designerTemplate: WeddingDesignerTemplateInfo | null;
 }
 
 export type RelationshipGroup = "elder" | "peer_formal" | "close_friend" | "family";

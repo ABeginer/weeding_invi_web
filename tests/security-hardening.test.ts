@@ -148,7 +148,6 @@ test("SEC-01: Public wedding content sanitation", async (t) => {
 test("SEC-02 & SEC-03: Input URL Protocol Sanitization in Zod Schemas", async (t) => {
   const { weddingContentInputSchema } = await import("../lib/wedding-types.ts");
   const musicUrlSchema = weddingContentInputSchema.shape.musicUrl;
-  const designerOverridesSchema = weddingContentInputSchema.shape.designerOverrides;
 
   await t.test("musicUrl: chấp nhận https:// và link nội bộ /media/weddings/", () => {
     assert.equal(musicUrlSchema.safeParse("https://cdn.example.com/audio.mp3").success, true);
@@ -161,27 +160,5 @@ test("SEC-02 & SEC-03: Input URL Protocol Sanitization in Zod Schemas", async (t
     assert.equal(musicUrlSchema.safeParse("javascript:alert(document.cookie)").success, false);
     assert.equal(musicUrlSchema.safeParse("data:audio/mp3;base64,AAAA").success, false);
     assert.equal(musicUrlSchema.safeParse("http://insecure.com/audio.mp3").success, false);
-  });
-
-  await t.test("designerOverrides.imageUrl: chặn javascript: và cho phép link hợp lệ", () => {
-    const validOverrides = designerOverridesSchema.safeParse({
-      "text-1": {
-        imageUrl: "https://images.unsplash.com/photo-1",
-      },
-      "text-2": {
-        imageUrl: "/media/weddings/123/photo.webp",
-      },
-      "text-3": {
-        imageUrl: "data:image/webp;base64,UklGRk...",
-      },
-    });
-    assert.equal(validOverrides.success, true);
-
-    const maliciousOverrides = designerOverridesSchema.safeParse({
-      "text-1": {
-        imageUrl: "javascript:alert(1)",
-      },
-    });
-    assert.equal(maliciousOverrides.success, false);
   });
 });

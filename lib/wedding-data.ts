@@ -7,7 +7,6 @@ import {
   QUOTE_MAX_LENGTH,
   toIsoPlus07,
   type TemplateData,
-  type DesignerElementOverride,
   type WeddingContent,
   type WeddingEvent,
   type WeddingGiftInfo,
@@ -131,37 +130,6 @@ export function createDefaultWeddingContent(): WeddingContent {
   };
 }
 
-function normalizeDesignerFields(raw: unknown): Record<string, string> | undefined {
-  if (!isRecord(raw)) return undefined;
-  const entries = Object.entries(raw).filter(
-    (entry): entry is [string, string] => typeof entry[1] === "string",
-  );
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
-}
-
-function normalizeDesignerOverrides(
-  raw: unknown,
-): Record<string, DesignerElementOverride> | undefined {
-  if (!isRecord(raw)) return undefined;
-  const entries: [string, DesignerElementOverride][] = [];
-  for (const [id, value] of Object.entries(raw)) {
-    if (!isRecord(value)) continue;
-    const next: DesignerElementOverride = {};
-    for (const key of ["xPct", "yPct", "wPct", "hPct", "imageScale", "imageX", "imageY", "fontSize", "radius"] as const) {
-      if (typeof value[key] === "number" && Number.isFinite(value[key])) {
-        next[key] = value[key];
-      }
-    }
-    for (const key of ["text", "imageUrl", "color"] as const) {
-      if (typeof value[key] === "string" && value[key].length > 0) {
-        next[key] = value[key];
-      }
-    }
-    if (Object.keys(next).length > 0) entries.push([id, next]);
-  }
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
-}
-
 function normalizeStringArray(raw: unknown, max: number): string[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const values = raw.filter((value): value is string => typeof value === "string").slice(0, max);
@@ -213,8 +181,6 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
       groomPhotoId: nullableUuid(raw.groomPhotoId),
       bridePhotoId: nullableUuid(raw.bridePhotoId),
       gift: normalizeGiftInfo(raw.gift),
-      designerFields: normalizeDesignerFields(raw.designerFields),
-      designerOverrides: normalizeDesignerOverrides(raw.designerOverrides),
       dressCode: normalizeStringArray(raw.dressCode, 3),
       hiddenSections: normalizeStringArray(raw.hiddenSections, 20),
       sectionOrder: normalizeStringArray(raw.sectionOrder, 20),
@@ -288,8 +254,6 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
     groomPhotoId: nullableUuid(raw.groomPhotoId),
     bridePhotoId: nullableUuid(raw.bridePhotoId),
     gift: normalizeGiftInfo(raw.gift),
-    designerFields: normalizeDesignerFields(raw.designerFields),
-    designerOverrides: normalizeDesignerOverrides(raw.designerOverrides),
     dressCode: normalizeStringArray(raw.dressCode, 3),
     hiddenSections: normalizeStringArray(raw.hiddenSections, 20),
     sectionOrder: normalizeStringArray(raw.sectionOrder, 20),

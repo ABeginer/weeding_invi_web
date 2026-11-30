@@ -25,38 +25,21 @@ describe("lib/ops-roles.ts", () => {
     assert.equal(isValidOpsEmail(""), false);
   });
 
-  it("chỉ nhận role admin/designer", () => {
+  it("chỉ nhận role admin", () => {
     assert.equal(isOpsRole("admin"), true);
-    assert.equal(isOpsRole("designer"), true);
+    assert.equal(isOpsRole("designer"), false);
     assert.equal(isOpsRole("owner"), false);
     assert.equal(isOpsRole(null), false);
-  });
-
-  it("designer chỉ vào Template và Thiết kế mẫu", () => {
-    for (const path of [
-      "/ops/templates",
-      "/ops/templates/abc",
-      "/ops/designer",
-      "/ops/designer/22add87b-79d6-490c-a8b8-37f3313e077d",
-      "/ops/designer/x/preview",
-    ]) {
-      assert.equal(isOpsPathAllowed("designer", path), true, path);
-    }
-
-    for (const path of ["/ops", "/ops/users", "/ops/roles", "/ops/orders", "/ops/audit"]) {
-      assert.equal(isOpsPathAllowed("designer", path), false, path);
-    }
   });
 
   it("admin vào được mọi path ops", () => {
     assert.equal(isOpsPathAllowed("admin", "/ops"), true);
     assert.equal(isOpsPathAllowed("admin", "/ops/users"), true);
     assert.equal(isOpsPathAllowed("admin", "/ops/roles"), true);
-    assert.equal(isOpsPathAllowed("admin", "/ops/templates"), true);
+    assert.equal(isOpsPathAllowed("admin", "/ops/weddings"), true);
   });
 
   it("trang mặc định theo role", () => {
     assert.equal(getOpsHomePath("admin"), "/ops");
-    assert.equal(getOpsHomePath("designer"), "/ops/templates");
   });
 });
