@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createShareCookieValue } from "@/lib/share-pin";
 import { db } from "@/lib/server/supabase";
 import { fail, readBody, route } from "@/lib/server/http";
-import { rateLimit } from "@/lib/server/rate-limit";
+import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { safeEqual } from "@/lib/server/payments";
 import { verifyTurnstileToken } from "@/lib/server/turnstile";
 import { isWeddingSuspendedRow } from "@/lib/server/weddings";
@@ -10,26 +10,13 @@ import { normalizeWeddingContent } from "@/lib/wedding-data";
 import { validateWeddingSlug } from "@/lib/wedding-slug";
 
 const MAX_FAILED_PIN_ATTEMPTS = 5;
-const PIN_COOLDOWN_MS = 15 * 60 * 1000; // Khóa 15 phút sau 5 lần nhập sai liên tiếp
+const PIN_COOLDOWN_MS = 15 * 60 * 1000; // Khóa 15 phút sau 5 lần nhập sai liên tiếp trên mỗi IP + thiệp
+const PIN_FAIL_STATE = new Map<string, { fails: number; lockedUntil: number }>();
+const PIN_FAIL_MAX_KEYS = 2000;
 
 export const POST = route(async (req: Request) => {
-  const body = await readBody(req);
-  if (!body) return fail("Dữ liệu không hợp lệ.");
-
-  const slug = typeof body.slug === "string" ? body.slug.trim() : "";
-  const pin = typeof body.pin === "string" ? body.pin.trim() : "";
-
-  const slugCheck = validateWeddingSlug(slug);
-  if (!slugCheck.valid) {
-    return fail("Đường dẫn thiệp cưới không hợp lệ.", 400);
-  }
-
-  if (!/^\d{4}$/.test(pin)) {
-    return fail("Mã PIN phải gồm đúng 4 chữ số.", 400);
-  }
-
-  // Giới hạn tần suất TRƯỚC khi gọi Turnstile: tối đa 5 lần trong 15 phút trên mỗi IP + thiệp
-  const limited = rateLimit(req, `verify-pin:${slug}`, 5, 900_000);
+  // Giới hạn tần suất theo IP TRƯỚC khi đọc body & gọi Turnstile (không nhét slug chưa kiểm tra vào namespace toàn cục)
+  const limited = rateLimit(req, "verify-pin", 10, 900_000);
   if (!limited.ok) {
     return new Response(
       JSON.stringify({
@@ -47,7 +34,24 @@ export const POST = route(async (req: Request) => {
     );
   }
 
-  const captcha = await verifyTurnstileToken(req, body.turnstileToken);
+  const body = await readBody(req, 8 * 1024);
+  if (!body) return fail("Dữ liệu không hợp lệ.");
+
+  const slug = typeof body.slug === "string" ? body.slug.trim() : "";
+  const pin = typeof body.pin === "string" ? body.pin.trim() : "";
+
+  const slugCheck = validateWeddingSlug(slug);
+  if (!slugCheck.valid) {
+    return fail("Đường dẫn thiệp cưới không hợp lệ.", 400);
+  }
+
+  if (!/^\d{4}$/.test(pin)) {
+    return fail("Mã PIN phải gồm đúng 4 chữ số.", 400);
+  }
+
+  const captcha = await verifyTurnstileToken(req, body.turnstileToken, {
+    expectedAction: "verify-pin",
+  });
   if (!captcha.ok) {
     return fail(
       captcha.error ?? "Xác thực chống spam không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
@@ -71,28 +75,22 @@ export const POST = route(async (req: Request) => {
     return fail("Tính năng chỉ dành cho gói Pro.", 403);
   }
 
-  const rawPrevContent =
-    wedding.content && typeof wedding.content === "object"
-      ? (wedding.content as Record<string, unknown>)
-      : {};
   const content = normalizeWeddingContent(wedding.content);
 
   if (!content.sharePinEnabled || !content.sharePin) {
     return fail("Tính năng truy cập bằng mã PIN chưa được kích hoạt cho thiệp này.", 403);
   }
 
-  // Kiểm tra cooldown lưu bền vững trong DB (chống dò mã PIN qua nhiều IP / Worker isolate)
-  const lockedUntilMs =
-    typeof rawPrevContent.sharePinLockedUntil === "string"
-      ? Date.parse(rawPrevContent.sharePinLockedUntil)
-      : NaN;
+  // Khóa sai PIN theo (wedding.id + IP) để bot không thể khóa phá cổng lễ tân của cả đám cưới
+  const pinStateKey = `${wedding.id}:${clientIp(req)}`;
   const nowMs = Date.now();
-  if (Number.isFinite(lockedUntilMs) && lockedUntilMs > nowMs) {
-    const retryAfterSec = Math.max(1, Math.ceil((lockedUntilMs - nowMs) / 1000));
+  const existingState = PIN_FAIL_STATE.get(pinStateKey);
+  if (existingState && existingState.lockedUntil > nowMs) {
+    const retryAfterSec = Math.max(1, Math.ceil((existingState.lockedUntil - nowMs) / 1000));
     const mins = Math.ceil(retryAfterSec / 60);
     return new Response(
       JSON.stringify({
-        error: `Cổng mã PIN đang tạm khóa để chống dò mã. Vui lòng thử lại sau khoảng ${mins} phút.`,
+        error: `Bạn đã nhập sai mã PIN quá nhiều lần. Vui lòng thử lại sau khoảng ${mins} phút.`,
         code: "PIN_COOLDOWN",
       }),
       {
@@ -108,35 +106,23 @@ export const POST = route(async (req: Request) => {
 
   if (!safeEqual(content.sharePin, pin)) {
     const prevFails =
-      typeof rawPrevContent.sharePinFailCount === "number" &&
-      Number.isFinite(rawPrevContent.sharePinFailCount)
-        ? rawPrevContent.sharePinFailCount
-        : 0;
+      existingState && existingState.lockedUntil <= nowMs ? existingState.fails : 0;
     const nextFails = prevFails + 1;
     const shouldLock = nextFails >= MAX_FAILED_PIN_ATTEMPTS;
-    const nextLockedUntil = shouldLock
-      ? new Date(nowMs + PIN_COOLDOWN_MS).toISOString()
-      : undefined;
 
-    const updatedRaw: Record<string, unknown> = {
-      ...rawPrevContent,
-      sharePinFailCount: shouldLock ? 0 : nextFails,
-    };
-    if (nextLockedUntil) {
-      updatedRaw.sharePinLockedUntil = nextLockedUntil;
-    } else {
-      delete updatedRaw.sharePinLockedUntil;
+    if (PIN_FAIL_STATE.size >= PIN_FAIL_MAX_KEYS) {
+      const oldest = PIN_FAIL_STATE.keys().next().value;
+      if (oldest !== undefined) PIN_FAIL_STATE.delete(oldest);
     }
-
-    await client
-      .from("weddings")
-      .update({ content: updatedRaw, updated_at: new Date().toISOString() })
-      .eq("id", wedding.id);
+    PIN_FAIL_STATE.set(pinStateKey, {
+      fails: shouldLock ? 0 : nextFails,
+      lockedUntil: shouldLock ? nowMs + PIN_COOLDOWN_MS : 0,
+    });
 
     if (shouldLock) {
       return new Response(
         JSON.stringify({
-          error: "Bạn đã nhập sai mã PIN 5 lần liên tiếp. Cổng mã PIN tạm khóa trong 15 phút.",
+          error: "Bạn đã nhập sai mã PIN 5 lần liên tiếp. Vui lòng thử lại sau 15 phút.",
           code: "PIN_COOLDOWN",
         }),
         {
@@ -154,16 +140,8 @@ export const POST = route(async (req: Request) => {
     return fail(`Mã PIN không chính xác (còn ${remaining} lần thử trước khi tạm khóa 15 phút).`, 401);
   }
 
-  // Đăng nhập đúng PIN → xóa trạng thái đếm sai & cooldown nếu có
-  if (rawPrevContent.sharePinFailCount || rawPrevContent.sharePinLockedUntil) {
-    const cleanedRaw: Record<string, unknown> = { ...rawPrevContent };
-    delete cleanedRaw.sharePinFailCount;
-    delete cleanedRaw.sharePinLockedUntil;
-    await client
-      .from("weddings")
-      .update({ content: cleanedRaw, updated_at: new Date().toISOString() })
-      .eq("id", wedding.id);
-  }
+  // Đăng nhập đúng PIN → xóa trạng thái đếm sai của IP này
+  PIN_FAIL_STATE.delete(pinStateKey);
 
   const token = await createShareCookieValue(slug, content.sharePin);
 

@@ -322,7 +322,7 @@ export function PricingTable({
                   Gói Pro
                 </h3>
                 <p className="mt-1 text-xs text-[#FAF8F5]/70 leading-relaxed">
-                  Đẳng cấp &amp; tương tác trực tiếp tại nhà hàng.
+                  Tương tác trực tiếp trên màn hình LED tại nhà hàng.
                 </p>
 
                 {/* Launch Promo Price */}

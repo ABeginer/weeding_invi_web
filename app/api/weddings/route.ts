@@ -94,7 +94,7 @@ export const GET = authRoute(async (_req, user) => {
       .select("*")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false }),
-    listCollaboratorWeddingIds(user.email),
+    listCollaboratorWeddingIds(user.email, user.emailVerified),
   ]);
 
   if (ownedRes.error) throw ownedRes.error;
@@ -109,7 +109,14 @@ export const GET = authRoute(async (_req, user) => {
       .in("id", extraIds)
       .order("created_at", { ascending: false });
     if (sharedError) throw sharedError;
-    return json([...ownedRows, ...((sharedRows ?? []) as WeddingRow[])].map(toWedding));
+    const redactedShared = ((sharedRows ?? []) as WeddingRow[]).map((row) => {
+      const mapped = toWedding(row);
+      return {
+        ...mapped,
+        content: { ...mapped.content, sharePin: undefined },
+      };
+    });
+    return json([...ownedRows.map(toWedding), ...redactedShared]);
   }
 
   return json(ownedRows.map(toWedding));
@@ -148,9 +155,14 @@ export const POST = authRoute(async (req, user) => {
   }
 
   const client = db();
-  const [, { data: existing, error: countError }] = await Promise.all([
+  const [, { data: existing, error: countError }, userTrialRes] = await Promise.all([
     ensureUserRecord(user),
-    client.from("weddings").select("id, plan").eq("owner_id", user.id),
+    client.from("weddings").select("id, plan, trial_plan").eq("owner_id", user.id),
+    client
+      .from("users")
+      .select("standard_trial_used_at")
+      .eq("id", user.id)
+      .maybeSingle(),
   ]);
 
   if (countError) throw countError;
@@ -167,6 +179,25 @@ export const POST = authRoute(async (req, user) => {
         : getWeddingLimitMessage("free"),
       403,
     );
+  }
+
+  // Mỗi tài khoản chỉ được kích hoạt bản dùng thử Standard 5 ngày tối đa 1 lần (chống xóa thiệp tạo lại để reset 5 ngày)
+  if (startStandardTrial) {
+    const alreadyUsedTrialOnUser = Boolean(
+      !userTrialRes.error &&
+        userTrialRes.data &&
+        typeof (userTrialRes.data as { standard_trial_used_at?: unknown }).standard_trial_used_at === "string" &&
+        (userTrialRes.data as { standard_trial_used_at?: string }).standard_trial_used_at,
+    );
+    const alreadyHasTrialWedding = weddingsList.some(
+      (w) => (w as { trial_plan?: string | null }).trial_plan === "pro",
+    );
+    if (alreadyUsedTrialOnUser || alreadyHasTrialWedding) {
+      return fail(
+        "Tài khoản của bạn đã sử dụng lượt dùng thử 5 ngày gói Standard. Vui lòng chọn mẫu Miễn phí hoặc nâng cấp gói Standard để tiếp tục.",
+        403,
+      );
+    }
   }
 
   const insertPayload: Record<string, unknown> = {
@@ -211,6 +242,19 @@ export const POST = authRoute(async (req, user) => {
       return fail("Đường dẫn thiệp này đã được sử dụng, vui lòng chọn tên khác.", 409);
     }
     throw error;
+  }
+
+  if (startStandardTrial && data) {
+    // Ghi nhận tài khoản đã dùng lượt dùng thử Standard (phải await vì PostgrestBuilder là lazy PromiseLike)
+    try {
+      await client
+        .from("users")
+        .update({ standard_trial_used_at: new Date().toISOString() })
+        .eq("id", user.id)
+        .is("standard_trial_used_at", null);
+    } catch {
+      // Bỏ qua nếu DB chưa chạy migration thêm cột standard_trial_used_at
+    }
   }
 
   return json(toWedding(data as WeddingRow), 201);

@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
+import { verifyOgInviteParams } from "@/lib/share-pin";
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -20,6 +21,16 @@ export async function GET(request: Request) {
   const date = clean(url.searchParams.get("date"), 20);
   const rawStyle = clean(url.searchParams.get("style"), 20).toLowerCase();
   const style = VALID_STYLES.has(rawStyle) ? rawStyle : "olive";
+  const sig = url.searchParams.get("sig");
+
+  // Yêu cầu chữ ký HMAC hợp lệ từ server để chống bot lạm dụng render PNG gây nghẽn CPU / giả mạo ảnh thương hiệu
+  const validSig = await verifyOgInviteParams({ couple, guest, date, style }, sig);
+  if (!validSig) {
+    return new Response("Forbidden", {
+      status: 403,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
 
   // Modern Editorial Luxury Palettes
   const palette =

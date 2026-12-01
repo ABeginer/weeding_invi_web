@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { Lock, Sparkles } from "lucide-react";
 import { LedPhotoWallClient } from "@/components/led/LedPhotoWallClient";
 import { verifyLedToken } from "@/lib/led-token";
 import { getPublicWeddingBySlug } from "@/lib/server/public-wedding";
 
 export const dynamic = "force-dynamic";
+
+const getCachedWeddingBySlug = cache((slug: string) => getPublicWeddingBySlug(slug));
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -15,7 +18,7 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const wedding = await getPublicWeddingBySlug(slug);
+  const wedding = await getCachedWeddingBySlug(slug);
   const couple = wedding
     ? `${wedding.content.couple.groomName} & ${wedding.content.couple.brideName}`
     : "Tiệc Cưới";
@@ -30,7 +33,7 @@ export default async function LedPhotoWallPage({ params, searchParams }: PagePro
   const { slug } = await params;
   const { key } = await searchParams;
 
-  const wedding = await getPublicWeddingBySlug(slug);
+  const wedding = await getCachedWeddingBySlug(slug);
 
   if (!wedding) {
     notFound();

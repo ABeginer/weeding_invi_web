@@ -1,16 +1,24 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Check, CheckCircle2, Lock, Send, X, XCircle } from "lucide-react";
 import { submitRsvp, submitWish } from "@/lib/api";
 import { WishMarquee } from "@/components/invitation/WishMarquee";
 import { WishOverlay } from "@/components/invitation/WishOverlay";
-import { GuestBoardingPass } from "@/components/invitation/GuestBoardingPass";
 import type { GuestDiet, GuestStatus, TemplateData } from "@/lib/types";
 import { cn, formatWeddingDateParts } from "@/lib/utils";
 import { isTurnstileEnabled, TurnstileWidget } from "@/components/TurnstileWidget";
 import type { TemplateRenderMode } from "../types";
 import type { TemplateTone } from "./TemplateOverlays";
+
+const GuestBoardingPass = dynamic(
+  () =>
+    import("@/components/invitation/GuestBoardingPass").then(
+      (mod) => mod.GuestBoardingPass,
+    ),
+  { ssr: false },
+);
 
 export interface TemplateRsvpCustomTheme {
   isDark: boolean;
@@ -741,6 +749,7 @@ export function TemplateRsvpSection({
               </div>
 
               <TurnstileWidget
+                action="rsvp-wish"
                 onTokenChange={setTurnstileToken}
                 resetSignal={turnstileResetSignal}
                 theme={turnstileTheme}
@@ -1142,6 +1151,7 @@ export function TemplateRsvpSection({
 
             {!isReadOnlyPreview && (
               <TurnstileWidget
+                action="rsvp-wish"
                 onTokenChange={setTurnstileToken}
                 resetSignal={turnstileResetSignal}
                 theme={turnstileTheme}

@@ -3,18 +3,17 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@auth0/nextjs-auth0";
 import { ArrowRight, Check, ChevronsDown, Crown, Diamond, Monitor, Music2, Pause } from "lucide-react";
 import { PhoneFrame } from "@/components/landing/phone-frame";
 import { useBrandTheme } from "@/components/theme/ThemeProvider";
 import { LANDING_COPY } from "@/config/landing";
+import { isTemplateAllowedForPlan } from "@/config/plans";
 import { AUTH0_EMAIL_CLAIM, SITE_LINKS } from "@/config/site";
-import { getDemoTemplateData } from "@/content/demo";
 import { listWeddings, syncMe } from "@/lib/api";
-import type { WeddingPlan } from "@/lib/types";
+import type { TemplateData, WeddingPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { canPlanUseTemplate } from "@/templates/registry";
 import { TemplatePreviewRenderer } from "@/templates/TemplatePreviewRenderer";
 import type { WeddingTemplateMeta } from "@/templates/types";
 import { globalAudio } from "@/lib/global-audio";
@@ -32,6 +31,7 @@ const PlanUpgradeModal = dynamic(
 
 interface TemplateDemoViewerProps {
   template: WeddingTemplateMeta;
+  demoData: TemplateData;
   isAuthenticated: boolean;
   userEmail?: string | null;
   /** Chế độ nhúng cho card/popup trang chủ: chỉ render nội dung thiệp, không toolbar. */
@@ -54,20 +54,19 @@ function getDemoPlanBadgeClasses(plan: WeddingPlan): string {
 
 function EmbedTemplateDemoViewer({
   template,
+  demoData,
   initialOpened = false,
 }: {
   template: WeddingTemplateMeta;
+  demoData: TemplateData;
   initialOpened?: boolean;
 }) {
   const [isOpened, setIsOpened] = React.useState(initialOpened);
   const embedScrollRef = React.useRef<HTMLDivElement | null>(null);
-  const demoData = React.useMemo(
-    () => getDemoTemplateData(template.id),
-    [template.id],
-  );
 
   React.useEffect(() => {
     const handleMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
       if (e.data?.type === "inviwedd:demo:set-opened") {
         setIsOpened(Boolean(e.data.opened));
       }
@@ -118,7 +117,7 @@ function EmbedTemplateDemoViewer({
           try {
             window.parent?.postMessage(
               { type: "inviwedd:demo:opened", opened: nextOpened },
-              "*",
+              window.location.origin,
             );
           } catch { }
         }}
@@ -131,19 +130,34 @@ function EmbedTemplateDemoViewer({
 }
 
 export function TemplateDemoViewer(props: TemplateDemoViewerProps) {
-  if (props.embed) {
+  const searchParams = useSearchParams();
+  const embed = props.embed ?? searchParams.get("embed") === "1";
+  const initialOpened = props.initialOpened ?? searchParams.get("opened") === "1";
+  const externalAudio =
+    props.externalAudio ?? (searchParams.get("externalAudio") === "1" || embed);
+
+  if (embed) {
     return (
       <EmbedTemplateDemoViewer
         template={props.template}
-        initialOpened={props.initialOpened}
+        demoData={props.demoData}
+        initialOpened={initialOpened}
       />
     );
   }
-  return <FullTemplateDemoViewer {...props} />;
+  return (
+    <FullTemplateDemoViewer
+      {...props}
+      embed={embed}
+      initialOpened={initialOpened}
+      externalAudio={externalAudio}
+    />
+  );
 }
 
 function FullTemplateDemoViewer({
   template,
+  demoData,
   isAuthenticated,
   userEmail = null,
   initialOpened = false,
@@ -189,11 +203,6 @@ function FullTemplateDemoViewer({
     };
   }, []);
 
-  const demoData = React.useMemo(
-    () => getDemoTemplateData(template.id),
-    [template.id],
-  );
-
   const iframeSrc = React.useMemo(
     () =>
       `/mau/${encodeURIComponent(template.id)}?embed=1${initialOpened ? "&opened=1" : ""}&externalAudio=1`,
@@ -215,6 +224,7 @@ function FullTemplateDemoViewer({
   // Nhận thông điệp mở thiệp & trạng thái auto-scroll (cả từ iframe trên Desktop lẫn CustomEvent trực tiếp trên Mobile)
   React.useEffect(() => {
     const handleMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
       if (e.data?.type === "inviwedd:demo:opened") {
         setIsOpened(Boolean(e.data.opened));
         if (e.data.opened && !globalAudio.isPlaying() && template.defaultMusic?.src) {
@@ -248,7 +258,7 @@ function FullTemplateDemoViewer({
     try {
       iframeRef.current?.contentWindow?.postMessage(
         { type: "inviwedd:preview:set-autoscroll", paused: nextPaused },
-        "*",
+        window.location.origin,
       );
     } catch { }
   };
@@ -364,7 +374,7 @@ function FullTemplateDemoViewer({
       return;
     }
 
-    if (!canPlanUseTemplate(userPlan, template.plan)) {
+    if (!isTemplateAllowedForPlan(userPlan, template.plan)) {
       setUpgradeOpen(true);
       return;
     }
@@ -374,7 +384,7 @@ function FullTemplateDemoViewer({
   };
 
   const isLockedForUser =
-    template.plan === "vip" && !canPlanUseTemplate(userPlan, template.plan);
+    template.plan === "vip" && !isTemplateAllowedForPlan(userPlan, template.plan);
   const toolbarCtaLabel = isLockedForUser
     ? `Mở khóa gói ${LANDING_COPY.templates.planBadges[template.plan]}`
     : template.plan === "pro" && userPlan === "free"
@@ -612,7 +622,7 @@ function FullTemplateDemoViewer({
                 try {
                   iframeRef.current?.contentWindow?.postMessage(
                     { type: "inviwedd:demo:set-opened", opened: nextOpened },
-                    "*",
+                    window.location.origin,
                   );
                 } catch { }
               }}

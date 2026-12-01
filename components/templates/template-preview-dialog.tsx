@@ -184,6 +184,7 @@ export function TemplatePreviewDialog({
   React.useEffect(() => {
     if (!liveUrl) return;
     const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
       if (event.data?.type === "inviwedd:demo:opened") {
         const opened = Boolean(event.data.opened);
         setIframeOpened(opened);
@@ -191,7 +192,7 @@ export function TemplatePreviewDialog({
           try {
             liveFrameRef.current?.contentWindow?.postMessage(
               { type: "inviwedd:preview:set-autoscroll", paused: true },
-              "*",
+              window.location.origin,
             );
           } catch { }
         }
@@ -214,7 +215,7 @@ export function TemplatePreviewDialog({
       try {
         liveFrameRef.current.contentWindow.postMessage(
           { type: "inviwedd:preview:set-autoscroll", paused: nextPaused },
-          "*",
+          window.location.origin,
         );
       } catch { }
     }
@@ -329,7 +330,8 @@ export function TemplatePreviewDialog({
             ref={closeRef}
             type="button"
             onClick={requestClose}
-            className="inline-flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-full border border-[#E8E2D9] bg-white px-3 text-xs font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
+            aria-label="Đóng xem trước"
+            className="inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-full border border-[#E8E2D9] bg-white px-3 text-xs font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline ml-1">Đóng</span>

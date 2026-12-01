@@ -51,13 +51,23 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { getTemplatePhotos } from "@/config/template-sections";
-import { TemplateLightboxModal } from "@/templates/shared/TemplateOverlays";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { LedMiniDemo } from "./LedMiniDemo";
-import { VipFeatureModal } from "./VipFeatureModal";
+
+const TemplateLightboxModal = dynamic(
+  () =>
+    import("@/templates/shared/TemplateOverlays").then(
+      (m) => m.TemplateLightboxModal,
+    ),
+  { ssr: false },
+);
+const VipFeatureModal = dynamic(
+  () => import("./VipFeatureModal").then((m) => m.VipFeatureModal),
+  { ssr: false },
+);
 
 const ImageCropDialog = dynamic(
   () => import("./ImageCropDialog").then((m) => m.ImageCropDialog),

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { getInvite } from "@/lib/api";
 import { invitationThemeCssVars } from "@/lib/theme";
@@ -14,9 +15,13 @@ import type {
 import { toTemplateData } from "@/lib/wedding-data";
 import { buildSalutation } from "@/lib/salutation-engine";
 import { formatWeddingDateParts } from "@/lib/utils";
-import { GuestBoardingPass } from "./GuestBoardingPass";
 import { InvitationDesktopStage } from "./InvitationDesktopStage";
 import { LiveTemplateRenderer } from "@/templates/LiveTemplateRenderer";
+
+const GuestBoardingPass = dynamic(
+  () => import("./GuestBoardingPass").then((mod) => mod.GuestBoardingPass),
+  { ssr: false },
+);
 
 interface InvitePageClientProps {
   slug: string;

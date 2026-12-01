@@ -8,9 +8,11 @@ import {
   extractStoragePath,
   safeDeleteUnreferencedStorageKeys,
 } from "@/lib/server/storage-cleanup";
+import { listStorageKeysByPrefix } from "@/lib/server/storage";
 import { db } from "@/lib/server/supabase";
 import {
   getOwnedWedding,
+  getWeddingAccess,
   listWeddingEvents,
   listWeddingPhotos,
 } from "@/lib/server/weddings";
@@ -24,13 +26,20 @@ const TEMPLATE_ID_RE = /^[a-z0-9-]{2,40}$/;
 
 export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id, user.email);
-  if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
+  const accessResult = await getWeddingAccess(
+    id,
+    user.id,
+    user.email,
+    user.emailVerified,
+  );
+  if (!accessResult) return fail("Không tìm thấy thiệp cưới.", 404);
+  const { wedding, access } = accessResult;
+  const isOwner = access === "owner";
 
   const [events, photos, ledToken, childResult] = await Promise.all([
     listWeddingEvents(wedding.id),
     listWeddingPhotos(wedding.id),
-    generateLedToken(wedding.slug),
+    isOwner ? generateLedToken(wedding.slug) : Promise.resolve(null),
     db()
       .from("weddings")
       .select("id, slug, plan")
@@ -47,8 +56,12 @@ export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
         }
       : null;
 
+  const serialized = toWedding(wedding);
   return json({
-    ...toWedding(wedding),
+    ...serialized,
+    content: isOwner
+      ? serialized.content
+      : { ...serialized.content, sharePin: undefined },
     events,
     photos,
     childWedding,
@@ -65,6 +78,7 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   if (!body) return fail("Dữ liệu cập nhật không hợp lệ.");
 
   const patch: Record<string, unknown> = {};
+  let activatingStandardTrial = false;
 
   if (body.templateId !== undefined) {
     const templateId = text(body.templateId, 40);
@@ -79,10 +93,41 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
     if (
       wedding.plan === "free" &&
       !wedding.trial_plan &&
+      !wedding.parent_wedding_id &&
       meta.plan === "pro"
     ) {
+      const checkClient = db();
+      const [userTrialRes, ownedTrialRes] = await Promise.all([
+        checkClient
+          .from("users")
+          .select("standard_trial_used_at")
+          .eq("id", user.id)
+          .maybeSingle(),
+        checkClient
+          .from("weddings")
+          .select("id")
+          .eq("owner_id", user.id)
+          .eq("trial_plan", "pro")
+          .limit(1),
+      ]);
+      const alreadyUsedTrial =
+        Boolean(
+          !userTrialRes.error &&
+            userTrialRes.data &&
+            typeof (userTrialRes.data as { standard_trial_used_at?: unknown }).standard_trial_used_at === "string" &&
+            (userTrialRes.data as { standard_trial_used_at?: string }).standard_trial_used_at,
+        ) || (ownedTrialRes.data?.length ?? 0) > 0;
+
+      if (alreadyUsedTrial) {
+        return fail(
+          "Tài khoản của bạn đã sử dụng lượt dùng thử 5 ngày gói Standard. Vui lòng nâng cấp gói Standard để chọn mẫu này.",
+          403,
+        );
+      }
+
       patch.trial_plan = "pro";
       patch.trial_expires_at = buildTrialExpirationIso();
+      activatingStandardTrial = true;
     } else if (!isTemplateAllowedForPlan(trialState.effectivePlan, meta.plan)) {
       return fail(getTemplateLockedMessage(trialState.effectivePlan, meta.plan), 403);
     }
@@ -148,6 +193,19 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   }
   if (!data) return fail("Không tìm thấy thiệp cưới.", 404);
 
+  if (activatingStandardTrial) {
+    // Phải await vì PostgrestBuilder chỉ gửi HTTP request khi được await/then
+    try {
+      await client
+        .from("users")
+        .update({ standard_trial_used_at: new Date().toISOString() })
+        .eq("id", user.id)
+        .is("standard_trial_used_at", null);
+    } catch {
+      // Bỏ qua nếu DB chưa có cột standard_trial_used_at
+    }
+  }
+
   const ledToken = await generateLedToken((data as WeddingRow).slug);
   return json({
     ...toWedding(data as WeddingRow),
@@ -194,8 +252,16 @@ export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
   }
   const mediaUrls = collectMediaUrlsFromContent(normalizeWeddingContent(wedding.content));
   for (const url of mediaUrls) {
-    const key = extractStoragePath(url);
+    const key = extractStoragePath(url, wedding.id);
     if (key) candidateKeys.push(key);
+  }
+  // Thu gom thêm mọi ảnh story & file nhạc còn lại trên R2 của thiệp này để tránh rác mồ côi
+  const [orphanStoryKeys, orphanMusicKeys] = await Promise.all([
+    listStorageKeysByPrefix(`weddings/${wedding.id}/story/`, 50).catch(() => []),
+    listStorageKeysByPrefix(`weddings/${wedding.id}/music/`, 50).catch(() => []),
+  ]);
+  for (const key of [...orphanStoryKeys, ...orphanMusicKeys]) {
+    candidateKeys.push(key);
   }
 
   if (candidateKeys.length > 0) {

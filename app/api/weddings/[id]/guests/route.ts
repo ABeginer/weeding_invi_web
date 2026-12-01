@@ -1,9 +1,11 @@
 import { getGuestLimitMessage, getPlanLimits } from "@/config/plans";
 import { authRoute, fail, json, readBody, text } from "@/lib/server/http";
-import { chunkIds, fetchAllRows } from "@/lib/server/pagination";
+import { fetchAllRows } from "@/lib/server/pagination";
 import { toGuest, type GuestRow } from "@/lib/server/mappers";
 import { db } from "@/lib/server/supabase";
 import {
+  getWeddingTrialState,
+  TRIAL_EXPIRED_GUEST_ADD_MESSAGE,
   TRIAL_GUEST_LIFETIME_MESSAGE,
   TRIAL_GUEST_LIMIT_MESSAGE,
   TRIAL_MAX_GUESTS,
@@ -12,57 +14,39 @@ import { getOwnedWedding } from "@/lib/server/weddings";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-async function loadEventMap(
-  client: ReturnType<typeof db>,
-  rows: GuestRow[],
-): Promise<Map<string, string[]>> {
-  const eventMap = new Map<string, string[]>();
-  if (rows.length === 0) return eventMap;
+type GuestRowWithEvents = GuestRow & {
+  guest_events?: Array<{ event_id?: string | null }> | null;
+};
 
-  const chunks = chunkIds(rows.map((row) => row.id), 200);
-  const results = await Promise.all(
-    chunks.map((chunk) =>
-      client
-        .from("guest_events")
-        .select("guest_id, event_id")
-        .in("guest_id", chunk),
-    ),
-  );
-  for (const { data: links, error: linkError } of results) {
-    if (linkError) throw linkError;
-    for (const row of links ?? []) {
-      const gId = String(row.guest_id);
-      const eId = String(row.event_id);
-      const current = eventMap.get(gId) ?? [];
-      current.push(eId);
-      eventMap.set(gId, current);
-    }
-  }
-
-  return eventMap;
+function extractEventIds(row: GuestRowWithEvents): string[] {
+  if (!Array.isArray(row.guest_events)) return [];
+  return row.guest_events
+    .map((ge) => ge?.event_id)
+    .filter((id): id is string => typeof id === "string" && id.length > 0);
 }
 
 export const GET = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id, user.email);
+  const wedding = await getOwnedWedding(id, user.id, user.email, {
+    emailVerified: user.emailVerified,
+  });
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const client = db();
   const url = new URL(req.url);
   const pageParam = url.searchParams.get("page");
 
-  // Không có `page` => giữ hành vi cũ (trả toàn bộ), dùng cho màn hình khác.
+  // Không có `page` => giữ hành vi cũ (trả toàn bộ), dùng embedded join để bỏ hẳn RTT loadEventMap.
   if (!pageParam) {
-    const rows = await fetchAllRows<GuestRow>((from, to) =>
+    const rows = await fetchAllRows<GuestRowWithEvents>((from, to) =>
       client
         .from("guests")
-        .select("*")
+        .select("*, guest_events(event_id)")
         .eq("wedding_id", wedding.id)
         .order("created_at", { ascending: false })
         .range(from, to),
     );
-    const eventMap = await loadEventMap(client, rows);
-    return json(rows.map((row) => toGuest(row, eventMap.get(row.id) ?? [])));
+    return json(rows.map((row) => toGuest(row, extractEventIds(row))));
   }
 
   const page = Math.max(1, parseInt(pageParam, 10) || 1);
@@ -81,17 +65,16 @@ export const GET = authRoute<Ctx>(async (req, user, { params }) => {
       ? sideRaw
       : "";
 
-  // Tải toàn bộ danh sách khách của 1 thiệp để tính bộ đếm KPI & lọc chính xác tuyệt đối khi >50 khách
-  const allRows = await fetchAllRows<GuestRow>((from, to) =>
+  // Tải danh sách khách kèm guest_events trong 1 lượt truy vấn (bỏ hẳn vòng lặp chunk loadEventMap)
+  const allRows = await fetchAllRows<GuestRowWithEvents>((from, to) =>
     client
       .from("guests")
-      .select("*")
+      .select("*, guest_events(event_id)")
       .eq("wedding_id", wedding.id)
       .order("created_at", { ascending: false })
       .range(from, to),
   );
-  const eventMap = await loadEventMap(client, allRows);
-  const allGuests = allRows.map((row) => toGuest(row, eventMap.get(row.id) ?? []));
+  const allGuests = allRows.map((row) => toGuest(row, extractEventIds(row)));
 
   const byEvent: Record<string, number> = {};
   let accepted = 0;
@@ -186,8 +169,18 @@ export const GET = authRoute<Ctx>(async (req, user, { params }) => {
 
 export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id, user.email);
+  const wedding = await getOwnedWedding(id, user.id, user.email, {
+    emailVerified: user.emailVerified,
+    requireEditor: true,
+  });
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
+
+  if (wedding.parent_wedding_id && wedding.plan === "free") {
+    return fail("Vui lòng kích hoạt thiệp thứ 2 (+39.000đ) trước khi thêm khách mời.", 403);
+  }
+  if (getWeddingTrialState(wedding).mode === "trial_expired_time") {
+    return fail(TRIAL_EXPIRED_GUEST_ADD_MESSAGE, 403);
+  }
 
   const body = await readBody(req);
   const name = text(body?.name, 100);

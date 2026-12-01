@@ -54,16 +54,21 @@ function normalizeStory(raw: unknown): WeddingStoryMilestone[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const items = raw
     .filter((item): item is Record<string, unknown> => isRecord(item))
-    .map((item) => ({
-      id: typeof item.id === "string" ? item.id : undefined,
-      year: clampString(item.year, 30),
-      title: clampString(item.title, 120),
-      content: clampString(item.content, 1000),
-      imageUrl:
-        typeof item.imageUrl === "string" && item.imageUrl.trim().length > 0
-          ? clampString(item.imageUrl.trim(), 1000)
-          : undefined,
-    }))
+    .map((item) => {
+      const rawImg = typeof item.imageUrl === "string" ? item.imageUrl.trim() : "";
+      const safeImg =
+        rawImg.length > 0 &&
+        (rawImg.startsWith("/media/weddings/") || /^https:\/\//i.test(rawImg))
+          ? clampString(rawImg, 1000)
+          : undefined;
+      return {
+        id: typeof item.id === "string" ? item.id : undefined,
+        year: clampString(item.year, 30),
+        title: clampString(item.title, 120),
+        content: clampString(item.content, 1000),
+        imageUrl: safeImg,
+      };
+    })
     .filter((item) => item.title || item.content)
     .slice(0, 10);
   return items.length > 0 ? items : undefined;
@@ -212,6 +217,9 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
         typeof raw.sharePin === "string" && /^\d{4}$/.test(raw.sharePin.trim())
           ? raw.sharePin.trim()
           : undefined,
+      preWeddingVideoUrl: clampString(raw.preWeddingVideoUrl, 500),
+      showPreWeddingVideo: raw.showPreWeddingVideo !== false,
+      notifyRsvpEmail: raw.notifyRsvpEmail === true,
     };
   }
 
@@ -386,8 +394,8 @@ export function toTemplateData({
       }
       : {
         ...normalizeGiftInfo(content.gift),
-        groomQrUrl: groomQrPhoto?.url ?? null,
-        brideQrUrl: brideQrPhoto?.url ?? null,
+        groomQrUrl: plan !== "free" ? (groomQrPhoto?.url ?? null) : null,
+        brideQrUrl: plan !== "free" ? (brideQrPhoto?.url ?? null) : null,
       },
     events: sortedEvents,
     dressCode: content.dressCode,
@@ -398,9 +406,11 @@ export function toTemplateData({
     hideCouplePhotos: content.hideCouplePhotos === true,
     hostFirst: content.hostFirst === "bride" ? "bride" : "groom",
     timeline: content.timeline ?? [],
-    story: content.story,
+    story: plan !== "free" ? content.story : undefined,
     castDossier: content.castDossier,
     mealMode: content.mealMode === "veg" || content.mealMode === "both" ? content.mealMode : "meat",
+    preWeddingVideoUrl: content.preWeddingVideoUrl?.trim() || null,
+    showPreWeddingVideo: content.showPreWeddingVideo !== false,
     music: {
       src:
         plan !== "free" && content.musicPreset === "custom" && content.musicUrl

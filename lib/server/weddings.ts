@@ -18,11 +18,14 @@ export async function ensureUserRecord(user: AuthUser): Promise<void> {
   if (error) throw error;
 }
 
-export async function getOwnedWedding(
+export type WeddingAccessLevel = "owner" | "editor" | "viewer";
+
+export async function getWeddingAccess(
   weddingId: string,
   ownerId: string,
   userEmail?: string | null,
-): Promise<WeddingRow | null> {
+  emailVerified?: boolean,
+): Promise<{ wedding: WeddingRow; access: WeddingAccessLevel } | null> {
   if (!UUID_RE.test(weddingId)) return null;
 
   const client = db();
@@ -35,31 +38,52 @@ export async function getOwnedWedding(
   if (error) throw error;
   if (!data) return null;
   const wedding = data as WeddingRow;
-  if (wedding.owner_id === ownerId) return wedding;
+  if (wedding.owner_id === ownerId) {
+    return { wedding, access: "owner" };
+  }
 
-  // Nếu không phải chủ sở hữu trực tiếp, kiểm tra quyền đồng quản lý theo email (chỉ 2 round-trip thay vì 3)
+  // Chỉ cấp quyền đồng quản lý khi email đã xác minh (fail-closed)
   const cleanEmail = userEmail?.trim().toLowerCase();
-  if (cleanEmail) {
+  if (cleanEmail && emailVerified === true) {
     const { data: collab, error: collabError } = await client
       .from("wedding_collaborators")
-      .select("wedding_id")
+      .select("wedding_id, role")
       .eq("wedding_id", weddingId)
       .eq("email", cleanEmail)
       .maybeSingle();
 
     if (!collabError && collab) {
-      return wedding;
+      const role = collab.role === "editor" ? "editor" : "viewer";
+      return { wedding, access: role };
     }
   }
 
   return null;
 }
 
+export async function getOwnedWedding(
+  weddingId: string,
+  ownerId: string,
+  userEmail?: string | null,
+  options?: { emailVerified?: boolean; requireEditor?: boolean },
+): Promise<WeddingRow | null> {
+  const result = await getWeddingAccess(
+    weddingId,
+    ownerId,
+    userEmail,
+    options?.emailVerified,
+  );
+  if (!result) return null;
+  if (options?.requireEditor && result.access === "viewer") return null;
+  return result.wedding;
+}
+
 export async function listCollaboratorWeddingIds(
   userEmail?: string | null,
+  emailVerified?: boolean,
 ): Promise<string[]> {
   const cleanEmail = userEmail?.trim().toLowerCase();
-  if (!cleanEmail) return [];
+  if (!cleanEmail || emailVerified !== true) return [];
   const { data, error } = await db()
     .from("wedding_collaborators")
     .select("wedding_id")

@@ -315,7 +315,7 @@ export function EventsManager({
             <span>Thêm buổi lễ</span>
             {reachedLimit && plan === "free" && (
               <span className="ml-1.5 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-fg">
-                Pro
+                Standard
               </span>
             )}
           </Button>
@@ -324,7 +324,7 @@ export function EventsManager({
               href="/#bang-gia"
               className="text-xs font-semibold text-accent-text underline underline-offset-2 hover:text-accent-hover"
             >
-              Nâng cấp Pro
+              Nâng cấp Standard
             </Link>
           )}
         </div>

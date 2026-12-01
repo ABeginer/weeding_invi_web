@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart } from "lucide-react";
+import { Heart, Home } from "lucide-react";
 import { ProfileMenu } from "@/components/theme/ProfileMenu";
 import { useBrandTheme } from "@/components/theme/ThemeProvider";
 import { SITE_LINKS, SITE_NAME } from "@/config/site";
@@ -57,31 +57,34 @@ export function DashboardShell({ userEmail, children }: DashboardShellProps) {
 
       <header className="sticky top-0 z-30 border-b border-border bg-bg/95 sm:bg-bg/85 sm:backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href={SITE_LINKS.home}
-              className="hidden shrink-0 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium tracking-[0.16em] text-accent-text uppercase transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring sm:inline-flex"
+              aria-label="Trở về trang chủ"
+              title="Trở về trang chủ"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface text-fg transition-colors hover:border-accent hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring sm:w-auto sm:px-3"
             >
-              <span>{SITE_NAME}</span>
+              <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden text-xs font-medium sm:inline">Trang chủ</span>
             </Link>
             <Link
               href={SITE_LINKS.dashboard}
               className="inline-flex min-w-0 items-center gap-2 rounded-lg px-1 py-0.5 text-text transition-colors hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-text">
+              <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-text sm:flex">
                 <Heart className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
               </span>
-              <span className="truncate font-display text-lg font-semibold tracking-tight text-accent-text sm:text-xl">
-                Quản lý Thiệp Cưới
+              <span className="truncate font-display text-base font-semibold tracking-tight text-accent-text sm:text-xl">
+                {SITE_NAME}
               </span>
             </Link>
 
-            <nav className="ml-1 flex items-center gap-1 sm:ml-3 sm:gap-1.5" aria-label="Điều hướng chính Dashboard">
+            <nav className="ml-0.5 flex items-center gap-1 sm:ml-2 sm:gap-1.5" aria-label="Điều hướng chính Dashboard">
               <Link
                 href="/dashboard"
                 className={cn(
-                  "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
-                  pathname === "/dashboard"
+                  "inline-flex min-h-[40px] items-center rounded-lg px-3 text-base font-medium transition-colors sm:min-h-[36px] sm:text-sm",
+                  pathname === "/dashboard" || pathname.startsWith("/dashboard/weddings")
                     ? "bg-accent-soft font-semibold text-accent-text"
                     : "text-text-muted hover:bg-surface hover:text-text",
                 )}
@@ -91,7 +94,7 @@ export function DashboardShell({ userEmail, children }: DashboardShellProps) {
               <Link
                 href="/dashboard/so-mung"
                 className={cn(
-                  "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
+                  "inline-flex min-h-[40px] items-center rounded-lg px-3 text-base font-medium transition-colors sm:min-h-[36px] sm:text-sm",
                   pathname.startsWith("/dashboard/so-mung")
                     ? "bg-accent-soft font-semibold text-accent-text"
                     : "text-text-muted hover:bg-surface hover:text-text",

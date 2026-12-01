@@ -136,8 +136,48 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
     }
   }
 
-  // Kiểm tra quyền gói cước cho các trường nâng cao (chống vượt Plan-Gate qua API trực tiếp)
-  if (wedding.plan === "free") {
+  // Chống Cross-Tenant IDOR media: chuẩn hóa URL/pathname (chặn path traversal `..` & full-origin `/media/...`)
+  const allowedMediaPrefixes = [`/media/weddings/${wedding.id}/`];
+  if (wedding.parent_wedding_id) {
+    allowedMediaPrefixes.push(`/media/weddings/${wedding.parent_wedding_id}/`);
+  }
+  const isOwnedMediaUrl = (rawUrl: string) => {
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return true;
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed, "https://inviwedd.invalid");
+    } catch {
+      return false;
+    }
+    let decodedPath = parsed.pathname;
+    try {
+      decodedPath = decodeURIComponent(parsed.pathname);
+    } catch {
+      return false;
+    }
+    if (decodedPath.includes("..") || decodedPath.includes("\\")) {
+      return false;
+    }
+    if (!decodedPath.startsWith("/media/")) {
+      return parsed.origin !== "https://inviwedd.invalid" && parsed.protocol === "https:";
+    }
+    return allowedMediaPrefixes.some((prefix) => decodedPath.startsWith(prefix));
+  };
+
+  if (content.musicUrl && !isOwnedMediaUrl(content.musicUrl)) {
+    return fail("Đường dẫn file nhạc không thuộc thiệp cưới này.", 403);
+  }
+  if (Array.isArray(content.story)) {
+    for (const item of content.story) {
+      if (item.imageUrl && !isOwnedMediaUrl(item.imageUrl)) {
+        return fail("Đường dẫn ảnh kỷ niệm không thuộc thiệp cưới này.", 403);
+      }
+    }
+  }
+
+  // Kiểm tra quyền gói cước cho các trường nâng cao (cho phép nhạc riêng trong 5 ngày dùng thử)
+  if (getWeddingTrialState(wedding).effectivePlan === "free") {
     const musicPresetSwitchedToCustom =
       content.musicPreset === "custom" && previousContent.musicPreset !== "custom";
     const musicUrlChanged =
@@ -177,6 +217,18 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   }
   if (typeof rawPrevContent.sharePinLockedUntil === "string") {
     mergedContent.sharePinLockedUntil = rawPrevContent.sharePinLockedUntil;
+  }
+  if (typeof rawPrevContent.trialReminder1dSentAt === "string") {
+    mergedContent.trialReminder1dSentAt = rawPrevContent.trialReminder1dSentAt;
+  }
+  if (typeof rawPrevContent.trialExpiredEmailSentAt === "string") {
+    mergedContent.trialExpiredEmailSentAt = rawPrevContent.trialExpiredEmailSentAt;
+  }
+  if (typeof rawPrevContent.trialReminder1dSentAt === "string") {
+    mergedContent.trialReminder1dSentAt = rawPrevContent.trialReminder1dSentAt;
+  }
+  if (typeof rawPrevContent.trialExpiredEmailSentAt === "string") {
+    mergedContent.trialExpiredEmailSentAt = rawPrevContent.trialExpiredEmailSentAt;
   }
 
   patch.content = mergedContent;

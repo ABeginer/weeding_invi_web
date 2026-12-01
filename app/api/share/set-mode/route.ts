@@ -4,7 +4,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/supabase";
 import { isWeddingSuspendedRow } from "@/lib/server/weddings";
 import { canUseFeature } from "@/lib/plans";
-import { verifyShareCookieValue } from "@/lib/share-pin";
+import { readShareCookieFromRequest, verifyShareCookieValue } from "@/lib/share-pin";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 import { validateWeddingSlug } from "@/lib/wedding-slug";
 
@@ -52,9 +52,7 @@ export const POST = route(async (req: Request) => {
   // Kiểm tra quyền: Cookie mã PIN hợp lệ (khi đang bật và khớp PIN hiện tại) HOẶC chủ sở hữu đã đăng nhập Auth0
   let isAuthorized = false;
 
-  const cookiesHeader = req.headers.get("cookie") ?? "";
-  const cookieMatch = cookiesHeader.match(new RegExp(`(?:^|;\\s*)inviwedd_share_${slug}=([^;]+)`));
-  const shareCookie = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
+  const shareCookie = readShareCookieFromRequest(req, slug);
 
   if (
     shareCookie &&

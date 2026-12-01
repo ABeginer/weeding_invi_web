@@ -109,10 +109,10 @@ function UrlFilterInitializer({
     const favRaw = searchParams.get("favorites");
     const favoriteIdsParam = favRaw
       ? favRaw
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .slice(0, 30)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 30)
       : null;
     const validCat =
       categoryParam && VALID_CATEGORIES.has(categoryParam) ? categoryParam : null;
@@ -293,6 +293,7 @@ export function TemplateGridBrowser({
     setColor(null);
     setPlanFilter("all");
     setQuery("");
+    setOnlyFavorites(false);
   };
 
   const filtered = React.useMemo(() => {
@@ -395,7 +396,7 @@ export function TemplateGridBrowser({
       {/* =========================================================================
           Sticky Discovery & Filter Navigation
       ========================================================================= */}
-      <div className="sticky top-[56px] z-30 -mx-4 border-b border-[#E8E2D9] bg-[#FAF8F5]/95 px-4 py-2.5 md:backdrop-blur-md transition-all sm:-mx-6 sm:px-6 sm:py-3.5 lg:-mx-8 lg:px-8">
+      <div className="sticky top-[64px] z-30 -mx-4 border-b border-[#E8E2D9] bg-[#FAF8F5]/95 px-4 py-2.5 md:backdrop-blur-md transition-all sm:-mx-6 sm:px-6 sm:py-3.5 lg:-mx-8 lg:px-8">
         <div className="mx-auto max-w-7xl">
           {/* MOBILE CONTROL BAR (< 640px) */}
           <div className="flex items-center gap-2 sm:hidden">
@@ -403,22 +404,17 @@ export function TemplateGridBrowser({
             <button
               type="button"
               onClick={() => setIsMobileFilterOpen((prev) => !prev)}
-              className={`flex-1 inline-flex h-9.5 items-center justify-between rounded-full border px-4 text-xs font-medium transition-all ${activeFilterCount > 0 || isMobileFilterOpen
+              className={`flex-1 inline-flex h-10 items-center justify-between rounded-full border px-4 text-xs font-medium transition-all ${activeFilterCount > 0 || isMobileFilterOpen
                 ? "border-[#7A1C24] bg-[#7A1C24] text-white shadow-xs"
                 : "border-[#E8E2D9] bg-white text-[#1F1D1A] hover:border-[#B89B72]"
                 }`}
             >
               <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Bộ lọc</span>
               </span>
               {activeFilterCount > 0 && (
-                <span
-                  className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold ${isMobileFilterOpen
-                    ? "bg-white text-[#7A1C24]"
-                    : "bg-[#7A1C24] text-white"
-                    }`}
-                >
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-[#7A1C24]">
                   {activeFilterCount}
                 </span>
               )}
@@ -435,15 +431,16 @@ export function TemplateGridBrowser({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Tìm mẫu..."
-                className="h-9.5 w-full rounded-full border border-[#E8E2D9] bg-white pr-3 pl-8 text-xs text-[#1F1D1A] outline-none transition-colors placeholder:text-[#6B655E]/60 focus:border-[#7A1C24]"
+                className="h-10 w-full rounded-full border border-[#E8E2D9] bg-white pr-9 pl-8 text-base text-[#1F1D1A] outline-none transition-colors placeholder:text-[#6B655E]/60 focus:border-[#7A1C24]"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#6B655E] hover:text-[#1F1D1A]"
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#6B655E] hover:bg-[#F4EFEA] hover:text-[#1F1D1A]"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -454,9 +451,10 @@ export function TemplateGridBrowser({
                 type="button"
                 onClick={handleResetFilters}
                 title="Đặt lại bộ lọc"
-                className="flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-full border border-[#E8E2D9] bg-white text-[#7A1C24] hover:bg-[#F4EFEA]"
+                aria-label="Đặt lại bộ lọc"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8E2D9] bg-white text-[#7A1C24] hover:bg-[#F4EFEA]"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -542,10 +540,10 @@ export function TemplateGridBrowser({
                             setPlanFilter(isActive && tab.id !== "all" ? "all" : tab.id)
                           }
                           className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${isStandardActive
-                              ? "border border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488] shadow-xs"
-                              : isActive
-                                ? "bg-[#7A1C24] text-white shadow-xs"
-                                : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#1F1D1A]/80 hover:bg-[#F4EFEA]"
+                            ? "border border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488] shadow-xs"
+                            : isActive
+                              ? "bg-[#7A1C24] text-white shadow-xs"
+                              : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#1F1D1A]/80 hover:bg-[#F4EFEA]"
                             }`}
                         >
                           {tab.label}
@@ -616,39 +614,70 @@ export function TemplateGridBrowser({
               </div>
             </div>
 
-            {/* Row 2: Color Swatches & Counter */}
-            <div className="flex items-center justify-between border-t border-[#E8E2D9]/60 pt-2.5">
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-[#6B655E]">Màu chủ đạo:</span>
-                <div className="flex items-center gap-2">
-                  {COLOR_SWATCHES.map((swatch) => {
-                    const isSelected = color === swatch.id;
-                    return (
+            {/* Row 2: Color Swatches + Plan Tier + Counter (merged from 2 rows into 1) */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E2D9]/60 pt-2.5">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs text-[#6B655E]">Màu chủ đạo:</span>
+                  <div className="flex items-center gap-2">
+                    {COLOR_SWATCHES.map((swatch) => {
+                      const isSelected = color === swatch.id;
+                      return (
+                        <button
+                          key={swatch.id}
+                          type="button"
+                          title={swatch.label}
+                          aria-label={`Lọc màu ${swatch.label}`}
+                          onClick={() => setColor(isSelected ? null : swatch.id)}
+                          className={`relative flex h-5.5 w-5.5 cursor-pointer items-center justify-center rounded-full border border-black/15 transition-transform hover:scale-110 ${isSelected ? "ring-2 ring-[#7A1C24] ring-offset-1 scale-110" : ""
+                            }`}
+                          style={{ backgroundColor: swatch.hex }}
+                        >
+                          {isSelected && (
+                            <Check className="h-3 w-3 text-white drop-shadow-xs" />
+                          )}
+                        </button>
+                      );
+                    })}
+                    {color && (
                       <button
-                        key={swatch.id}
                         type="button"
-                        title={swatch.label}
-                        aria-label={`Lọc màu ${swatch.label}`}
-                        onClick={() => setColor(isSelected ? null : swatch.id)}
-                        className={`relative flex h-5.5 w-5.5 cursor-pointer items-center justify-center rounded-full border border-black/15 transition-transform hover:scale-110 ${isSelected ? "ring-2 ring-[#7A1C24] ring-offset-1 scale-110" : ""
-                          }`}
-                        style={{ backgroundColor: swatch.hex }}
+                        onClick={() => setColor(null)}
+                        className="ml-1 text-[11px] text-[#6B655E] hover:text-[#7A1C24] underline"
                       >
-                        {isSelected && (
-                          <Check className="h-3 w-3 text-white drop-shadow-xs" />
-                        )}
+                        Bỏ màu
                       </button>
-                    );
-                  })}
-                  {color && (
-                    <button
-                      type="button"
-                      onClick={() => setColor(null)}
-                      className="ml-1 text-[11px] text-[#6B655E] hover:text-[#7A1C24] underline"
-                    >
-                      Bỏ chọn màu
-                    </button>
-                  )}
+                    )}
+                  </div>
+                </div>
+
+                <span className="hidden h-4 w-px bg-[#E8E2D9] lg:inline-block" aria-hidden="true" />
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[#6B655E]">Hạng:</span>
+                  <div className="flex items-center gap-1.5">
+                    {PLAN_FILTER_TABS.map((tab) => {
+                      const isActive = planFilter === tab.id;
+                      const isStandardActive = isActive && tab.id === "pro";
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() =>
+                            setPlanFilter(isActive && tab.id !== "all" ? "all" : tab.id)
+                          }
+                          className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-all ${isStandardActive
+                            ? "border border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488] shadow-xs"
+                            : isActive
+                              ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
+                              : "border border-[#E8E2D9] bg-white text-[#1F1D1A]/80 hover:border-[#B89B72] hover:bg-[#F4EFEA]"
+                            }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -659,45 +688,6 @@ export function TemplateGridBrowser({
                   {filtered.length}
                 </span>{" "}
                 mẫu thiệp
-              </div>
-            </div>
-
-            {/* Row 3: Plan Tier Filter */}
-            <div className="flex items-center justify-between border-t border-[#E8E2D9]/60 pt-2.5">
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-[#6B655E]">Hạng thiệp:</span>
-                <div className="flex items-center gap-1.5">
-                  {PLAN_FILTER_TABS.map((tab) => {
-                    const isActive = planFilter === tab.id;
-                    const isStandardActive = isActive && tab.id === "pro";
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() =>
-                          setPlanFilter(isActive && tab.id !== "all" ? "all" : tab.id)
-                        }
-                        className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1 text-xs font-medium transition-all ${isStandardActive
-                            ? "border border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488] shadow-xs"
-                            : isActive
-                              ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
-                              : "border border-[#E8E2D9] bg-white text-[#1F1D1A]/80 hover:border-[#B89B72] hover:bg-[#F4EFEA]"
-                          }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                  {planFilter !== "all" && (
-                    <button
-                      type="button"
-                      onClick={() => setPlanFilter("all")}
-                      className="ml-1 cursor-pointer text-[11px] text-[#6B655E] hover:text-[#7A1C24] underline"
-                    >
-                      Bỏ chọn hạng
-                    </button>
-                  )}
-                </div>
               </div>
             </div>
           </div>
@@ -738,11 +728,10 @@ export function TemplateGridBrowser({
               <button
                 type="button"
                 onClick={() => setOnlyFavorites((v) => !v)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  onlyFavorites
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${onlyFavorites
                     ? "border-[#7A1C24] bg-[#7A1C24] text-white font-semibold"
                     : "border-[#E8E2D9] bg-white text-[#4A453E] hover:border-[#7A1C24]/40"
-                }`}
+                  }`}
               >
                 <Heart
                   className={`h-3.5 w-3.5 ${onlyFavorites || favoriteIds.size > 0 ? "fill-current" : ""}`}
@@ -859,11 +848,10 @@ export function TemplateGridBrowser({
                         e.stopPropagation();
                         toggleFavorite(template.id);
                       }}
-                      className={`pointer-events-auto absolute top-2 right-2 z-20 flex h-8 w-8 cursor-pointer touch-manipulation select-none items-center justify-center rounded-full border shadow-xs transition-colors sm:top-2.5 sm:right-2.5 ${
-                        favoriteIds.has(template.id)
+                      className={`pointer-events-auto absolute top-2 right-2 z-20 flex h-8 w-8 cursor-pointer touch-manipulation select-none items-center justify-center rounded-full border shadow-xs transition-colors sm:top-2.5 sm:right-2.5 ${favoriteIds.has(template.id)
                           ? "border-[#7A1C24] bg-[#7A1C24] text-white"
                           : "border-white/70 bg-white/90 text-[#6B655E] hover:text-[#7A1C24]"
-                      }`}
+                        }`}
                     >
                       <Heart
                         className={`h-3.5 w-3.5 ${favoriteIds.has(template.id) ? "fill-current" : ""}`}

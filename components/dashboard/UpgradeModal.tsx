@@ -260,13 +260,13 @@ export function UpgradeModal({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#1F1D1A]/65 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#1F1D1A]/65 md:backdrop-blur-xs transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Modal Dialog */}
-      <div className="relative z-10 flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#B89B72]/30 bg-[#FAF8F5] text-[#1F1D1A] shadow-2xl">
+      <div className="relative z-10 flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#B89B72]/30 bg-[#FAF8F5] text-[#1F1D1A] shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E8E2D9] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -285,10 +285,10 @@ export function UpgradeModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 text-[#6B655E] transition-colors hover:bg-[#E8E2D9]/60 hover:text-[#1F1D1A]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#6B655E] transition-colors hover:bg-[#E8E2D9]/60 hover:text-[#1F1D1A]"
             aria-label="Đóng hộp thoại"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -374,7 +374,12 @@ export function UpgradeModal({
                       <Crown className="h-4 w-4" />
                       <span>Gói Pro</span>
                     </div>
-                    <span className="text-xs font-bold font-sans text-[#D8B15B]">
+                    <span
+                      className={cn(
+                        "text-xs font-bold font-sans",
+                        targetPlan === "vip" ? "text-[#D8B15B]" : "text-[#8A6518]",
+                      )}
+                    >
                       399.000 đ
                     </span>
                   </button>
@@ -498,12 +503,12 @@ export function UpgradeModal({
                         <button
                           type="button"
                           onClick={() => handleCopy(order.accountNumber, setCopiedAccount)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E8E2D9] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
+                          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E8E2D9] px-3 py-1.5 text-xs font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
                         >
                           {copiedAccount ? (
-                            <Check className="h-3 w-3 text-[#2F6F4E]" />
+                            <Check className="h-3.5 w-3.5 text-[#2F6F4E]" />
                           ) : (
-                            <Copy className="h-3 w-3" />
+                            <Copy className="h-3.5 w-3.5" />
                           )}
                           <span>{copiedAccount ? "Đã chép" : "Chép"}</span>
                         </button>
@@ -526,12 +531,12 @@ export function UpgradeModal({
                         <button
                           type="button"
                           onClick={() => handleCopy(String(order.amount), setCopiedAmount)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E8E2D9] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
+                          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E8E2D9] px-3 py-1.5 text-xs font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
                         >
                           {copiedAmount ? (
-                            <Check className="h-3 w-3 text-[#2F6F4E]" />
+                            <Check className="h-3.5 w-3.5 text-[#2F6F4E]" />
                           ) : (
-                            <Copy className="h-3 w-3" />
+                            <Copy className="h-3.5 w-3.5" />
                           )}
                           <span>{copiedAmount ? "Đã chép" : "Chép"}</span>
                         </button>
@@ -547,12 +552,12 @@ export function UpgradeModal({
                         <button
                           type="button"
                           onClick={() => handleCopy(order.description, setCopiedContent)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E8E2D9] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
+                          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E8E2D9] px-3 py-1.5 text-xs font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
                         >
                           {copiedContent ? (
-                            <Check className="h-3 w-3 text-[#2F6F4E]" />
+                            <Check className="h-3.5 w-3.5 text-[#2F6F4E]" />
                           ) : (
-                            <Copy className="h-3 w-3" />
+                            <Copy className="h-3.5 w-3.5" />
                           )}
                           <span>{copiedContent ? "Đã chép" : "Chép"}</span>
                         </button>

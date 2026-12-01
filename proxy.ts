@@ -61,7 +61,7 @@ export async function proxy(request: NextRequest) {
     return res;
   }
 
-  if (pathname.startsWith("/dashboard")) {
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/ops")) {
     const auth0 = getAuth0();
     const session = await auth0.getSession(request);
     if (!session) {

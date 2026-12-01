@@ -1,8 +1,11 @@
 import { getGuestLimitMessage, getPlanLimits } from "@/config/plans";
 import { authRoute, fail, json, readBody, text, UUID_RE } from "@/lib/server/http";
 import { toGuest, type GuestRow } from "@/lib/server/mappers";
+import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/supabase";
 import {
+  getWeddingTrialState,
+  TRIAL_EXPIRED_GUEST_ADD_MESSAGE,
   TRIAL_GUEST_LIFETIME_MESSAGE,
   TRIAL_GUEST_LIMIT_MESSAGE,
   TRIAL_MAX_GUESTS,
@@ -11,10 +14,22 @@ import { getOwnedWedding } from "@/lib/server/weddings";
 
 type Ctx = { params: Promise<{ id: string }> };
 
+const MAX_GUESTS_HARD_CAP = 5000;
+
 export const POST = authRoute<Ctx>(async (req, user, { params }) => {
+  const limited = rateLimit(req, "guests-bulk", 10, 60_000);
+  if (!limited.ok) return tooManyRequests(limited);
+
   const { id } = await params;
   const wedding = await getOwnedWedding(id, user.id);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
+
+  if (wedding.parent_wedding_id && wedding.plan === "free") {
+    return fail("Vui lòng kích hoạt thiệp thứ 2 (+39.000đ) trước khi thêm khách mời.", 403);
+  }
+  if (getWeddingTrialState(wedding).mode === "trial_expired_time") {
+    return fail(TRIAL_EXPIRED_GUEST_ADD_MESSAGE, 403);
+  }
 
   const body = await readBody(req);
 
@@ -78,6 +93,9 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
         : getGuestLimitMessage(wedding.plan, remaining),
       403,
     );
+  }
+  if (currentCount + items.length > MAX_GUESTS_HARD_CAP) {
+    return fail(`Mỗi thiệp cưới hỗ trợ tối đa ${MAX_GUESTS_HARD_CAP} khách mời.`, 403);
   }
 
   const rowsToInsert = items.map((item) => ({

@@ -1,5 +1,4 @@
 import {
-  Carattere,
   Charm,
   Courier_Prime,
   Dancing_Script,
@@ -11,9 +10,7 @@ import {
   Montserrat,
   Newsreader,
   Patrick_Hand,
-  Pinyon_Script,
   Playfair_Display,
-  The_Nautigal,
   Viaoda_Libre,
 } from "next/font/google";
 
@@ -48,30 +45,6 @@ const viaodaLibre = Viaoda_Libre({
   subsets: ["latin", "vietnamese"],
   weight: ["400"],
   variable: "--font-viaoda",
-  display: "swap",
-  preload: false,
-});
-
-const pinyonScript = Pinyon_Script({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400"],
-  variable: "--font-pinyon",
-  display: "swap",
-  preload: false,
-});
-
-const theNautigal = The_Nautigal({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "700"],
-  variable: "--font-nautigal",
-  display: "swap",
-  preload: false,
-});
-
-const carattere = Carattere({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400"],
-  variable: "--font-carattere",
   display: "swap",
   preload: false,
 });
@@ -156,9 +129,6 @@ export const TEMPLATE_FONT_VARIABLES = [
   playfairDisplay.variable,
   ebGaramond.variable,
   viaodaLibre.variable,
-  pinyonScript.variable,
-  theNautigal.variable,
-  carattere.variable,
   dancingScript.variable,
   greatVibes.variable,
   montserrat.variable,

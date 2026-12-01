@@ -20,6 +20,48 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function sanitizeEmailSubjectPart(text: string): string {
+  return text.replace(/[\r\n\t]+/g, " ").trim().slice(0, 100);
+}
+
+const RSVP_GUEST_COOLDOWN_MS = 15 * 60_000; // Tối đa 1 email / khách / 15 phút
+const RSVP_WEDDING_WINDOW_MS = 60 * 60_000; // Cửa sổ 1 giờ / thiệp
+const RSVP_WEDDING_MAX_PER_HOUR = 20;
+const rsvpGuestCooldown = new Map<string, number>();
+const rsvpWeddingHourly = new Map<string, { count: number; resetAt: number }>();
+
+function allowRsvpEmailDispatch(weddingId: string, guestName: string): boolean {
+  const now = Date.now();
+  const guestKey = `${weddingId}:${guestName.trim().toLowerCase().slice(0, 80)}`;
+  const guestUntil = rsvpGuestCooldown.get(guestKey);
+  if (guestUntil && guestUntil > now) {
+    return false;
+  }
+
+  let hourly = rsvpWeddingHourly.get(weddingId);
+  if (!hourly || hourly.resetAt <= now) {
+    hourly = { count: 0, resetAt: now + RSVP_WEDDING_WINDOW_MS };
+    rsvpWeddingHourly.set(weddingId, hourly);
+  }
+  if (hourly.count >= RSVP_WEDDING_MAX_PER_HOUR) {
+    return false;
+  }
+
+  // Giới hạn kích thước bộ nhớ cache chống rò rỉ RAM
+  if (rsvpGuestCooldown.size >= 2000) {
+    const oldest = rsvpGuestCooldown.keys().next().value;
+    if (oldest !== undefined) rsvpGuestCooldown.delete(oldest);
+  }
+  if (rsvpWeddingHourly.size >= 1000) {
+    const oldest = rsvpWeddingHourly.keys().next().value;
+    if (oldest !== undefined) rsvpWeddingHourly.delete(oldest);
+  }
+
+  hourly.count += 1;
+  rsvpGuestCooldown.set(guestKey, now + RSVP_GUEST_COOLDOWN_MS);
+  return true;
+}
+
 /**
  * Gửi email thông báo cho chủ thiệp qua Resend khi có khách mời vừa xác nhận RSVP
  * (chỉ chạy khi `content.notifyRsvpEmail === true` và đã cấu hình `RESEND_API_KEY`).
@@ -28,6 +70,7 @@ function escapeHtml(text: string): string {
 export async function notifyOwnerOfRsvp(payload: RsvpNotifyPayload): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return;
+  if (!allowRsvpEmailDispatch(payload.weddingId, payload.guestName)) return;
 
   try {
     const client = db();
@@ -93,7 +136,7 @@ export async function notifyOwnerOfRsvp(payload: RsvpNotifyPayload): Promise<voi
       body: JSON.stringify({
         from: fromEmail,
         to: [ownerEmail],
-        subject: `[Inviwedd] ${payload.guestName} vừa xác nhận ${statusText.toLowerCase()}`,
+        subject: `[Inviwedd] ${sanitizeEmailSubjectPart(payload.guestName)} vừa xác nhận ${statusText.toLowerCase()}`,
         html,
       }),
     });

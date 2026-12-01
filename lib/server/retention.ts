@@ -98,37 +98,25 @@ export async function purgeExpiredWeddings(
 
   const weddingIds = rows.map((row) => row.id);
 
-  // Tải toàn bộ storage_key của lô trong 1 truy vấn duy nhất + trích xuất R2 keys từ content
+  // Bước 1: Snapshot toàn bộ photos (phân trang tránh cắt 1000 dòng PostgREST) TRƯỚC khi xóa DB (vì photos ON DELETE CASCADE)
+  const snapshottedPhotos: Array<{ wedding_id?: string | null; storage_key?: string | null }> = [];
   if (options.deleteObject) {
-    const { data: photos } = await client
-      .from("photos")
-      .select("wedding_id, storage_key")
-      .in("wedding_id", weddingIds);
-
-    const candidateKeys = collectRetentionStorageKeys(rows, photos ?? []);
-    let keysToDelete = candidateKeys;
-
-    if (candidateKeys.length > 0) {
-      const { data: sharedRefs } = await client
+    const PAGE_SIZE = 500;
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data: photoPage, error: photoErr } = await client
         .from("photos")
         .select("wedding_id, storage_key")
-        .in("storage_key", candidateKeys);
-
-      const deletingSet = new Set(weddingIds);
-      const stillReferencedElsewhere = (sharedRefs ?? [])
-        .filter((ref) => ref.wedding_id && !deletingSet.has(String(ref.wedding_id)))
-        .map((ref) => String(ref.storage_key));
-
-      keysToDelete = filterDeletableStorageKeys(candidateKeys, stillReferencedElsewhere);
+        .in("wedding_id", weddingIds)
+        .range(offset, offset + PAGE_SIZE - 1);
+      if (photoErr) throw photoErr;
+      const batch = photoPage ?? [];
+      snapshottedPhotos.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
     }
-
-    const settled = await Promise.allSettled(
-      keysToDelete.map((key) => options.deleteObject!(key)),
-    );
-    r2Deleted = settled.filter((r) => r.status === "fulfilled").length;
   }
 
-  // Xóa theo lô 1 lần; chỉ fallback từng dòng nếu lô gặp lỗi ràng buộc
+  // Bước 2: Xóa bản ghi weddings trong DB TRƯỚC — chỉ xóa R2 cho những thiệp đã xóa DB thành công
+  const deletedRows: typeof rows = [];
   const { error: batchDeleteError } = await client
     .from("weddings")
     .delete()
@@ -136,6 +124,7 @@ export async function purgeExpiredWeddings(
 
   if (!batchDeleteError) {
     deleted = weddingIds.length;
+    deletedRows.push(...rows);
   } else {
     for (const row of rows) {
       const { error: deleteError } = await client
@@ -147,8 +136,60 @@ export async function purgeExpiredWeddings(
         failed += 1;
       } else {
         deleted += 1;
+        deletedRows.push(row);
       }
     }
+  }
+
+  // Bước 3: Chỉ dọn R2 cho các thiệp đã xóa thành công và không còn bị thiệp khác tham chiếu
+  if (options.deleteObject && deletedRows.length > 0) {
+    const deletedIdSet = new Set(deletedRows.map((r) => r.id));
+    const deletedPhotos = snapshottedPhotos.filter(
+      (p) => p.wedding_id && deletedIdSet.has(String(p.wedding_id)),
+    );
+    const candidateKeys = collectRetentionStorageKeys(deletedRows, deletedPhotos);
+    let keysToDelete = candidateKeys;
+
+    if (candidateKeys.length > 0) {
+      const stillReferencedElsewhere: string[] = [];
+
+      // Kiểm tra mọi bản ghi photos còn sống đang tham chiếu chung storage_key
+      const KEY_CHUNK = 200;
+      for (let i = 0; i < candidateKeys.length; i += KEY_CHUNK) {
+        const chunk = candidateKeys.slice(i, i + KEY_CHUNK);
+        const { data: sharedRefs } = await client
+          .from("photos")
+          .select("wedding_id, storage_key")
+          .in("storage_key", chunk);
+
+        for (const ref of sharedRefs ?? []) {
+          if (ref.storage_key) {
+            stillReferencedElsewhere.push(String(ref.storage_key));
+          }
+        }
+      }
+
+      // Kiểm tra các thiệp phụ còn sống (từng tách từ thiệp vừa xóa) có đang dùng chung media trong content không
+      const deletedIds = Array.from(deletedIdSet);
+      const { data: survivingChildren } = await client
+        .from("weddings")
+        .select("id, content")
+        .in("parent_wedding_id", deletedIds);
+      if (survivingChildren && survivingChildren.length > 0) {
+        const childContentKeys = collectRetentionStorageKeys(
+          survivingChildren as Array<{ id: string; content: unknown }>,
+          [],
+        );
+        stillReferencedElsewhere.push(...childContentKeys);
+      }
+
+      keysToDelete = filterDeletableStorageKeys(candidateKeys, stillReferencedElsewhere);
+    }
+
+    const settled = await Promise.allSettled(
+      keysToDelete.map((key) => options.deleteObject!(key)),
+    );
+    r2Deleted = settled.filter((r) => r.status === "fulfilled").length;
   }
 
   return { plan, cutoff, dryRun: false, candidates, r2Deleted, deleted, failed };

@@ -123,6 +123,7 @@ export function WeddingInfoEditor({
   const [savingSlug, setSavingSlug] = React.useState(false);
   const [slugError, setSlugError] = React.useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = React.useState("");
   const [deleting, setDeleting] = React.useState(false);
   const [qrBusySlot, setQrBusySlot] = React.useState<"gift-groom" | "gift-bride" | null>(
     null,
@@ -218,9 +219,11 @@ export function WeddingInfoEditor({
     setDragOrderState(next);
   }, []);
 
-  // Chỉ hiện những phần mà template này thực sự có, và đã tính cả gói
-  // (QR album khách chỉ có từ Pro trở lên) — xem card_exp.md §21.
-  const templateSections = getTemplateSections(draftTemplateId, wedding.plan);
+  // Chỉ hiện những phần mà template này thực sự có, và đã tính cả gói + dùng thử 5 ngày
+  const trialState = getWeddingTrialState(wedding);
+  const effectivePlan = trialState.effectivePlan;
+  const canUseTrialProFeatures = effectivePlan !== "free";
+  const templateSections = getTemplateSections(draftTemplateId, effectivePlan);
   const allowedSections = templateSections.sections;
   const orderableSections = allowedSections.filter((key) => key !== "music");
   const sectionLabels = SECTION_LABELS;
@@ -600,7 +603,7 @@ export function WeddingInfoEditor({
                 aria-selected={active}
                 onClick={() => setActiveSubTab(tab.id)}
                 className={cn(
-                  "inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors sm:flex-initial",
+                  "inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-base font-medium whitespace-nowrap transition-colors sm:flex-initial sm:text-sm",
                   active
                     ? "bg-accent text-accent-fg shadow-xs"
                     : "text-fg-muted hover:bg-bg hover:text-fg",
@@ -1001,100 +1004,180 @@ export function WeddingInfoEditor({
 
               {allowedSections.length > 0 && (
                 <div>
-                  <p className="text-xs font-medium text-fg">Hiện / ẩn phần trên thiệp</p>
-                  <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                    {(
-                      [
-                        "album",
-                        "albumQr",
-                        "gift",
-                        "calendar",
-                        "map",
-                        "family",
-                        "dresscode",
-                        "rsvp",
-                        "music",
-                        "story",
-                      ] as const
-                    )
-                      .filter(
-                        (key) =>
-                          allowedSections.includes(key) ||
-                          (key === "story" && templateSections.storySupported && isFreePlan),
-                      )
-                      .map((key) => {
-                        if (key === "story" && isFreePlan) {
-                          return (
-                            <label
-                              key={key}
-                              className="flex items-center justify-between gap-2 rounded-lg border border-border bg-bg/50 px-3 py-2 text-xs text-fg opacity-75"
-                            >
-                              <div className="flex items-center gap-1.5">
-                                <span>{SECTION_LABELS[key]}</span>
-                                <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300">
-                                  Standard
-                                </span>
-                              </div>
+                  <p className="text-base font-semibold text-fg sm:text-sm">
+                    Bố cục các phần trên thiệp (Bật / Tắt &amp; Kéo thả thứ tự)
+                  </p>
+                  <p className="mt-0.5 text-sm text-fg-muted sm:text-xs">
+                    {templateSections.reorderable
+                      ? "Bật/tắt công tắc để ẩn hiện; kéo thả hoặc bấm ↑ ↓ để đổi thứ tự các phần đang hiện."
+                      : "Bật/tắt công tắc để ẩn hoặc hiện từng phần trên thiệp khách."}
+                  </p>
+                  <div className="mt-2.5 space-y-2">
+                    {/* 1. Các phần đang bật (theo đúng thứ tự hiển thị, hỗ trợ kéo thả / lên xuống ngay trên 1 hàng) */}
+                    {orderedSections.map((key, idx) => (
+                      <div
+                        key={key}
+                        data-section-row={key}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-xl border bg-bg px-3 py-3 text-base text-fg transition-colors sm:py-2.5 sm:text-sm",
+                          draggingSection === key
+                            ? "border-accent bg-accent-soft/60 shadow-sm"
+                            : "border-border",
+                        )}
+                      >
+                        <span className="min-w-0 flex-1 truncate font-medium">
+                          {sectionLabels[key]}
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {templateSections.reorderable && orderedSections.length > 1 && (
+                            <>
                               <button
                                 type="button"
-                                role="switch"
-                                aria-checked={false}
-                                disabled
-                                className="relative inline-flex h-5 w-9 shrink-0 cursor-not-allowed items-center rounded-full bg-border opacity-60"
-                                title="Tính năng dành cho gói Standard & Pro"
+                                disabled={idx === 0}
+                                onClick={() => {
+                                  const next = [...orderedSections];
+                                  [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                  onDraftChange({ ...draftContent, sectionOrder: next });
+                                }}
+                                aria-label={`Đưa lên: ${sectionLabels[key]}`}
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text disabled:cursor-not-allowed disabled:opacity-35"
                               >
-                                <span className="inline-block h-4 w-4 transform rounded-full bg-white shadow translate-x-0.5" />
+                                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
-                            </label>
-                          );
-                        }
-
-                        const hidden = (draftContent.hiddenSections ?? []).includes(key);
-                        return (
-                          <label
-                            key={key}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-border bg-bg px-3 py-2 text-xs text-fg"
-                          >
-                            <span>{SECTION_LABELS[key]}</span>
-                            <button
-                              type="button"
-                              role="switch"
-                              aria-checked={!hidden}
-                              onClick={() => toggleSection(key)}
-                              className={cn(
-                                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
-                                hidden ? "bg-border" : "bg-accent",
-                              )}
-                            >
+                              <button
+                                type="button"
+                                disabled={idx === orderedSections.length - 1}
+                                onClick={() => {
+                                  const next = [...orderedSections];
+                                  [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                  onDraftChange({ ...draftContent, sectionOrder: next });
+                                }}
+                                aria-label={`Đưa xuống: ${sectionLabels[key]}`}
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text disabled:cursor-not-allowed disabled:opacity-35"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
                               <span
-                                className={cn(
-                                  "inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform",
-                                  hidden ? "translate-x-0.5" : "translate-x-4",
-                                )}
-                              />
-                            </button>
-                          </label>
-                        );
-                      })}
-                  </div>
-                  <p className="mt-1 text-[10px] text-fg-muted">
-                    Tắt = ẩn phần đó khỏi thiệp khách.
-                  </p>
+                                role="button"
+                                tabIndex={0}
+                                onPointerDown={startSectionDrag(key)}
+                                aria-label={`Kéo để đổi thứ tự: ${sectionLabels[key]}`}
+                                title="Kéo để đổi thứ tự"
+                                className="flex h-8 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text active:cursor-grabbing active:border-accent"
+                              >
+                                <GripVertical className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={true}
+                            aria-label={`Ẩn phần ${sectionLabels[key]}`}
+                            onClick={() => toggleSection(key)}
+                            className="relative ml-1 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-accent transition-colors"
+                          >
+                            <span className="inline-block h-4.5 w-4.5 translate-x-5.5 transform rounded-full bg-white shadow transition-transform" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
 
-                  {/* Nằm ngay dưới "Xác nhận & lời chúc" đúng như mong đợi */}
+                    {/* 2. Nhạc nền (không kéo thả thứ tự) */}
+                    {allowedSections.includes("music") && (() => {
+                      const hidden = hiddenSet.has("music");
+                      return (
+                        <div
+                          className={cn(
+                            "flex items-center justify-between gap-2 rounded-xl border border-border bg-bg px-3 py-2.5 text-sm text-fg",
+                            hidden && "opacity-65",
+                          )}
+                        >
+                          <span className="min-w-0 flex-1 truncate font-medium">
+                            {SECTION_LABELS.music}
+                          </span>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={!hidden}
+                            aria-label={hidden ? "Hiện Nhạc nền" : "Ẩn Nhạc nền"}
+                            onClick={() => toggleSection("music")}
+                            className={cn(
+                              "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors",
+                              hidden ? "bg-border" : "bg-accent",
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform",
+                                hidden ? "translate-x-1" : "translate-x-5.5",
+                              )}
+                            />
+                          </button>
+                        </div>
+                      );
+                    })()}
+
+                    {/* 3. Các phần đang ẩn (bật lại 1 chạm) */}
+                    {orderableSections
+                      .filter((key) => hiddenSet.has(key))
+                      .map((key) => (
+                        <div
+                          key={key}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border bg-bg/60 px-3 py-2.5 text-sm text-fg-muted opacity-75"
+                        >
+                          <span className="min-w-0 flex-1 truncate">{sectionLabels[key]}</span>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={false}
+                            aria-label={`Hiện phần ${sectionLabels[key]}`}
+                            onClick={() => toggleSection(key)}
+                            className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-border transition-colors"
+                          >
+                            <span className="inline-block h-4.5 w-4.5 translate-x-1 transform rounded-full bg-white shadow transition-transform" />
+                          </button>
+                        </div>
+                      ))}
+
+                    {/* 4. Mục Chuyện chúng mình khóa khi hết dùng thử / gói Free (nếu mẫu hỗ trợ) */}
+                    {templateSections.storySupported &&
+                      !canUseTrialProFeatures &&
+                      !allowedSections.includes("story") && (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-bg/50 px-3 py-3 text-base text-fg opacity-75 sm:py-2.5 sm:text-sm">
+                          <div className="flex items-center gap-2">
+                            <span>{SECTION_LABELS.story}</span>
+                            <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                              Standard
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={false}
+                            disabled
+                            className="relative inline-flex h-6 w-11 shrink-0 cursor-not-allowed items-center rounded-full bg-border opacity-60"
+                            title="Tính năng dành cho gói Standard & Pro"
+                          >
+                            <span className="inline-block h-4.5 w-4.5 translate-x-1 transform rounded-full bg-white shadow" />
+                          </button>
+                        </div>
+                      )}
+                  </div>
+
+                  {/* Hiển thị lời chúc trên thiệp */}
                   {allowedSections.includes("rsvp") && (
-                    <div className="mt-2 rounded-lg border border-border bg-bg px-3 py-2">
+                    <div className="mt-3 rounded-xl border border-border bg-bg px-3.5 py-3">
                       <label
                         className={cn(
-                          "flex items-center justify-between gap-2 text-xs text-fg",
-                          (draftContent.hiddenSections ?? []).includes("rsvp") &&
-                          "cursor-not-allowed opacity-60",
+                          "flex items-center justify-between gap-3 text-sm text-fg",
+                          hiddenSet.has("rsvp") && "cursor-not-allowed opacity-60",
                         )}
                       >
                         <span className="min-w-0">
-                          <span className="block">Hiển thị lời chúc trên thiệp</span>
-                          <span className="mt-0.5 block text-[10px] text-fg-muted">
-                            {(draftContent.hiddenSections ?? []).includes("rsvp")
+                          <span className="block font-medium">Hiển thị lời chúc trên thiệp</span>
+                          <span className="mt-0.5 block text-xs text-fg-muted">
+                            {hiddenSet.has("rsvp")
                               ? "Đang tắt “Xác nhận & lời chúc” nên mục này cũng tắt."
                               : "Dải lời chúc chạy ngang trong khung lời chúc; duyệt từng lời ở tab Lời chúc."}
                           </span>
@@ -1103,11 +1186,10 @@ export function WeddingInfoEditor({
                           type="button"
                           role="switch"
                           aria-checked={
-                            draftContent.showWishesOnCard === true &&
-                            !(draftContent.hiddenSections ?? []).includes("rsvp")
+                            draftContent.showWishesOnCard === true && !hiddenSet.has("rsvp")
                           }
                           aria-label="Hiển thị lời chúc trên thiệp"
-                          disabled={(draftContent.hiddenSections ?? []).includes("rsvp")}
+                          disabled={hiddenSet.has("rsvp")}
                           onClick={() =>
                             onDraftChange({
                               ...draftContent,
@@ -1115,122 +1197,56 @@ export function WeddingInfoEditor({
                             })
                           }
                           className={cn(
-                            "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
-                            draftContent.showWishesOnCard &&
-                              !(draftContent.hiddenSections ?? []).includes("rsvp")
+                            "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
+                            draftContent.showWishesOnCard && !hiddenSet.has("rsvp")
                               ? "bg-accent"
                               : "bg-border",
                           )}
                         >
                           <span
                             className={cn(
-                              "inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform",
-                              draftContent.showWishesOnCard &&
-                                !(draftContent.hiddenSections ?? []).includes("rsvp")
-                                ? "translate-x-4"
-                                : "translate-x-0.5",
+                              "inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform",
+                              draftContent.showWishesOnCard && !hiddenSet.has("rsvp")
+                                ? "translate-x-5.5"
+                                : "translate-x-1",
                             )}
                           />
                         </button>
                       </label>
 
-                      {/* Kiểu hiển thị: ô cuối thiệp / overlay nổi trên thiệp */}
-                      {draftContent.showWishesOnCard &&
-                        !(draftContent.hiddenSections ?? []).includes("rsvp") && (
-                          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2">
-                            <span className="text-[10px] text-fg-muted">Kiểu hiển thị:</span>
-                            <div className="flex rounded-full border border-border p-0.5">
-                              {(
-                                [
-                                  ["box", "Cuối thiệp"],
-                                  ["overlay", "Overlay trên thiệp"],
-                                ] as const
-                              ).map(([value, label]) => (
-                                <button
-                                  key={value}
-                                  type="button"
-                                  onClick={() =>
-                                    onDraftChange({ ...draftContent, wishDisplayStyle: value })
-                                  }
-                                  aria-pressed={(draftContent.wishDisplayStyle ?? "box") === value}
-                                  className={cn(
-                                    "rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors",
-                                    (draftContent.wishDisplayStyle ?? "box") === value
-                                      ? "bg-accent text-white"
-                                      : "text-fg-muted hover:text-fg",
-                                  )}
-                                >
-                                  {label}
-                                </button>
-                              ))}
-                            </div>
+                      {/* Kiểu hiển thị: ô cuối thiệp / nổi trên mặt thiệp */}
+                      {draftContent.showWishesOnCard && !hiddenSet.has("rsvp") && (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-border pt-2.5">
+                          <span className="text-xs text-fg-muted">Kiểu hiển thị:</span>
+                          <div className="flex rounded-full border border-border p-0.5">
+                            {(
+                              [
+                                ["box", "Cuối thiệp"],
+                                ["overlay", "Nổi trên mặt thiệp"],
+                              ] as const
+                            ).map(([value, label]) => (
+                              <button
+                                key={value}
+                                type="button"
+                                onClick={() =>
+                                  onDraftChange({ ...draftContent, wishDisplayStyle: value })
+                                }
+                                aria-pressed={(draftContent.wishDisplayStyle ?? "box") === value}
+                                className={cn(
+                                  "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                                  (draftContent.wishDisplayStyle ?? "box") === value
+                                    ? "bg-accent text-white"
+                                    : "text-fg-muted hover:text-fg",
+                                )}
+                              >
+                                {label}
+                              </button>
+                            ))}
                           </div>
-                        )}
+                        </div>
+                      )}
                     </div>
                   )}
-                </div>
-              )}
-
-              {templateSections.reorderable && orderedSections.length > 1 && (
-                <div>
-                  <p className="text-xs font-medium text-fg">Thứ tự các phần đang hiện</p>
-                  <p className="mt-0.5 text-[10px] text-fg-muted">
-                    Kéo thả để đổi thứ tự. Phần đang ẩn không hiện trong danh sách.
-                  </p>
-                  <div className="mt-2 space-y-1.5">
-                    {orderedSections.map((key, idx) => (
-                      <div
-                        key={key}
-                        data-section-row={key}
-                        className={cn(
-                          "flex items-center justify-between gap-2 rounded-lg border bg-bg px-2.5 py-2 text-xs text-fg transition-colors",
-                          draggingSection === key
-                            ? "border-accent bg-accent-soft/60 shadow-sm"
-                            : "border-border",
-                        )}
-                      >
-                        <span className="min-w-0 flex-1 truncate">{sectionLabels[key]}</span>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            onClick={() => {
-                              const next = [...orderedSections];
-                              [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
-                              onDraftChange({ ...draftContent, sectionOrder: next });
-                            }}
-                            aria-label={`Đưa lên: ${sectionLabels[key]}`}
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text disabled:cursor-not-allowed disabled:opacity-35"
-                          >
-                            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === orderedSections.length - 1}
-                            onClick={() => {
-                              const next = [...orderedSections];
-                              [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
-                              onDraftChange({ ...draftContent, sectionOrder: next });
-                            }}
-                            aria-label={`Đưa xuống: ${sectionLabels[key]}`}
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text disabled:cursor-not-allowed disabled:opacity-35"
-                          >
-                            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <span
-                            role="button"
-                            tabIndex={0}
-                            onPointerDown={startSectionDrag(key)}
-                            aria-label={`Kéo để đổi thứ tự: ${sectionLabels[key]}`}
-                            title="Kéo để đổi thứ tự"
-                            className="flex h-8 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md border border-border bg-surface text-fg-muted transition-colors hover:border-accent hover:text-accent-text active:cursor-grabbing active:border-accent"
-                          >
-                            <GripVertical className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               )}
 
@@ -1365,28 +1381,34 @@ export function WeddingInfoEditor({
               </Card>
             )}
 
-            {/* Chuyện chúng mình (Love Story) - chỉ hiện với mẫu hỗ trợ */}
+            {/* Chuyện chúng mình (Love Story) - mở trong 5 ngày dùng thử; hết hạn tạm khóa xám không xóa */}
             {templateSections.storySupported && (
               <Card className="space-y-4 p-4 sm:p-5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold text-fg">Chuyện chúng mình (Love Story)</h3>
-                      {isFreePlan ? (
-                        <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-semibold text-fg sm:text-sm">
+                        Chuyện chúng mình (Love Story)
+                      </h3>
+                      {!canUseTrialProFeatures ? (
+                        <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300 sm:text-[10px]">
                           Gói Standard
                         </span>
+                      ) : trialState.isTrial ? (
+                        <span className="rounded bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-text sm:text-[10px]">
+                          Mở trong dùng thử
+                        </span>
                       ) : (
-                        <span className="rounded bg-emerald-100 dark:bg-emerald-950/60 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        <span className="rounded bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 sm:text-[10px]">
                           Đã mở khóa
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-fg-muted">
+                    <p className="mt-0.5 text-sm text-fg-muted sm:text-xs">
                       Kể lại hành trình tình yêu và các mốc kỷ niệm đáng nhớ của hai bạn.
                     </p>
                   </div>
-                  {!isFreePlan && (
+                  {canUseTrialProFeatures && (
                     <Button
                       type="button"
                       variant="outline"
@@ -1399,14 +1421,13 @@ export function WeddingInfoEditor({
                   )}
                 </div>
 
-                {isFreePlan ? (
-                  <div className="rounded-xl border border-dashed border-border bg-bg/50 p-4 text-center">
-                    <Lock className="mx-auto h-6 w-6 text-fg-muted/60" />
-                    <p className="mt-2 text-xs font-medium text-fg">
-                      Tính năng Chuyện chúng mình dành riêng cho gói Standard và Pro
-                    </p>
-                    <p className="mt-1 text-[11px] text-fg-muted">
-                      Nâng cấp gói để thêm mốc kỷ niệm, chia sẻ câu chuyện tình yêu mộc mạc và chân thành trên thiệp cưới.
+                {!canUseTrialProFeatures && (
+                  <div className="rounded-xl border border-dashed border-border bg-bg/60 p-4 text-center">
+                    <Lock className="mx-auto h-6 w-6 text-fg-muted/60" aria-hidden="true" />
+                    <p className="mt-2 text-sm font-medium text-fg">
+                      {storyMilestones.length > 0
+                        ? "Chuyện chúng mình đang tạm khóa vì đã hết bản dùng thử (toàn bộ mốc kỷ niệm vẫn được giữ nguyên)."
+                        : "Tính năng Chuyện chúng mình dành cho bản dùng thử 5 ngày và gói Standard / Pro."}
                     </p>
                     {onOpenUpgrade && (
                       <Button
@@ -1420,14 +1441,24 @@ export function WeddingInfoEditor({
                       </Button>
                     )}
                   </div>
-                ) : storyMilestones.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border bg-bg/50 p-4 text-center">
-                    <p className="text-xs text-fg-muted">
-                      Chưa có mốc kỷ niệm nào. Bấm &quot;+ Thêm kỷ niệm&quot; để tạo câu chuyện riêng hoặc thiệp sẽ hiển thị mốc mẫu mặc định.
-                    </p>
-                  </div>
+                )}
+
+                {storyMilestones.length === 0 ? (
+                  canUseTrialProFeatures ? (
+                    <div className="rounded-xl border border-dashed border-border bg-bg/50 p-4 text-center">
+                      <p className="text-sm text-fg-muted sm:text-xs">
+                        Chưa có mốc kỷ niệm nào. Bấm &quot;+ Thêm kỷ niệm&quot; để tạo câu chuyện riêng hoặc thiệp sẽ hiển thị mốc mẫu mặc định.
+                      </p>
+                    </div>
+                  ) : null
                 ) : (
-                  <div className="space-y-3">
+                  <div
+                    className={cn(
+                      "space-y-3",
+                      !canUseTrialProFeatures && "pointer-events-none opacity-60 grayscale select-none",
+                    )}
+                    aria-disabled={!canUseTrialProFeatures}
+                  >
                     {storyMilestones.map((item, index) => (
                       <div
                         key={index}
@@ -1803,87 +1834,101 @@ export function WeddingInfoEditor({
                 })()}
 
                 <div className="border-t border-border/80 pt-3">
-                  <p className="text-xs font-medium text-fg">Ảnh QR Nhà trai</p>
-                  {wedding.plan === "free" ? (
-                    <p className="mt-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-xs text-text">
-                      {getPhotoLimitMessage("free", "gift")}{" "}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-fg">Ảnh QR Nhà trai</p>
+                    {trialState.isTrial && canUseTrialProFeatures && (
+                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent-text">
+                        Mở trong dùng thử
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className={cn(
+                      "mt-2 flex items-center gap-3",
+                      !canUseTrialProFeatures && "opacity-60 grayscale",
+                    )}
+                  >
+                    <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
+                      {groomQrPhoto ? (
+                        <img
+                          src={groomQrPhoto.url}
+                          alt="QR chuyển khoản nhà trai"
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <QrCode className="h-6 w-6 text-fg-muted" aria-hidden="true" />
+                      )}
+                      {qrBusySlot === "gift-groom" && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/70">
+                          <Loader2
+                            className="h-5 w-5 animate-spin text-accent"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <input
+                      ref={groomQrInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/heic,.heic,.heif"
+                      onChange={(e) => handleQrFileSelected("gift-groom", e)}
+                      className="hidden"
+                    />
+
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={!canUseTrialProFeatures || Boolean(qrBusySlot)}
+                          onClick={() => groomQrInputRef.current?.click()}
+                        >
+                          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{groomQrPhoto ? "Đổi QR" : "Tải ảnh QR"}</span>
+                        </Button>
+                        {groomQrPhoto && canUseTrialProFeatures && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={Boolean(qrBusySlot)}
+                            onClick={() => handleDeleteQrPhoto("gift-groom", groomQrPhoto)}
+                            className="text-danger-fg hover:bg-danger-bg"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Xóa QR</span>
+                          </Button>
+                        )}
+                      </div>
+                      <p className="text-xs text-fg-muted">
+                        {canUseTrialProFeatures
+                          ? "Ảnh sẽ được nén tự động để tải nhanh hơn. Tối đa 10 MB."
+                          : groomQrPhoto
+                            ? "Ảnh QR đang tạm khóa vì đã hết bản dùng thử (ảnh vẫn được giữ nguyên)."
+                            : "Chỉ hỗ trợ tải ảnh QR trong 5 ngày dùng thử hoặc gói Standard / Pro."}
+                      </p>
+                    </div>
+                  </div>
+                  {!canUseTrialProFeatures && (
+                    <div className="mt-2">
                       {onOpenUpgrade ? (
                         <button
                           type="button"
                           onClick={() => onOpenUpgrade("pro")}
-                          className="cursor-pointer font-semibold text-accent-text underline"
+                          className="cursor-pointer text-xs font-semibold text-accent-text underline"
                         >
-                          Nâng cấp Standard ngay
+                          Nâng cấp Standard để mở lại ảnh QR →
                         </button>
                       ) : (
                         <Link
                           href="/#bang-gia"
-                          className="font-semibold text-text underline"
+                          className="text-xs font-semibold text-accent-text underline"
                         >
-                          Xem bảng giá
+                          Xem bảng giá Standard →
                         </Link>
                       )}
-                    </p>
-                  ) : (
-                    <div className="mt-2 flex items-center gap-3">
-                      <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
-                        {groomQrPhoto ? (
-                          <img
-                            src={groomQrPhoto.url}
-                            alt="QR chuyển khoản nhà trai"
-                            className="h-full w-full object-contain"
-                          />
-                        ) : (
-                          <QrCode className="h-6 w-6 text-fg-muted" aria-hidden="true" />
-                        )}
-                        {qrBusySlot === "gift-groom" && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/70">
-                            <Loader2
-                              className="h-5 w-5 animate-spin text-accent"
-                              aria-hidden="true"
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <input
-                        ref={groomQrInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/heic,.heic,.heif"
-                        onChange={(e) => handleQrFileSelected("gift-groom", e)}
-                        className="hidden"
-                      />
-
-                      <div className="flex flex-col gap-1">
-                        <div className="flex flex-wrap gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={Boolean(qrBusySlot)}
-                            onClick={() => groomQrInputRef.current?.click()}
-                          >
-                            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{groomQrPhoto ? "Đổi QR" : "Tải ảnh QR"}</span>
-                          </Button>
-                          {groomQrPhoto && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={Boolean(qrBusySlot)}
-                              onClick={() => handleDeleteQrPhoto("gift-groom", groomQrPhoto)}
-                              className="text-danger-fg hover:bg-danger-bg"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Xóa QR</span>
-                            </Button>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-fg-muted">
-                          Ảnh sẽ được nén tự động để tải nhanh hơn. Ảnh tối đa 10 MB.
-                        </p>
-                      </div>
                     </div>
                   )}
                 </div>
@@ -1949,87 +1994,101 @@ export function WeddingInfoEditor({
                 />
 
                 <div className="border-t border-border/80 pt-3">
-                  <p className="text-xs font-medium text-fg">Ảnh QR Nhà gái</p>
-                  {wedding.plan === "free" ? (
-                    <p className="mt-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-xs text-text">
-                      {getPhotoLimitMessage("free", "gift")}{" "}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-fg">Ảnh QR Nhà gái</p>
+                    {trialState.isTrial && canUseTrialProFeatures && (
+                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent-text">
+                        Mở trong dùng thử
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className={cn(
+                      "mt-2 flex items-center gap-3",
+                      !canUseTrialProFeatures && "opacity-60 grayscale",
+                    )}
+                  >
+                    <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
+                      {brideQrPhoto ? (
+                        <img
+                          src={brideQrPhoto.url}
+                          alt="QR chuyển khoản nhà gái"
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <QrCode className="h-6 w-6 text-fg-muted" aria-hidden="true" />
+                      )}
+                      {qrBusySlot === "gift-bride" && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/70">
+                          <Loader2
+                            className="h-5 w-5 animate-spin text-accent"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <input
+                      ref={brideQrInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/heic,.heic,.heif"
+                      onChange={(e) => handleQrFileSelected("gift-bride", e)}
+                      className="hidden"
+                    />
+
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={!canUseTrialProFeatures || Boolean(qrBusySlot)}
+                          onClick={() => brideQrInputRef.current?.click()}
+                        >
+                          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{brideQrPhoto ? "Đổi QR" : "Tải ảnh QR"}</span>
+                        </Button>
+                        {brideQrPhoto && canUseTrialProFeatures && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={Boolean(qrBusySlot)}
+                            onClick={() => handleDeleteQrPhoto("gift-bride", brideQrPhoto)}
+                            className="text-danger-fg hover:bg-danger-bg"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Xóa QR</span>
+                          </Button>
+                        )}
+                      </div>
+                      <p className="text-xs text-fg-muted">
+                        {canUseTrialProFeatures
+                          ? "Ảnh sẽ được nén tự động để tải nhanh hơn. Tối đa 10 MB."
+                          : brideQrPhoto
+                            ? "Ảnh QR đang tạm khóa vì đã hết bản dùng thử (ảnh vẫn được giữ nguyên)."
+                            : "Chỉ hỗ trợ tải ảnh QR trong 5 ngày dùng thử hoặc gói Standard / Pro."}
+                      </p>
+                    </div>
+                  </div>
+                  {!canUseTrialProFeatures && (
+                    <div className="mt-2">
                       {onOpenUpgrade ? (
                         <button
                           type="button"
                           onClick={() => onOpenUpgrade("pro")}
-                          className="cursor-pointer font-semibold text-accent-text underline"
+                          className="cursor-pointer text-xs font-semibold text-accent-text underline"
                         >
-                          Nâng cấp Standard ngay
+                          Nâng cấp Standard để mở lại ảnh QR →
                         </button>
                       ) : (
                         <Link
                           href="/#bang-gia"
-                          className="font-semibold text-text underline"
+                          className="text-xs font-semibold text-accent-text underline"
                         >
-                          Xem bảng giá
+                          Xem bảng giá Standard →
                         </Link>
                       )}
-                    </p>
-                  ) : (
-                    <div className="mt-2 flex items-center gap-3">
-                      <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
-                        {brideQrPhoto ? (
-                          <img
-                            src={brideQrPhoto.url}
-                            alt="QR chuyển khoản nhà gái"
-                            className="h-full w-full object-contain"
-                          />
-                        ) : (
-                          <QrCode className="h-6 w-6 text-fg-muted" aria-hidden="true" />
-                        )}
-                        {qrBusySlot === "gift-bride" && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/70">
-                            <Loader2
-                              className="h-5 w-5 animate-spin text-accent"
-                              aria-hidden="true"
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <input
-                        ref={brideQrInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/heic,.heic,.heif"
-                        onChange={(e) => handleQrFileSelected("gift-bride", e)}
-                        className="hidden"
-                      />
-
-                      <div className="flex flex-col gap-1">
-                        <div className="flex flex-wrap gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={Boolean(qrBusySlot)}
-                            onClick={() => brideQrInputRef.current?.click()}
-                          >
-                            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{brideQrPhoto ? "Đổi QR" : "Tải ảnh QR"}</span>
-                          </Button>
-                          {brideQrPhoto && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={Boolean(qrBusySlot)}
-                              onClick={() => handleDeleteQrPhoto("gift-bride", brideQrPhoto)}
-                              className="text-danger-fg hover:bg-danger-bg"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Xóa QR</span>
-                            </Button>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-fg-muted">
-                          Ảnh sẽ được nén tự động để tải nhanh hơn. Ảnh tối đa 10 MB.
-                        </p>
-                      </div>
                     </div>
                   )}
                 </div>
@@ -2053,6 +2112,8 @@ export function WeddingInfoEditor({
             <MusicEditor
               weddingId={wedding.id}
               plan={wedding.plan}
+              effectivePlan={effectivePlan}
+              isTrial={trialState.isTrial}
               content={draftContent}
               onChange={onDraftChange}
               onOpenUpgrade={onOpenUpgrade}
@@ -2134,12 +2195,59 @@ export function WeddingInfoEditor({
                 placeholder="https://www.youtube.com/watch?v=..."
                 maxLength={500}
               />
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-bg px-3 py-2.5 text-xs">
+              <label
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-xl border border-border bg-bg px-3.5 py-3 text-sm",
+                  !draftContent.preWeddingVideoUrl?.trim() && "opacity-60",
+                )}
+              >
+                <span className="min-w-0">
+                  <strong className="block font-medium text-fg">
+                    Hiện nút &ldquo;Video Pre-wedding&rdquo; dưới Album ảnh
+                  </strong>
+                  <span className="text-xs text-fg-muted">
+                    Khách bấm vào sẽ mở thẳng video trên YouTube / TikTok.
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={
+                    Boolean(draftContent.preWeddingVideoUrl?.trim()) &&
+                    draftContent.showPreWeddingVideo !== false
+                  }
+                  disabled={!draftContent.preWeddingVideoUrl?.trim()}
+                  onClick={() =>
+                    onDraftChange({
+                      ...draftContent,
+                      showPreWeddingVideo: draftContent.showPreWeddingVideo === false,
+                    })
+                  }
+                  className={cn(
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed",
+                    draftContent.preWeddingVideoUrl?.trim() &&
+                      draftContent.showPreWeddingVideo !== false
+                      ? "bg-accent"
+                      : "bg-border",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform",
+                      draftContent.preWeddingVideoUrl?.trim() &&
+                        draftContent.showPreWeddingVideo !== false
+                        ? "translate-x-5.5"
+                        : "translate-x-1",
+                    )}
+                  />
+                </button>
+              </label>
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-bg px-3.5 py-3 text-sm">
                 <span>
                   <strong className="block font-medium text-fg">
                     Gửi Email thông báo khi có khách xác nhận RSVP
                   </strong>
-                  <span className="text-[11px] text-fg-muted">
+                  <span className="text-xs text-fg-muted">
                     Tự động gửi thông báo về email tài khoản của bạn mỗi khi khách gửi phản hồi.
                   </span>
                 </span>
@@ -2152,7 +2260,7 @@ export function WeddingInfoEditor({
                       notifyRsvpEmail: e.target.checked,
                     })
                   }
-                  className="h-4 w-4 accent-[#7A1C24]"
+                  className="h-5 w-5 accent-[#7A1C24]"
                 />
               </label>
             </Card>
@@ -2163,31 +2271,6 @@ export function WeddingInfoEditor({
               plan={wedding.plan}
               onOpenUpgrade={onOpenUpgrade}
             />
-          </div>
-        )}
-
-        {/* Thanh Lưu cố định ở đáy màn hình khi có thay đổi chưa lưu */}
-        {isDirty && (
-          <div className="sticky bottom-3 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-surface/95 px-4 py-3 shadow-lg backdrop-blur-xs">
-            <p className="text-xs font-medium text-fg sm:text-sm">
-              Bạn có thay đổi chưa lưu
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onResetDraft}
-                disabled={saving}
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Hoàn tác</span>
-              </Button>
-              <Button type="submit" variant="primary" size="sm" loading={saving}>
-                <Save className="h-4 w-4" aria-hidden="true" />
-                <span>Lưu thay đổi</span>
-              </Button>
-            </div>
           </div>
         )}
       </form>
@@ -2250,7 +2333,10 @@ export function WeddingInfoEditor({
             <Button
               variant="danger"
               size="sm"
-              onClick={() => setDeleteOpen(true)}
+              onClick={() => {
+                setDeleteConfirmText("");
+                setDeleteOpen(true);
+              }}
               className="self-start sm:self-auto"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -2262,25 +2348,58 @@ export function WeddingInfoEditor({
 
       <Dialog
         open={deleteOpen}
-        onClose={() => !deleting && setDeleteOpen(false)}
+        onClose={() => {
+          if (!deleting) {
+            setDeleteOpen(false);
+            setDeleteConfirmText("");
+          }
+        }}
         title="Xác nhận xóa thiệp cưới"
-        description={`Bạn có chắc muốn xóa thiệp "${draftContent.couple.groomName} & ${draftContent.couple.brideName}"? Toàn bộ dữ liệu lễ, ảnh cưới, khách mời và lời chúc sẽ bị mất và không thể khôi phục.`}
+        description={`Bạn có chắc muốn xóa vĩnh viễn thiệp "${draftContent.couple.groomName} & ${draftContent.couple.brideName}"? Toàn bộ dữ liệu lễ, ảnh cưới, khách mời và lời chúc sẽ bị mất và không thể khôi phục.`}
       >
-        <div className="flex justify-end gap-2 pt-2">
-          <Button
-            variant="outline"
-            onClick={() => setDeleteOpen(false)}
-            disabled={deleting}
-          >
-            Hủy
-          </Button>
-          <Button
-            variant="danger"
-            loading={deleting}
-            onClick={handleConfirmDeleteWedding}
-          >
-            Xác nhận xóa
-          </Button>
+        <div className="space-y-3">
+          {wedding.plan !== "free" && (
+            <div className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-fg">
+              Lưu ý: Thiệp này đang sử dụng gói trả phí ({getPlanLabel(wedding.plan)}). Sau khi xóa sẽ không thể khôi phục.
+            </div>
+          )}
+          <div>
+            <label
+              htmlFor="confirm-delete-wedding-input"
+              className="block text-xs font-medium text-fg"
+            >
+              Nhập <strong>XOA</strong> để xác nhận xóa vĩnh viễn:
+            </label>
+            <input
+              id="confirm-delete-wedding-input"
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="XOA"
+              autoComplete="off"
+              className="mt-1.5 h-10 w-full rounded-lg border border-border bg-bg px-3 text-base text-fg outline-none focus:border-danger-fg sm:text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDeleteOpen(false);
+                setDeleteConfirmText("");
+              }}
+              disabled={deleting}
+            >
+              Hủy
+            </Button>
+            <Button
+              variant="danger"
+              loading={deleting}
+              disabled={deleteConfirmText.trim().toUpperCase() !== "XOA"}
+              onClick={handleConfirmDeleteWedding}
+            >
+              Xác nhận xóa
+            </Button>
+          </div>
         </div>
       </Dialog>
     </div>

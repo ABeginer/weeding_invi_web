@@ -7,7 +7,6 @@ import { ArrowRight, ChevronLeft, ChevronRight, Disc3, Eye, X } from "lucide-rea
 import { MobilePreviewFrame } from "@/components/MobilePreviewFrame";
 import { getPlanLabel } from "@/config/plans";
 import { SITE_LINKS } from "@/config/site";
-import { getDemoTemplateData } from "@/content/demo";
 import { getTemplateCollection, type TemplateCollectionItem } from "@/templates/registry";
 import type { BaseTemplateId } from "@/templates/types";
 import { cn, getCoverImageResponsive } from "@/lib/utils";
@@ -335,9 +334,24 @@ export function TemplateShowcase() {
     };
   }, []);
 
+  const [demoModule, setDemoModule] = React.useState<typeof import("@/content/demo") | null>(null);
+
+  React.useEffect(() => {
+    if (!activePreviewId || demoModule) return;
+    let cancelled = false;
+    import("@/content/demo")
+      .then((mod) => {
+        if (!cancelled) setDemoModule(mod);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activePreviewId, demoModule]);
+
   const activeDemoData = React.useMemo(
-    () => (activePreviewId ? getDemoTemplateData(activePreviewId) : null),
-    [activePreviewId],
+    () => (activePreviewId && demoModule ? demoModule.getDemoTemplateData(activePreviewId) : null),
+    [activePreviewId, demoModule],
   );
 
   const [hasUserInteracted, setHasUserInteracted] = React.useState(false);

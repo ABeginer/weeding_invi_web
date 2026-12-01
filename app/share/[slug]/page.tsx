@@ -2,16 +2,28 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { Lock } from "lucide-react";
 import { FamilySharePortal } from "@/components/share/FamilySharePortal";
 import { PinEntryView } from "@/components/share/PinEntryView";
-import { getPublicWeddingBySlug } from "@/lib/server/public-wedding";
+import type { PublicWeddingData } from "@/lib/server/public-wedding";
 import { db } from "@/lib/server/supabase";
-import { isWeddingSuspendedRow, listWeddingPhotos } from "@/lib/server/weddings";
+import { isWeddingSuspendedRow, listWeddingEvents, listWeddingPhotos } from "@/lib/server/weddings";
 import { verifyShareCookieValue } from "@/lib/share-pin";
+import type { WeddingPlan } from "@/lib/types";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 
 export const dynamic = "force-dynamic";
+
+const getShareWeddingRow = cache(async (slug: string) => {
+  const { data, error } = await db()
+    .from("weddings")
+    .select("id, slug, owner_id, template_id, plan, content, suspended")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error || !data || isWeddingSuspendedRow(data)) return null;
+  return data;
+});
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -19,9 +31,10 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const wedding = await getPublicWeddingBySlug(slug);
-  const couple = wedding
-    ? `${wedding.content.couple.groomName} & ${wedding.content.couple.brideName}`
+  const weddingRow = await getShareWeddingRow(slug);
+  const content = weddingRow ? normalizeWeddingContent(weddingRow.content) : null;
+  const couple = content
+    ? `${content.couple.groomName} & ${content.couple.brideName}`
     : "Tiệc Cưới";
 
   return {
@@ -34,13 +47,8 @@ export default async function FamilySharePage({ params }: PageProps) {
   const { slug } = await params;
   const client = db();
 
-  const { data: weddingRow, error } = await client
-    .from("weddings")
-    .select("id, slug, owner_id, plan, content, suspended")
-    .eq("slug", slug)
-    .maybeSingle();
-
-  if (error || !weddingRow || isWeddingSuspendedRow(weddingRow)) {
+  const weddingRow = await getShareWeddingRow(slug);
+  if (!weddingRow) {
     notFound();
   }
 
@@ -134,9 +142,9 @@ export default async function FamilySharePage({ params }: PageProps) {
     return <PinEntryView slug={slug} coupleTitle={couple} />;
   }
 
-  // Đã xác thực thành công: Tải dữ liệu thiệp, khách mời và ảnh
-  const [publicWedding, guestRowsRes, photos] = await Promise.all([
-    getPublicWeddingBySlug(slug),
+  // Đã xác thực thành công: Tải song song events, khách mời và ảnh (tái dùng weddingRow, không gọi lại weddings)
+  const [events, guestRowsRes, photos] = await Promise.all([
+    listWeddingEvents(weddingRow.id),
     client
       .from("guests")
       .select("id, name, slug, relationship_group, status, plus_ones, diet, table_number, checked_in_at, checked_in_count")
@@ -145,9 +153,28 @@ export default async function FamilySharePage({ params }: PageProps) {
     listWeddingPhotos(weddingRow.id),
   ]);
 
-  if (!publicWedding) {
-    notFound();
-  }
+  const sanitizedContent = { ...content };
+  const rec = sanitizedContent as Record<string, unknown>;
+  delete rec.sharePin;
+  delete rec.sharePinEnabled;
+  delete rec.sharePinFailCount;
+  delete rec.sharePinLockedUntil;
+  delete rec.photoModeration;
+  delete rec.suspended;
+
+  const publicWedding: PublicWeddingData = {
+    id: weddingRow.id,
+    slug: weddingRow.slug,
+    templateId: weddingRow.template_id,
+    plan: (weddingRow.plan as WeddingPlan) ?? "vip",
+    trialPlan: null,
+    trialExpiresAt: null,
+    publicViewCount: 0,
+    parentWeddingId: null,
+    content: sanitizedContent,
+    events,
+    photos,
+  };
 
   const guests = (guestRowsRes.data ?? []).map((row) => ({
     id: row.id,

@@ -25,7 +25,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Khách có cần tài khoản để xem thiệp không?",
     answer:
-      "Không. Khách mở bằng link riêng.",
+      "Không cần. Khách chỉ cần chạm vào đường link gửi qua Zalo hoặc Messenger để mở thiệp ngay trên điện thoại.",
   },
   {
     question: "Tôi có thể nhập danh sách khách hàng loạt không?",
@@ -72,9 +72,6 @@ export function LandingFaq() {
           <h2 className="mt-4 font-serif text-3xl font-normal tracking-tight text-[#1F1D1A] sm:text-4xl lg:text-5xl">
             Câu hỏi <span className="italic text-[#7A1C24]">thường gặp</span>
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-[#6B655E]">
-            Giải đáp nhanh những thắc mắc thường gặp khi bắt đầu tạo và gửi thiệp cưới online.
-          </p>
         </div>
 
         <div className="mt-12 space-y-3">

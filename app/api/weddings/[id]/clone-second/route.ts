@@ -87,6 +87,9 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
     groomPhotoId: null as string | null,
     bridePhotoId: null as string | null,
     photoModeration: undefined,
+    sharePinEnabled: false,
+    sharePin: undefined,
+    photoApprovalMode: "manual" as const,
   };
 
   let createdChild: WeddingRow | null = null;

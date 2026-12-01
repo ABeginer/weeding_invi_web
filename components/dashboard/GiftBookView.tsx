@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -36,7 +37,11 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { UpgradeModal } from "./UpgradeModal";
+
+const UpgradeModal = dynamic(
+  () => import("./UpgradeModal").then((m) => m.UpgradeModal),
+  { ssr: false },
+);
 
 const METHOD_LABELS: Record<GiftMethod, string> = {
   cash: "Tiền mặt",
@@ -558,8 +563,10 @@ export function GiftBookView() {
             disabled={gifts.length === 0}
             onClick={() => {
               const source = filteredGifts.length > 0 ? filteredGifts : gifts;
-              const escapeCsv = (val: string) =>
-                /[",\r\n]/.test(val) ? `"${val.replace(/"/g, '""')}"` : val;
+              const escapeCsv = (val: string) => {
+                const safe = /^[\s\t\r]*[=+\-@]|^[\t\r]/.test(val) ? `'${val}` : val;
+                return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+              };
               const header = "Người mừng,Số tiền (VNĐ),Hình thức,Ghi chú,Ngày ghi,Trạng thái cảm ơn";
               const lines = source.map((g) =>
                 [
@@ -647,15 +654,16 @@ export function GiftBookView() {
               value={giftSearch}
               onChange={(e) => setGiftSearch(e.target.value)}
               placeholder="Tìm tên người mừng, ghi chú..."
-              className="h-9 w-full rounded-xl border border-border bg-bg pr-8 pl-9 text-xs text-fg placeholder:text-fg-muted outline-none focus:border-accent"
+              className="h-10 w-full rounded-xl border border-border bg-bg pr-10 pl-9 text-base text-fg placeholder:text-fg-muted outline-none focus:border-accent sm:h-9 sm:text-xs"
             />
             {giftSearch && (
               <button
                 type="button"
                 onClick={() => setGiftSearch("")}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 text-fg-muted hover:text-fg"
+                aria-label="Xóa tìm kiếm"
+                className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted hover:bg-surface-muted hover:text-fg"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -715,6 +723,23 @@ export function GiftBookView() {
           <Button variant="primary" className="mt-5" onClick={openAddModal}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Thêm khoản mừng</span>
+          </Button>
+        </Card>
+      ) : filteredGifts.length === 0 ? (
+        <Card className="p-8 text-center sm:p-10">
+          <p className="text-sm font-medium text-fg">
+            Không tìm thấy khoản mừng phù hợp với bộ lọc hiện tại.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={() => {
+              setGiftSearch("");
+              setGiftFilter("all");
+            }}
+          >
+            Xóa bộ lọc
           </Button>
         </Card>
       ) : (

@@ -19,8 +19,12 @@ export function readReferralCodeFromCookieHeader(cookieHeader: string | null): s
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
     if (key !== REFERRAL_COOKIE_NAME) continue;
-    const val = decodeURIComponent(part.slice(idx + 1).trim());
-    return sanitizeReferralCode(val);
+    try {
+      const val = decodeURIComponent(part.slice(idx + 1).trim());
+      return sanitizeReferralCode(val);
+    } catch {
+      return null;
+    }
   }
   return null;
 }

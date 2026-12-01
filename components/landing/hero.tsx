@@ -6,8 +6,8 @@ import Link from "next/link";
 import { ArrowRight, ChevronUp } from "lucide-react";
 import { MusicToggle } from "@/components/demo/music-toggle";
 import { SITE_LINKS } from "@/config/site";
-import { getDemoTemplateData } from "@/content/demo";
 import { HERO_PREVIEW_TEMPLATES } from "@/templates/registry";
+import type { TemplateData } from "@/lib/types";
 import { MobilePreviewFrame } from "@/components/MobilePreviewFrame";
 import { PhoneFrame } from "./phone-frame";
 
@@ -166,10 +166,21 @@ export function HeroSection() {
   const activeTemplate =
     HERO_PREVIEW_TEMPLATES.find((tpl) => tpl.id === "ho-phach-mat-thu") ??
     HERO_PREVIEW_TEMPLATES[0];
-  const demoData = React.useMemo(
-    () => getDemoTemplateData(activeTemplate.id),
-    [activeTemplate.id],
-  );
+  const [demoData, setDemoData] = React.useState<TemplateData | null>(null);
+
+  // Chỉ tải động content/demo.ts (~45 KB) khi Hero live thực sự kích hoạt trên Desktop
+  React.useEffect(() => {
+    if (!isHeroLive) return;
+    let cancelled = false;
+    import("@/content/demo")
+      .then((mod) => {
+        if (!cancelled) setDemoData(mod.getDemoTemplateData(activeTemplate.id));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isHeroLive, activeTemplate.id]);
 
   const createHref = `${SITE_LINKS.createWedding}?template=${encodeURIComponent(
     activeTemplate.id,
@@ -194,7 +205,7 @@ export function HeroSection() {
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E8E2D9] bg-white/95 px-4 py-1.5 shadow-2xs">
               <span className="h-1.5 w-1.5 rounded-full bg-[#B89B72]" aria-hidden="true" />
               <span className="text-[12px] font-medium tracking-wide text-[#7A1C24] sm:text-[13px]">
-                Nền tảng thiệp cưới điện tử tinh tế
+                Thiệp cưới online chuẩn lễ nghĩa
               </span>
             </div>
 
@@ -269,7 +280,7 @@ export function HeroSection() {
                         }`}
                       />
                     </picture>
-                    {isHeroLive && (
+                    {isHeroLive && demoData && (
                       <div className="absolute inset-0 z-10 h-full w-full">
                         <MobilePreviewFrame
                           scrollRef={phoneScrollRef}

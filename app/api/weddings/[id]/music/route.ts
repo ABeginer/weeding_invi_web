@@ -9,6 +9,7 @@ import {
 import { safeDeleteUnreferencedStorageKeys } from "@/lib/server/storage-cleanup";
 import { db } from "@/lib/server/supabase";
 import { getOwnedWedding } from "@/lib/server/weddings";
+import { getWeddingTrialState } from "@/lib/server/trial";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 import { MUSIC_MAX_BYTES } from "@/config/plans";
 
@@ -28,8 +29,8 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
   const wedding = await getOwnedWedding(id, user.id);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
-  if (wedding.plan === "free") {
-    return fail("Nâng cấp lên Pro để tải file nhạc riêng.", 403);
+  if (getWeddingTrialState(wedding).effectivePlan === "free") {
+    return fail("Nâng cấp lên Standard để tải file nhạc riêng.", 403);
   }
 
   let formData: FormData;
@@ -80,6 +81,12 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
     ...(typeof rawPrevContent.sharePinLockedUntil === "string"
       ? { sharePinLockedUntil: rawPrevContent.sharePinLockedUntil }
       : {}),
+    ...(typeof rawPrevContent.trialReminder1dSentAt === "string"
+      ? { trialReminder1dSentAt: rawPrevContent.trialReminder1dSentAt }
+      : {}),
+    ...(typeof rawPrevContent.trialExpiredEmailSentAt === "string"
+      ? { trialExpiredEmailSentAt: rawPrevContent.trialExpiredEmailSentAt }
+      : {}),
   };
 
   const { data, error } = await db()
@@ -96,7 +103,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   }
   if (!data) return fail("Không tìm thấy thiệp cưới.", 404);
 
-  // Dọn file MP3 cũ trên R2 để tránh rác lưu trữ (bảo vệ nếu thiệp phụ dùng chung)
+  // Dọn file MP3 cũ trên R2 để tránh rác lưu trữ (await để Worker không hủy sớm trước khi xóa xong)
   if (
     typeof oldMusicUrl === "string" &&
     oldMusicUrl.startsWith(`/media/weddings/${wedding.id}/music/`) &&
@@ -104,7 +111,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   ) {
     const oldKey = oldMusicUrl.slice("/media/".length);
     const parentId = (wedding as WeddingRow & { parent_wedding_id?: string | null }).parent_wedding_id;
-    void safeDeleteUnreferencedStorageKeys([oldKey], {
+    await safeDeleteUnreferencedStorageKeys([oldKey], {
       excludeWeddingId: wedding.id,
       linkedWeddingIds: parentId ? [parentId] : undefined,
     }).catch(() => undefined);

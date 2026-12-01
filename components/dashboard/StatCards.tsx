@@ -220,10 +220,10 @@ export function StatCards({
               </span>
             </div>
             <div className="mt-3 flex w-full items-baseline justify-between gap-2">
-              <p className="font-serif text-2xl font-semibold tabular-nums text-[#1F1D1A] sm:text-3xl">
+              <p className="font-display text-2xl font-semibold tabular-nums text-[#1F1D1A] sm:text-3xl">
                 {item.value}
               </p>
-              <span className="inline-flex items-center text-xs font-medium text-[#B89B72] opacity-0 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0.5">
+              <span className="inline-flex items-center text-xs font-medium text-[#B89B72] opacity-60 transition-all duration-200 sm:opacity-0 sm:group-hover:opacity-100 sm:group-hover:translate-x-0.5">
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>

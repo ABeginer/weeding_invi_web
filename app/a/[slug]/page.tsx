@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { GuestAlbumGallery } from "@/components/album/GuestAlbumGallery";
 import { GuestUploadPortal } from "@/components/album/GuestUploadPortal";
 import { getPublicWeddingBySlug } from "@/lib/server/public-wedding";
 
 export const dynamic = "force-dynamic";
+
+const getCachedWeddingBySlug = cache((slug: string) => getPublicWeddingBySlug(slug));
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -13,13 +16,13 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const wedding = await getPublicWeddingBySlug(slug);
+  const wedding = await getCachedWeddingBySlug(slug);
   const canUpload = Boolean(wedding && wedding.plan !== "free");
   const isVip = wedding?.plan === "vip";
   const couple = wedding
     ? [wedding.content.couple.groomName, wedding.content.couple.brideName]
-        .filter(Boolean)
-        .join(" & ")
+      .filter(Boolean)
+      .join(" & ")
     : "Album ảnh cưới";
 
   return {
@@ -35,7 +38,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function GuestAlbumPage({ params }: PageProps) {
   const { slug } = await params;
-  const wedding = await getPublicWeddingBySlug(slug);
+  const wedding = await getCachedWeddingBySlug(slug);
 
   if (!wedding) notFound();
 

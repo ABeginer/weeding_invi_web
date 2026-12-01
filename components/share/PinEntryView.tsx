@@ -168,6 +168,7 @@ export function PinEntryView({ slug, coupleTitle, onSuccess }: PinEntryViewProps
         {turnstileRequired && (
           <div className="mt-5 flex justify-center">
             <TurnstileWidget
+              action="verify-pin"
               theme="light"
               onTokenChange={setTurnstileToken}
               resetSignal={turnstileResetSignal}

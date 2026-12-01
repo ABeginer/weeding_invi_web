@@ -7,8 +7,12 @@ import { InvitePageClient } from "@/components/invitation/InvitePageClient";
 import { TrialBadgePill } from "@/components/invitation/TrialBadgePill";
 import { TrialSoftLockScreen } from "@/components/invitation/TrialSoftLockScreen";
 import { FREE_INVITE_VIEW_LIMIT } from "@/lib/server/invite-limits";
+import { signOgInviteParams } from "@/lib/share-pin";
 import { getPublicWeddingByGuestSlug } from "@/lib/server/public-wedding";
-import { getWeddingTrialState } from "@/lib/server/trial";
+import {
+  getWeddingTrialState,
+  TRIAL_EXPIRED_PERSONAL_VIEW_LIMIT,
+} from "@/lib/server/trial";
 import { formatWeddingDateParts } from "@/lib/utils";
 import { createDefaultWeddingContent, toTemplateData } from "@/lib/wedding-data";
 import { getTemplateMeta } from "@/templates/registry";
@@ -75,9 +79,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     templateData.photos.heroUrl ??
     getTemplateMeta(templateId)?.coverImage;
   const ogImageUrl = showGuestName && wedding?.guestName
-    ? toAbsoluteSiteUrl(
-        `/api/og/invite?couple=${encodeURIComponent(coupleLabel)}&guest=${encodeURIComponent(wedding.guestName)}&date=${encodeURIComponent(dateLabel)}&style=olive`,
-      )
+    ? await (async () => {
+        const cleanCouple = coupleLabel.trim().slice(0, 80) || "Thiệp cưới online";
+        const cleanGuest = wedding.guestName.trim().slice(0, 60);
+        const cleanDate = dateLabel.trim().slice(0, 20);
+        const sig = await signOgInviteParams({
+          couple: cleanCouple,
+          guest: cleanGuest,
+          date: cleanDate,
+          style: "olive",
+        });
+        return toAbsoluteSiteUrl(
+          `/api/og/invite?couple=${encodeURIComponent(cleanCouple)}&guest=${encodeURIComponent(cleanGuest)}&date=${encodeURIComponent(cleanDate)}&style=olive&sig=${encodeURIComponent(sig)}`,
+        );
+      })()
     : rawOgImage
       ? toAbsoluteSiteUrl(rawOgImage)
       : undefined;
@@ -123,8 +138,8 @@ export default async function PersonalInvitePage({ params }: PageProps) {
   const content = wedding?.content ?? createDefaultWeddingContent();
   const trialState = wedding ? getWeddingTrialState(wedding) : null;
 
-  // Khóa mềm link cá nhân nếu thiệp dùng thử Standard đã hết 5 ngày trải nghiệm
-  if (wedding && trialState?.mode === "trial_expired_time") {
+  // Thiệp thứ 2 (tách từ thiệp chính) chưa thanh toán phụ phí +39.000đ: khóa mềm cả link cá nhân
+  if (wedding?.parentWeddingId && wedding.plan === "free") {
     return (
       <TrialSoftLockScreen
         reason="time"
@@ -134,17 +149,23 @@ export default async function PersonalInvitePage({ params }: PageProps) {
     );
   }
 
-  // Gói Free thường (không phải Standard dùng thử): mỗi link cá nhân chỉ được mở 30 lượt.
+  // Gói Standard dùng thử đã hết hạn: mỗi link khách mời chỉ được mở tối đa 10 lượt
+  // (chống lợi dụng link riêng gắn tên chung thay link công khai).
+  // Gói Free thường (không phải Standard dùng thử): mỗi link cá nhân tối đa 30 lượt.
+  const isExpiredTrial = Boolean(wedding && trialState?.isLocked);
+  const personalViewLimit = isExpiredTrial
+    ? TRIAL_EXPIRED_PERSONAL_VIEW_LIMIT
+    : FREE_INVITE_VIEW_LIMIT;
+
   if (
     wedding &&
-    !trialState?.isTrial &&
-    wedding.plan === "free" &&
+    (isExpiredTrial || (!trialState?.isTrial && wedding.plan === "free")) &&
     typeof wedding.viewCount === "number" &&
-    wedding.viewCount > FREE_INVITE_VIEW_LIMIT
+    wedding.viewCount > personalViewLimit
   ) {
     const limitedData = toTemplateData({
       templateId: wedding.templateId,
-      plan: wedding.plan,
+      plan: "free",
       weddingSlug: wedding.slug,
       content,
       events: wedding.events,
@@ -167,7 +188,7 @@ export default async function PersonalInvitePage({ params }: PageProps) {
 
   const effectivePlan = trialState?.effectivePlan ?? wedding?.plan ?? "free";
   const shouldTrackFreePersonalViews = Boolean(
-    wedding && !trialState?.isTrial && wedding.plan === "free",
+    wedding && (isExpiredTrial || (!trialState?.isTrial && wedding.plan === "free")),
   );
   const trialPill =
     trialState?.mode === "trial_active" ? (

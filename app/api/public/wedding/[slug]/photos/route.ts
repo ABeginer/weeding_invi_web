@@ -47,6 +47,12 @@ export const POST = route(async (req: Request, { params }: Ctx) => {
     return fail("Tính năng gửi ảnh vào Album QR chỉ dành cho gói Standard và gói Pro.", 403);
   }
 
+  const MAX_MULTIPART_BYTES = 55 * 1024 * 1024; // 55 MB (5 ảnh x 10 MB + overhead)
+  const declaredLen = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLen) && declaredLen > MAX_MULTIPART_BYTES) {
+    return fail("Tổng dung lượng tải lên vượt quá giới hạn cho phép.", 413);
+  }
+
   let formData: FormData;
   try {
     formData = await req.formData();
@@ -54,7 +60,9 @@ export const POST = route(async (req: Request, { params }: Ctx) => {
     return fail("Dữ liệu gửi lên không hợp lệ.", 400);
   }
 
-  const captcha = await verifyTurnstileToken(req, formData.get("turnstileToken"));
+  const captcha = await verifyTurnstileToken(req, formData.get("turnstileToken"), {
+    expectedAction: "guest-photo",
+  });
   if (!captcha.ok) {
     return fail(
       captcha.error ?? "Xác thực chống spam không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
@@ -189,6 +197,12 @@ export const POST = route(async (req: Request, { params }: Ctx) => {
           ...(typeof rawPrevContent.sharePinLockedUntil === "string"
             ? { sharePinLockedUntil: rawPrevContent.sharePinLockedUntil }
             : {}),
+          ...(typeof rawPrevContent.trialReminder1dSentAt === "string"
+            ? { trialReminder1dSentAt: rawPrevContent.trialReminder1dSentAt }
+            : {}),
+          ...(typeof rawPrevContent.trialExpiredEmailSentAt === "string"
+            ? { trialExpiredEmailSentAt: rawPrevContent.trialExpiredEmailSentAt }
+            : {}),
         },
         updated_at: new Date().toISOString(),
       })
@@ -208,11 +222,16 @@ export const POST = route(async (req: Request, { params }: Ctx) => {
       : Promise.resolve(),
   ]);
 
+  // Không trả trực tiếp URL /media/... khi ảnh đang ở trạng thái chờ duyệt (pending)
+  const responsePhotos = isAutoApprove
+    ? uploadedPhotos
+    : uploadedPhotos.map((p) => ({ ...p, url: "" }));
+
   return json({
     ok: true,
-    photo: uploadedPhotos[0],
-    photos: uploadedPhotos,
-    count: uploadedPhotos.length,
+    photo: responsePhotos[0],
+    photos: responsePhotos,
+    count: responsePhotos.length,
     autoApproved: isAutoApprove,
     message: !isVip
       ? "Đã gửi ảnh thành công vào Album kỷ niệm tiệc cưới!"

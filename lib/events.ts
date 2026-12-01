@@ -110,12 +110,41 @@ export function getNearestUpcomingEvent(
   return upcoming ?? events[0];
 }
 
+const ALLOWED_MAP_HOSTS = new Set([
+  "maps.google.com",
+  "www.google.com",
+  "google.com",
+  "goo.gl",
+  "maps.app.goo.gl",
+  "maps.apple.com",
+  "www.openstreetmap.org",
+  "openstreetmap.org",
+]);
+
+function sanitizeDirectionsUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    if (!ALLOWED_MAP_HOSTS.has(host) && !host.endsWith(".google.com")) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Tạo link Google Maps dẫn đường cho một sự kiện (nếu chưa có mapDirectionsUrl thì search theo tên + địa chỉ)
+ * Tạo link Google Maps dẫn đường cho một sự kiện (chỉ nhận https:// từ domain bản đồ an toàn; nếu không hợp lệ thì tự tạo link tìm kiếm Google Maps)
  */
 export function getEventDirectionsUrl(event: WeddingEvent): string {
-  if (event.mapDirectionsUrl && event.mapDirectionsUrl.trim()) {
-    return event.mapDirectionsUrl.trim();
+  const safeUrl = sanitizeDirectionsUrl(event.mapDirectionsUrl);
+  if (safeUrl) {
+    return safeUrl;
   }
   const query = [event.venueName, event.venueAddress].filter(Boolean).join(" ");
   if (!query) return "#";

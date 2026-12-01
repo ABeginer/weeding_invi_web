@@ -17,20 +17,32 @@ export const POST = route(async (req: Request) => {
       : null;
 
   if (!ref || ref.length > 200) return fail("Invalid ref", 400);
-  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 0) {
+  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) {
     return fail("Invalid amount", 400);
   }
   if (!receivedAt) return fail("Invalid receivedAt", 400);
 
   const client = db();
 
-  const { data: existing, error: existingError } = await client
+  // Ghi nhận giao dịch nguyên tử TRƯỚC để chống race condition trùng ref đồng thời
+  const { data: insertedTx, error: insertError } = await client
     .from("bank_transactions")
+    .insert({
+      ref,
+      amount_vnd: amount,
+      description,
+      received_at: receivedAt,
+      matched_order_id: null,
+    })
     .select("id")
-    .eq("ref", ref)
-    .maybeSingle();
-  if (existingError) throw existingError;
-  if (existing) return json({ ok: true, duplicate: true });
+    .single();
+
+  if (insertError) {
+    if (insertError.code === "23505") {
+      return json({ ok: true, duplicate: true });
+    }
+    throw insertError;
+  }
 
   let matchedOrderId: string | null = null;
   const code = findOrderCode(description);
@@ -43,7 +55,14 @@ export const POST = route(async (req: Request) => {
       .maybeSingle();
     if (orderError) throw orderError;
 
-    if (order && order.status === "pending" && amount >= (order.amount_vnd as number)) {
+    const expectedAmount = Number(order?.amount_vnd);
+    if (
+      order &&
+      order.status === "pending" &&
+      Number.isSafeInteger(expectedAmount) &&
+      expectedAmount > 0 &&
+      amount >= expectedAmount
+    ) {
       // Khóa/claim đơn hàng nguyên tử TRƯỚC khi nâng gói
       const { data: marked, error: markError } = await client
         .from("orders")
@@ -96,17 +115,13 @@ export const POST = route(async (req: Request) => {
     }
   }
 
-  const { error: insertError } = await client.from("bank_transactions").upsert(
-    {
-      ref,
-      amount_vnd: amount,
-      description,
-      received_at: receivedAt,
-      matched_order_id: matchedOrderId,
-    },
-    { onConflict: "ref", ignoreDuplicates: true },
-  );
-  if (insertError) throw insertError;
+  if (matchedOrderId && insertedTx?.id) {
+    const { error: linkError } = await client
+      .from("bank_transactions")
+      .update({ matched_order_id: matchedOrderId })
+      .eq("id", insertedTx.id);
+    if (linkError) throw linkError;
+  }
 
   return json({ ok: true, matched: matchedOrderId !== null });
 });

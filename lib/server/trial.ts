@@ -2,12 +2,52 @@ export const TRIAL_DURATION_DAYS = 5;
 export const TRIAL_MAX_GUESTS = 10;
 export const TRIAL_MAX_LIFETIME_GUESTS = 12;
 export const TRIAL_PUBLIC_VIEW_LIMIT = 50;
+export const TRIAL_EXPIRED_PERSONAL_VIEW_LIMIT = 10;
+
+export const TRIAL_EXPIRED_GUEST_ADD_MESSAGE =
+  "Bản dùng thử 5 ngày đã kết thúc. Vui lòng nâng cấp gói Standard (159.000đ) để tiếp tục thêm khách mời.";
 
 const CRAWLER_RE =
-  /bot|crawler|spider|facebookexternalhit|zalopc-preview|zalo-preview|zalobot|telegrambot|whatsapp|slack|discord|google-inspectiontool|bingpreview/i;
+  /facebookexternalhit|zalopc-preview|zalo-preview|zalobot|telegrambot|google-inspectiontool|bingpreview|googlebot/i;
 
 export function isLikelyCrawler(userAgent: string | null | undefined): boolean {
   return Boolean(userAgent && CRAWLER_RE.test(userAgent));
+}
+
+const VIEW_DEDUP_CACHE = new Map<string, number>();
+const VIEW_DEDUP_MAX_KEYS = 2000;
+const VIEW_DEDUP_DEFAULT_WINDOW_MS = 10 * 60_000;
+
+/**
+ * Khử trùng lặp lượt xem theo (scope, targetId, visitorKey) trong 10 phút
+ * để chống bot/F5 liên tục đốt sạch hạn mức 10-50 lượt xem của thiệp dùng thử/miễn phí.
+ */
+export function shouldCountViewForVisitor(
+  scope: "public-w" | "invite-m",
+  targetId: string,
+  visitorKey: string | null | undefined,
+  windowMs = VIEW_DEDUP_DEFAULT_WINDOW_MS,
+): boolean {
+  const normalizedVisitor = (visitorKey || "unknown").trim().slice(0, 120) || "unknown";
+  const now = Date.now();
+  const key = `${scope}:${targetId}:${normalizedVisitor}`;
+  const expiresAt = VIEW_DEDUP_CACHE.get(key);
+  if (expiresAt !== undefined && expiresAt > now) {
+    return false;
+  }
+
+  if (VIEW_DEDUP_CACHE.size >= VIEW_DEDUP_MAX_KEYS) {
+    for (const [k, exp] of VIEW_DEDUP_CACHE) {
+      if (exp <= now) VIEW_DEDUP_CACHE.delete(k);
+    }
+    if (VIEW_DEDUP_CACHE.size >= VIEW_DEDUP_MAX_KEYS) {
+      const oldest = VIEW_DEDUP_CACHE.keys().next().value;
+      if (oldest !== undefined) VIEW_DEDUP_CACHE.delete(oldest);
+    }
+  }
+
+  VIEW_DEDUP_CACHE.set(key, now + windowMs);
+  return true;
 }
 
 export const TRIAL_GUEST_LIMIT_MESSAGE =

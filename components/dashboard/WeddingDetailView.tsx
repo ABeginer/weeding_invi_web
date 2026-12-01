@@ -20,6 +20,7 @@ import {
   Lock,
   MailOpen,
   MessageSquareHeart,
+  MoreHorizontal,
   Smartphone,
   ShieldCheck,
   Tv,
@@ -52,7 +53,6 @@ import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { getTemplateSections } from "@/config/template-sections";
 import type { QuickFilter } from "./GuestTable";
 import { WeddingInfoEditor } from "./WeddingInfoEditor";
 
@@ -195,6 +195,35 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
   const [cloneConfirmOpen, setCloneConfirmOpen] = React.useState(false);
   const [checklistDismissed, setChecklistDismissed] = React.useState(false);
   const [videoExportOpen, setVideoExportOpen] = React.useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = React.useState(false);
+  const moreMenuRef = React.useRef<HTMLDivElement | null>(null);
+  const [returnFromPreview, setReturnFromPreview] = React.useState<{
+    tab: DetailTab;
+    scrollY: number;
+  }>({
+    tab: "info",
+    scrollY: 0,
+  });
+  const lastFailedAutoSaveRef = React.useRef<string | null>(null);
+  const latestDraftKeyRef = React.useRef<string>("");
+
+  React.useEffect(() => {
+    if (!moreMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMoreMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [moreMenuOpen]);
 
   const loadWedding = React.useCallback(async () => {
     setLoading(true);
@@ -270,12 +299,16 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
     [wedding],
   );
   const deferredDraftContent = React.useDeferredValue(draftContent);
+  const draftContentJson = React.useMemo(
+    () => (draftContent ? JSON.stringify(draftContent) : ""),
+    [draftContent],
+  );
 
   const isDirty = React.useMemo(() => {
     if (!wedding || !draftContent) return false;
     if (draftTemplateId !== wedding.templateId) return true;
-    return JSON.stringify(draftContent) !== savedContentJson;
-  }, [draftContent, draftTemplateId, savedContentJson, wedding]);
+    return draftContentJson !== savedContentJson;
+  }, [draftContent, draftContentJson, draftTemplateId, savedContentJson, wedding]);
 
   React.useEffect(() => {
     if (!isDirty) return;
@@ -287,74 +320,122 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isDirty]);
 
-  const handleSaveInfo = React.useCallback(async (contentOverride?: WeddingContent): Promise<boolean> => {
-    const targetContent = contentOverride ?? draftContent;
-    if (!wedding || !targetContent) return false;
-    setFieldErrors({});
-    setSaveError(null);
+  const currentDraftKey = React.useMemo(
+    () => (draftContentJson ? `${draftTemplateId}:${draftContentJson}` : ""),
+    [draftContentJson, draftTemplateId],
+  );
 
-    const parsed = weddingContentPatchSchema.safeParse({
-      templateId: draftTemplateId,
-      content: targetContent,
-    });
+  const [isXlDesktop, setIsXlDesktop] = React.useState(false);
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const sync = () => setIsXlDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
-    if (!parsed.success) {
-      const nextErrors: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const cleanPath = issue.path.filter((p) => p !== "content").join(".");
-        if (cleanPath && !nextErrors[cleanPath]) {
-          nextErrors[cleanPath] = issue.message;
-        }
+  React.useEffect(() => {
+    latestDraftKeyRef.current = currentDraftKey;
+  }, [currentDraftKey]);
+
+  const handleSaveInfo = React.useCallback(
+    async (
+      contentOverride?: WeddingContent,
+      options?: { silent?: boolean },
+    ): Promise<boolean> => {
+      const targetContent = contentOverride ?? draftContent;
+      if (!wedding || !targetContent) return false;
+      const requestDraftKey = `${draftTemplateId}:${JSON.stringify(targetContent)}`;
+      if (!options?.silent) {
+        setFieldErrors({});
+        setSaveError(null);
       }
-      setFieldErrors(nextErrors);
-      setSaveError(
-        parsed.error.issues[0]?.message ?? "Vui lòng kiểm tra lại thông tin thiệp cưới.",
-      );
-      return false;
-    }
 
-    setSavingInfo(true);
-    try {
-      const updated = await updateContent(wedding.id, {
-        templateId: parsed.data.templateId,
-        content: parsed.data.content,
+      const parsed = weddingContentPatchSchema.safeParse({
+        templateId: draftTemplateId,
+        content: targetContent,
       });
-      const normalized = normalizeWeddingContent(updated.content);
-      setWedding((prev) =>
-        prev
-          ? {
-            ...prev,
-            ...updated,
-            content: normalized,
-            events,
-            photos,
+
+      if (!parsed.success) {
+        lastFailedAutoSaveRef.current = requestDraftKey;
+        const nextErrors: Record<string, string> = {};
+        for (const issue of parsed.error.issues) {
+          const cleanPath = issue.path.filter((p) => p !== "content").join(".");
+          if (cleanPath && !nextErrors[cleanPath]) {
+            nextErrors[cleanPath] = issue.message;
           }
-          : null,
-      );
-      setDraftTemplateId(updated.templateId);
-      setDraftContent(normalized);
-      showToast("Đã lưu thông tin thiệp cưới", "success");
-      return true;
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        window.location.assign("/auth/login");
+        }
+        setFieldErrors(nextErrors);
+        setSaveError(
+          parsed.error.issues[0]?.message ?? "Vui lòng kiểm tra lại thông tin thiệp cưới.",
+        );
         return false;
       }
-      if (err instanceof ApiError && err.field) {
-        const cleanField = err.field.replace(/^content\./, "");
-        setFieldErrors({ [cleanField]: err.message });
+
+      setSavingInfo(true);
+      try {
+        const updated = await updateContent(wedding.id, {
+          templateId: parsed.data.templateId,
+          content: parsed.data.content,
+        });
+        const normalized = normalizeWeddingContent(updated.content);
+        lastFailedAutoSaveRef.current = null;
+        setFieldErrors({});
+        setSaveError(null);
+        setWedding((prev) =>
+          prev
+            ? {
+              ...prev,
+              ...updated,
+              content: normalized,
+              events,
+              photos,
+            }
+            : null,
+        );
+        if (!options?.silent || latestDraftKeyRef.current === requestDraftKey) {
+          setDraftTemplateId(updated.templateId);
+          setDraftContent(normalized);
+        }
+        if (!options?.silent) {
+          showToast("Đã lưu thông tin thiệp cưới", "success");
+        }
+        return true;
+      } catch (err) {
+        lastFailedAutoSaveRef.current = requestDraftKey;
+        if (err instanceof ApiError && err.status === 401) {
+          window.location.assign("/auth/login");
+          return false;
+        }
+        if (err instanceof ApiError && err.field) {
+          const cleanField = err.field.replace(/^content\./, "");
+          setFieldErrors({ [cleanField]: err.message });
+        }
+        setSaveError(
+          err instanceof Error ? err.message : "Không thể lưu thông tin thiệp.",
+        );
+        return false;
+      } finally {
+        setSavingInfo(false);
       }
-      setSaveError(
-        err instanceof Error ? err.message : "Không thể lưu thông tin thiệp.",
-      );
-      return false;
-    } finally {
-      setSavingInfo(false);
-    }
-  }, [draftContent, draftTemplateId, events, photos, showToast, wedding]);
+    },
+    [draftContent, draftTemplateId, events, photos, showToast, wedding],
+  );
+
+  // Tự động lưu toàn bộ thay đổi sau 900ms ngừng gõ (không cần bấm nút Lưu thủ công)
+  React.useEffect(() => {
+    if (!isDirty || savingInfo || !currentDraftKey) return;
+    if (lastFailedAutoSaveRef.current === currentDraftKey) return;
+    const timer = window.setTimeout(() => {
+      void handleSaveInfo(undefined, { silent: true });
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [currentDraftKey, handleSaveInfo, isDirty, savingInfo]);
 
   const handleResetDraft = () => {
     if (!wedding) return;
+    lastFailedAutoSaveRef.current = null;
     setDraftTemplateId(wedding.templateId);
     setDraftContent(wedding.content);
     setFieldErrors({});
@@ -363,11 +444,38 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
 
   const handleSelectTab = (nextTab: DetailTab) => {
     if (nextTab === activeTab) return;
-    if (isDirty && nextTab !== "preview" && nextTab !== "info") {
-      setPendingTab(nextTab);
+    if (isDirty && !savingInfo) {
+      void handleSaveInfo(undefined, { silent: true });
+    }
+    if (nextTab === "preview") {
+      setReturnFromPreview({
+        tab: activeTab,
+        scrollY: typeof window !== "undefined" ? window.scrollY : 0,
+      });
+      setActiveTab("preview");
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
       return;
     }
     setActiveTab(nextTab);
+  };
+
+  const handleToggleMobilePreview = () => {
+    if (activeTab === "preview") {
+      const { tab, scrollY } = returnFromPreview;
+      const targetTab = tab === "preview" ? "info" : tab;
+      setActiveTab(targetTab);
+      if (typeof window !== "undefined") {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            window.scrollTo({ top: scrollY, behavior: "auto" });
+          });
+        });
+      }
+      return;
+    }
+    handleSelectTab("preview");
   };
 
   const handleNavigateFromStats = (tab: DetailTab, filter?: QuickFilter, eventId?: string) => {
@@ -516,16 +624,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
           )}
         </div>
         <div className="flex items-center gap-1.5">
-          {isDirty && (
-            <button
-              type="button"
-              onClick={() => void handleSaveInfo()}
-              disabled={savingInfo}
-              className="inline-flex h-8 items-center justify-center rounded-lg border border-accent bg-accent px-2.5 text-[11px] font-semibold text-accent-fg disabled:opacity-60"
-            >
-              {savingInfo ? "Đang lưu…" : "Lưu"}
-            </button>
-          )}
           <button
             type="button"
             onClick={() => {
@@ -541,54 +639,6 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
       </div>
 
       <div className="mx-auto w-full">
-        <details className="mb-2 rounded-xl border border-border bg-surface px-3 py-2">
-          <summary className="cursor-pointer text-[11px] font-semibold text-fg">
-            Hiện / ẩn phần trên thiệp
-          </summary>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {[
-              ["album", "Album"],
-              ["albumQr", "QR album"],
-              ["gift", "Hộp quà"],
-              ["calendar", "Lịch"],
-              ["map", "Sự kiện"],
-              ["family", "Gia đình"],
-              ["dresscode", "Dress code"],
-              ["rsvp", "Xác nhận"],
-              ["music", "Nhạc"],
-              ["story", "Chuyện chúng mình"],
-            ]
-              .filter(([key]) =>
-                getTemplateSections(draftTemplateId, wedding.plan).sections.includes(key),
-              )
-              .map(([key, label]) => {
-                const hidden = (draftContent.hiddenSections ?? []).includes(key);
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() =>
-                      setDraftContent((previous) => {
-                        if (!previous) return previous;
-                        const current = new Set(previous.hiddenSections ?? []);
-                        if (current.has(key)) current.delete(key);
-                        else current.add(key);
-                        return { ...previous, hiddenSections: Array.from(current) };
-                      })
-                    }
-                    className={cn(
-                      "rounded-full border px-2 py-1 text-[10px] font-medium",
-                      hidden
-                        ? "border-border bg-bg text-fg-muted line-through"
-                        : "border-accent/40 bg-accent-soft text-accent-text",
-                    )}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-          </div>
-        </details>
         <PhoneFrame
           enableFloat={false}
           lockedScroll
@@ -617,7 +667,7 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-24 xl:pb-6">
       {/* Header */}
       <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
@@ -644,7 +694,7 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
             >
               Gói {getPlanLabel(wedding.plan)}
             </span>
-            {wedding.plan !== "vip" && (
+            {wedding.plan !== "vip" && !getWeddingTrialState(wedding).isTrial && (
               <button
                 type="button"
                 onClick={() => {
@@ -653,38 +703,13 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
                 }}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#B89B72]/50 bg-[#F4EFEA] px-3 py-0.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#FAF8F5]"
               >
-                <Crown className="h-3.5 w-3.5 text-[#B89B72]" />
+                <Crown className="h-3.5 w-3.5 text-[#B89B72]" aria-hidden="true" />
                 <span>
                   {wedding.parentWeddingId && wedding.plan === "free"
                     ? "Kích hoạt thiệp thứ 2 (39.000đ)"
                     : `Nâng cấp ${wedding.plan === "free" ? "Standard / Pro" : "lên Pro"}`}
                 </span>
               </button>
-            )}
-            {(wedding.plan === "pro" || wedding.plan === "vip") && !wedding.parentWeddingId && (
-              wedding.childWedding ? (
-                <Link
-                  href={`/dashboard/weddings/${wedding.childWedding.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C8AD7F]/60 bg-[#FAF3E3] px-3 py-0.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#F5E9CE]"
-                >
-                  <CopyPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Mở thiệp thứ 2 →</span>
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  disabled={cloningSecond}
-                  onClick={() => setCloneConfirmOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#C8AD7F]/60 bg-[#FAF3E3] px-3 py-0.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#F5E9CE] disabled:opacity-60"
-                >
-                  <CopyPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {cloningSecond
-                      ? "Đang tạo thiệp thứ 2..."
-                      : "Tách thiệp Nhà Gái / Nhà Trai (+39.000đ)"}
-                  </span>
-                </button>
-              )
             )}
             {isDirty && (
               <span className="rounded-full border border-accent/50 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-text">
@@ -718,45 +743,107 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Mở trang thiệp</span>
           </a>
-          {canExportInvitationVideo(wedding.plan) ? (
+
+          {/* Dropdown menu cho các thao tác nâng cao/phụ để header gọn gàng */}
+          <div ref={moreMenuRef} className="relative">
             <button
               type="button"
-              onClick={() => setVideoExportOpen(true)}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#B89B72]/60 bg-[#FAF3E3] px-3 text-sm font-medium text-[#7A1C24] transition-colors hover:bg-[#F5E9CE]"
-              title="Xuất 1 bản video thiệp động 9:16 gửi Zalo / Story"
+              onClick={() => setMoreMenuOpen((prev) => !prev)}
+              aria-expanded={moreMenuOpen}
+              aria-haspopup="menu"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-fg transition-colors hover:border-accent/60 hover:bg-surface-muted hover:text-accent-text"
             >
-              <Film className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Xuất video thiệp</span>
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+              <span>Thao tác khác</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setUpgradeTargetPlan("pro");
-                setUpgradeModalOpen(true);
-              }}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-[#D6CEC2] bg-[#F5F2EC] px-3 text-xs font-medium text-[#6B655E] transition-colors hover:border-[#7A1C24]/50 hover:text-[#7A1C24]"
-              title="Nâng cấp lên gói Standard để mở khóa xuất video thiệp 9:16"
-            >
-              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="line-through decoration-[#B5ACA0]">Xuất video thiệp</span>
-              <span className="rounded-full bg-[#7A1C24] px-2 py-0.5 text-[10px] font-semibold text-white">
-                Nâng cấp Standard
-              </span>
-            </button>
-          )}
-          {wedding.plan !== "free" && (
-            <a
-              href={`/led/${wedding.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-medium text-fg transition-colors hover:border-accent/60 hover:bg-surface-muted hover:text-accent-text"
-              title="Mở màn hình chiếu LED tiệc cưới"
-            >
-              <Tv className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
-              <span>Màn hình LED</span>
-            </a>
-          )}
+
+            {moreMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 z-40 mt-1.5 w-64 rounded-xl border border-border bg-surface p-1.5 shadow-xl"
+              >
+                {canExportInvitationVideo(wedding.plan) ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setVideoExportOpen(true);
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-surface-muted"
+                  >
+                    <Film className="h-4 w-4 shrink-0 text-[#7A1C24]" aria-hidden="true" />
+                    <span>Xuất video thiệp (9:16)</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setUpgradeTargetPlan("pro");
+                      setUpgradeModalOpen(true);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Xuất video thiệp</span>
+                    </span>
+                    <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent-text">
+                      Standard
+                    </span>
+                  </button>
+                )}
+
+                {(wedding.plan === "pro" || wedding.plan === "vip") && !wedding.parentWeddingId && (
+                  wedding.childWedding ? (
+                    <Link
+                      href={`/dashboard/weddings/${wedding.childWedding.id}`}
+                      role="menuitem"
+                      onClick={() => setMoreMenuOpen(false)}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-surface-muted"
+                    >
+                      <CopyPlus className="h-4 w-4 shrink-0 text-[#7A1C24]" aria-hidden="true" />
+                      <span>Mở thiệp thứ 2 →</span>
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={cloningSecond}
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setCloneConfirmOpen(true);
+                      }}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-surface-muted disabled:opacity-60"
+                    >
+                      <CopyPlus className="h-4 w-4 shrink-0 text-[#7A1C24]" aria-hidden="true" />
+                      <span>
+                        {cloningSecond
+                          ? "Đang tạo thiệp thứ 2..."
+                          : "Tách thiệp Nhà Gái / Nhà Trai (+39k)"}
+                      </span>
+                    </button>
+                  )
+                )}
+
+                {wedding.plan !== "free" && (
+                  <a
+                    href={`/led/${wedding.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    role="menuitem"
+                    onClick={() => setMoreMenuOpen(false)}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-fg transition-colors hover:bg-surface-muted"
+                  >
+                    <Tv className="h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
+                    <span>Mở màn hình LED tiệc cưới</span>
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -836,94 +923,95 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
         );
       })()}
 
-      {/* Banner trạng thái Dùng thử 5 ngày / Khóa mềm Standard */}
+      {/* Banner trạng thái Dùng thử 5 ngày gọn gàng: chỉ hiện số view, số khách + nút nâng cấp */}
       {(() => {
         const trialState = getWeddingTrialState(wedding);
         if (!trialState.isTrial) return null;
         return (
-          <div className="flex flex-col gap-3 rounded-2xl border border-[#C8AD7F]/60 bg-[#FAF3E3] p-4 text-xs text-[#3D2E1A] sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-full bg-[#7A1C24] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-[#C8AD7F]/60 bg-[#FAF3E3] px-4 py-3 text-sm text-[#3D2E1A] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                <span className="inline-flex items-center rounded-full bg-[#7A1C24] px-3 py-1 text-sm font-semibold text-white sm:text-xs">
                   {trialState.isLocked
                     ? trialState.mode === "trial_expired_views"
-                      ? `Đã đạt ${TRIAL_PUBLIC_VIEW_LIMIT}/${TRIAL_PUBLIC_VIEW_LIMIT} lượt xem link chung`
+                      ? `Đã đạt ${TRIAL_PUBLIC_VIEW_LIMIT}/${TRIAL_PUBLIC_VIEW_LIMIT} lượt xem`
                       : "Hết 5 ngày dùng thử"
-                    : `Bản dùng thử · Còn ${trialState.daysRemaining} ngày`}
+                    : `Dùng thử · Còn ${trialState.daysRemaining} ngày`}
                 </span>
-                <span className="text-[11px] font-medium text-[#6B5A42]">
+                <span className="text-sm font-medium text-[#574938]">
                   Link chung: {trialState.publicViewsUsed}/{trialState.publicViewsLimit} lượt xem · Tối đa 10 khách mời
                 </span>
               </div>
-              <p className="leading-relaxed text-[#574938]">
-                Thiệp của hai bạn đang được bạn bè đón nhận nhiệt tình! Kích hoạt bản chính thức Standard (159.000đ) để gỡ nhãn dùng thử, mở khóa không giới hạn lượt xem và tạo danh sách khách mời thoải mái — toàn bộ ảnh, thông tin và lời chúc hai bạn đã chuẩn bị vẫn được giữ nguyên 100%.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setUpgradeTargetPlan("pro");
-                setUpgradeModalOpen(true);
-              }}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#5E141B]"
-            >
-              <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => {
+                  setUpgradeTargetPlan("pro");
+                  setUpgradeModalOpen(true);
+                }}
+                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-5 text-base font-semibold text-white shadow-xs transition hover:bg-[#5E141B] sm:h-10 sm:text-sm"
+              >
+              <Crown className="h-4 w-4" aria-hidden="true" />
               <span>Kích hoạt Standard (159.000đ)</span>
             </button>
           </div>
         );
       })()}
 
-      {/* Thanh tab ngang trên màn hình nhỏ / tablet */}
-      <nav
-        aria-label="Mục quản lý thiệp (di động)"
-        className="-mx-4 overflow-x-auto border-b border-border px-4 lg:hidden"
-      >
-        <div className="flex min-w-max gap-1">
-          {[
-            SIDEBAR_TABS[0],
-            { id: "preview" as const, label: "Xem trước", Icon: Smartphone, badge: undefined },
-            ...SIDEBAR_TABS.slice(1),
-          ].map(({ id, label, Icon, badge }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => handleSelectTab(id)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-medium whitespace-nowrap transition-colors sm:text-sm",
-                  active
-                    ? "border-accent text-accent-text"
-                    : "border-transparent text-fg-muted hover:border-border hover:text-fg",
-                )}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                <span>{label}</span>
-                {badge && (
-                  <span className="rounded bg-[#B89B72]/20 px-1.5 py-0.2 text-[9px] font-bold text-[#8A6D3B]">
-                    {badge}
-                  </span>
-                )}
-                {id === "info" && isDirty && (
-                  <span
-                    className="h-2 w-2 rounded-full bg-accent"
-                    aria-label="Có thay đổi chưa lưu"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Thanh tab ngang trên màn hình nhỏ / tablet kèm chỉ báo cuộn phải */}
+      <div className="relative -mx-4 lg:hidden">
+        <nav
+          aria-label="Mục quản lý thiệp (di động)"
+          className="overflow-x-auto border-b border-border px-4 pr-10"
+        >
+          <div className="flex min-w-max gap-1">
+            {[
+              SIDEBAR_TABS[0],
+              { id: "preview" as const, label: "Xem trước", Icon: Smartphone, badge: undefined },
+              ...SIDEBAR_TABS.slice(1),
+            ].map(({ id, label, Icon, badge }) => {
+              const active = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handleSelectTab(id)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1.5 border-b-2 px-3.5 py-3 text-base font-medium whitespace-nowrap transition-colors sm:text-sm",
+                    active
+                      ? "border-accent text-accent-text"
+                      : "border-transparent text-fg-muted hover:border-border hover:text-fg",
+                  )}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span>{label}</span>
+                  {badge && (
+                    <span className="rounded bg-[#B89B72]/20 px-1.5 py-0.2 text-[9px] font-bold text-[#8A6D3B]">
+                      {badge}
+                    </span>
+                  )}
+                  {id === "info" && isDirty && (
+                    <span
+                      className="h-2 w-2 rounded-full bg-accent"
+                      aria-label="Có thay đổi chưa lưu"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-bg via-bg/80 to-transparent"
+        />
+      </div>
 
-      {/* Bố cục desktop: Menu trái | Nội dung chính | Xem trước cố định phải (khi chỉnh nội dung) */}
+      {/* Bố cục desktop: 2 cột ở lg (1024px) tránh ép cột giữa, 3 cột kèm Phone Preview từ xl (1280px) */}
       <div
         className={cn(
           "grid grid-cols-1 gap-6 lg:items-start",
           showLivePhoneAside
-            ? "lg:grid-cols-[204px_minmax(0,1fr)_316px] xl:grid-cols-[216px_minmax(0,1fr)_356px]"
+            ? "lg:grid-cols-[204px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,1fr)_356px]"
             : "lg:grid-cols-[204px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,1fr)]",
         )}
       >
@@ -935,46 +1023,63 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
             {CORE_SIDEBAR_TABS.map(({ id, label, Icon, badge }) => {
               const active = activeTab === id;
               return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => handleSelectTab(id)}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors",
-                    active
-                      ? "bg-accent text-accent-fg font-semibold"
-                      : "text-fg-muted hover:bg-surface-muted hover:text-fg",
+                <React.Fragment key={id}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTab(id)}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors",
+                      active
+                        ? "bg-accent text-accent-fg font-semibold"
+                        : "text-fg-muted hover:bg-surface-muted hover:text-fg",
+                    )}
+                  >
+                    <span className="flex items-center gap-2.5 whitespace-nowrap">
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{label}</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {badge && (
+                        <span
+                          className={cn(
+                            "rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wide",
+                            active
+                              ? "bg-white/20 text-white"
+                              : "bg-[#B89B72]/20 text-[#8A6D3B]",
+                          )}
+                        >
+                          {badge}
+                        </span>
+                      )}
+                      {id === "info" && isDirty && (
+                        <span
+                          className={cn(
+                            "h-2 w-2 shrink-0 rounded-full",
+                            active ? "bg-accent-fg" : "bg-accent",
+                          )}
+                          aria-label="Chưa lưu"
+                        />
+                      )}
+                    </div>
+                  </button>
+                  {id === "info" && (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectTab("preview")}
+                      aria-current={activeTab === "preview" ? "page" : undefined}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors xl:hidden",
+                        activeTab === "preview"
+                          ? "bg-accent text-accent-fg font-semibold"
+                          : "text-fg-muted hover:bg-surface-muted hover:text-fg",
+                      )}
+                    >
+                      <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Xem trước</span>
+                    </button>
                   )}
-                >
-                  <span className="flex items-center gap-2.5 whitespace-nowrap">
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{label}</span>
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {badge && (
-                      <span
-                        className={cn(
-                          "rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wide",
-                          active
-                            ? "bg-white/20 text-white"
-                            : "bg-[#B89B72]/20 text-[#8A6D3B]",
-                        )}
-                      >
-                        {badge}
-                      </span>
-                    )}
-                    {id === "info" && isDirty && (
-                      <span
-                        className={cn(
-                          "h-2 w-2 shrink-0 rounded-full",
-                          active ? "bg-accent-fg" : "bg-accent",
-                        )}
-                        aria-label="Chưa lưu"
-                      />
-                    )}
-                  </div>
-                </button>
+                </React.Fragment>
               );
             })}
 
@@ -1137,6 +1242,7 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
               weddingId={wedding.id}
               plan={wedding.plan}
               isTrial={getWeddingTrialState(wedding).isTrial}
+              isTrialExpired={getWeddingTrialState(wedding).mode === "trial_expired_time"}
               onRequestUpgrade={() => {
                 setUpgradeTargetPlan("pro");
                 setUpgradeModalOpen(true);
@@ -1195,9 +1301,58 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
           )}
         </section>
 
-        <aside className={cn("hidden", showLivePhoneAside && "lg:block")}>
-          <div className="sticky top-16">{renderPhonePreviewCard()}</div>
-        </aside>
+        {isXlDesktop && showLivePhoneAside && (
+          <aside className="hidden xl:block">
+            <div className="sticky top-16">{renderPhonePreviewCard()}</div>
+          </aside>
+        )}
+      </div>
+
+      {/* Thanh cố định đáy màn hình (< xl): Trạng thái tự động lưu + Nút Xem thử thiệp / Quay về */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg md:backdrop-blur-md xl:hidden">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-fg-muted">
+            {savingInfo ? (
+              <>
+                <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden="true" />
+                <span className="truncate">Đang tự động lưu…</span>
+              </>
+            ) : saveError ? (
+              <>
+                <AlertCircle className="h-4 w-4 shrink-0 text-danger-fg" aria-hidden="true" />
+                <span className="truncate text-danger-fg">Chưa lưu được</span>
+              </>
+            ) : (
+              <>
+                <Check className="h-4 w-4 shrink-0 text-success-fg" aria-hidden="true" />
+                <span className="truncate">Đã tự động lưu</span>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleMobilePreview}
+            className={cn(
+              "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-base font-semibold shadow-sm transition-colors sm:text-sm",
+              activeTab === "preview"
+                ? "border border-border bg-bg text-fg hover:bg-surface-muted"
+                : "bg-[#7A1C24] text-white hover:bg-[#5E141B]",
+            )}
+          >
+            {activeTab === "preview" ? (
+              <>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Quay về</span>
+              </>
+            ) : (
+              <>
+                <Smartphone className="h-4 w-4" aria-hidden="true" />
+                <span>Xem thử thiệp</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Hộp thoại xác nhận khi có thay đổi chưa lưu ở tab Thông tin cưới */}

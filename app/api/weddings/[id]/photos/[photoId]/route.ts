@@ -69,10 +69,33 @@ export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
     nextContent.groomPhotoId !== currentContent.groomPhotoId ||
     nextContent.bridePhotoId !== currentContent.bridePhotoId
   ) {
+    const rawPrevContent =
+      wedding.content && typeof wedding.content === "object"
+        ? (wedding.content as Record<string, unknown>)
+        : {};
+    const mergedContent: Record<string, unknown> = {
+      ...nextContent,
+      ...(typeof rawPrevContent.suspended === "boolean"
+        ? { suspended: rawPrevContent.suspended }
+        : {}),
+      ...(typeof rawPrevContent.sharePinFailCount === "number"
+        ? { sharePinFailCount: rawPrevContent.sharePinFailCount }
+        : {}),
+      ...(typeof rawPrevContent.sharePinLockedUntil === "string"
+        ? { sharePinLockedUntil: rawPrevContent.sharePinLockedUntil }
+        : {}),
+      ...(typeof rawPrevContent.trialReminder1dSentAt === "string"
+        ? { trialReminder1dSentAt: rawPrevContent.trialReminder1dSentAt }
+        : {}),
+      ...(typeof rawPrevContent.trialExpiredEmailSentAt === "string"
+        ? { trialExpiredEmailSentAt: rawPrevContent.trialExpiredEmailSentAt }
+        : {}),
+    };
+
     const { error: updateError } = await client
       .from("weddings")
       .update({
-        content: nextContent,
+        content: mergedContent,
         updated_at: new Date().toISOString(),
       })
       .eq("id", wedding.id)

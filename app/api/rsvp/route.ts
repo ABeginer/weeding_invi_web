@@ -3,7 +3,12 @@ import { db } from "@/lib/server/supabase";
 import { fail, json, readBody, route, SLUG_RE, text } from "@/lib/server/http";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { verifyTurnstileToken } from "@/lib/server/turnstile";
-import { isWeddingSuspended, isWeddingSuspendedRow } from "@/lib/server/weddings";
+import { isWeddingSuspendedRow } from "@/lib/server/weddings";
+import {
+  getWeddingTrialState,
+  TRIAL_GUEST_LIMIT_MESSAGE,
+  TRIAL_MAX_GUESTS,
+} from "@/lib/server/trial";
 import { scheduleRsvpNotification } from "@/lib/server/rsvp-notify";
 import { normalizeAuthorKey, saveWishOnce } from "@/lib/server/wishes";
 import { parseDiet, parsePlusOnes, sanitizeSongRequest } from "@/lib/rsvp-input";
@@ -50,7 +55,9 @@ export const POST = route(async (req: Request) => {
     return json({ ok: true, success: true });
   }
 
-  const captcha = await verifyTurnstileToken(req, body?.turnstileToken);
+  const captcha = await verifyTurnstileToken(req, body?.turnstileToken, {
+    expectedAction: "rsvp-wish",
+  });
   if (!captcha.ok) {
     return fail(
       captcha.error ?? "Xác thực chống spam không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
@@ -98,8 +105,64 @@ export const POST = route(async (req: Request) => {
 
     if (guestLookupError) throw guestLookupError;
     if (!guestLookup) return fail("Link không hợp lệ.", 404);
-    if (await isWeddingSuspended(guestLookup.wedding_id)) {
+
+    // Gộp kiểm tra suspended + ẩn mục RSVP + thiệp phụ + trial + owner_id trong 1 truy vấn duy nhất
+    let { data: guestWeddingRow, error: guestWeddingErr } = await client
+      .from("weddings")
+      .select("owner_id, plan, parent_wedding_id, trial_plan, trial_expires_at, public_view_count, suspended, content")
+      .eq("id", guestLookup.wedding_id)
+      .maybeSingle();
+
+    if (
+      guestWeddingErr &&
+      (guestWeddingErr.code === "42703" ||
+        guestWeddingErr.code === "PGRST204" ||
+        /\btrial_plan\b|\btrial_expires_at\b|\bpublic_view_count\b|\bparent_wedding_id\b|\bsuspended\b/i.test(
+          guestWeddingErr.message ?? "",
+        ))
+    ) {
+      const fallback = await client
+        .from("weddings")
+        .select("owner_id, plan, content")
+        .eq("id", guestLookup.wedding_id)
+        .maybeSingle();
+      guestWeddingRow = fallback.data as typeof guestWeddingRow;
+      guestWeddingErr = fallback.error;
+    }
+    if (guestWeddingErr) throw guestWeddingErr;
+    if (!guestWeddingRow) return fail("Link không hợp lệ.", 404);
+
+    const guestWeddingRecord = guestWeddingRow as Record<string, unknown>;
+    if (isWeddingSuspendedRow(guestWeddingRecord)) {
       return fail("Thiệp cưới này đang tạm khoá.", 403);
+    }
+    const guestWeddingContent =
+      guestWeddingRecord.content && typeof guestWeddingRecord.content === "object"
+        ? (guestWeddingRecord.content as Record<string, unknown>)
+        : {};
+    const guestHiddenSections = Array.isArray(guestWeddingContent.hiddenSections)
+      ? (guestWeddingContent.hiddenSections as string[])
+      : [];
+    if (guestHiddenSections.includes("rsvp")) {
+      return fail("Thiệp cưới này đã tắt mục xác nhận tham dự.", 403);
+    }
+    if (guestWeddingRecord.parent_wedding_id && guestWeddingRecord.plan === "free") {
+      return fail("Thiệp phụ chưa được kích hoạt thanh toán.", 403);
+    }
+    const guestTrialState = getWeddingTrialState({
+      plan: typeof guestWeddingRecord.plan === "string" ? guestWeddingRecord.plan : "free",
+      trial_plan: typeof guestWeddingRecord.trial_plan === "string" ? guestWeddingRecord.trial_plan : null,
+      trial_expires_at:
+        typeof guestWeddingRecord.trial_expires_at === "string"
+          ? guestWeddingRecord.trial_expires_at
+          : null,
+      public_view_count:
+        typeof guestWeddingRecord.public_view_count === "number"
+          ? guestWeddingRecord.public_view_count
+          : 0,
+    });
+    if (guestTrialState.isLocked) {
+      return fail("Thiệp dùng thử đã hết hạn hoặc đạt giới hạn lượt xem.", 403);
     }
 
     const fullUpdate = {
@@ -154,19 +217,13 @@ export const POST = route(async (req: Request) => {
     const data = res.data;
     let wishSaved = false;
     if (wishMessage) {
-      const { data: contentRow } = await client
-        .from("weddings")
-        .select("content")
-        .eq("id", data.wedding_id)
-        .maybeSingle();
-      const content = (contentRow?.content ?? {}) as Record<string, unknown>;
       const saved = await saveWishOnce(client, {
         weddingId: data.wedding_id,
         guestId: data.id,
         authorKey: `guest:${data.id}`,
         name: data.name,
         message: wishMessage,
-        autoApprove: content.wishApprovalMode === "auto",
+        autoApprove: guestWeddingContent.wishApprovalMode === "auto",
       }).catch(() => null);
       wishSaved = saved?.saved === true;
     }
@@ -177,6 +234,11 @@ export const POST = route(async (req: Request) => {
       status,
       plusOnes: resolvedPlusOnes,
       wishMessage,
+      prefetchedOwnerId:
+        typeof guestWeddingRecord.owner_id === "string"
+          ? guestWeddingRecord.owner_id
+          : null,
+      prefetchedNotifyEnabled: guestWeddingContent.notifyRsvpEmail === true,
     });
 
     return json({ ok: true, slug: data.slug, wishSaved });
@@ -190,7 +252,7 @@ export const POST = route(async (req: Request) => {
 
   const { data: weddingRow, error: weddingError } = await client
     .from("weddings")
-    .select("id, owner_id, plan, suspended, content")
+    .select("id, owner_id, plan, suspended, content, trial_plan, trial_expires_at, public_view_count, parent_wedding_id")
     .eq("slug", weddingSlugCheck.slug)
     .maybeSingle();
 
@@ -200,8 +262,30 @@ export const POST = route(async (req: Request) => {
     return fail("Thiệp cưới này đang tạm khoá.", 403);
   }
 
+  const weddingContent = (weddingRow.content ?? {}) as Record<string, unknown>;
+  const hiddenSections = Array.isArray(weddingContent.hiddenSections)
+    ? (weddingContent.hiddenSections as string[])
+    : [];
+  if (hiddenSections.includes("rsvp")) {
+    return fail("Chủ thiệp đã tắt tính năng xác nhận tham dự.", 403);
+  }
+
   const plan = ((weddingRow.plan as WeddingPlan | null) ?? "free") satisfies WeddingPlan;
-  const maxGuests = getPlanLimits(plan).guests;
+  if (weddingRow.parent_wedding_id && plan === "free") {
+    return fail("Thiệp cưới này chưa được kích hoạt.", 403);
+  }
+
+  const trialState = getWeddingTrialState(weddingRow);
+  if (trialState.isLocked) {
+    return fail("Thiệp cưới này đã hết thời gian dùng thử.", 403);
+  }
+  if (plan === "free" && !trialState.isTrial) {
+    return fail("Link thiệp chung chỉ hỗ trợ từ gói Standard trở lên.", 403);
+  }
+
+  const maxGuests = trialState.isTrial
+    ? TRIAL_MAX_GUESTS
+    : getPlanLimits(plan).guests;
   if (maxGuests !== null) {
     const { count, error: countError } = await client
       .from("guests")
@@ -210,7 +294,10 @@ export const POST = route(async (req: Request) => {
 
     if (countError) throw countError;
     if ((count ?? 0) >= maxGuests) {
-      return fail(getGuestLimitMessage(plan), 403);
+      return fail(
+        trialState.isTrial ? TRIAL_GUEST_LIMIT_MESSAGE : getGuestLimitMessage(plan),
+        403,
+      );
     }
   }
 
@@ -257,11 +344,18 @@ export const POST = route(async (req: Request) => {
     res = await client.from("guests").insert(baseInsert).select("id, slug").single();
   }
 
-  if (res.error) throw res.error;
+  if (res.error) {
+    if (res.error.code === "P0001") {
+      return fail(
+        trialState.isTrial ? TRIAL_GUEST_LIMIT_MESSAGE : getGuestLimitMessage(plan),
+        403,
+      );
+    }
+    throw res.error;
+  }
   if (!res.data) return fail("Không thể lưu xác nhận tham dự.", 500);
 
   const data = res.data;
-  const weddingContent = (weddingRow.content ?? {}) as Record<string, unknown>;
   let wishSaved = false;
   if (wishMessage) {
     const saved = await saveWishOnce(client, {

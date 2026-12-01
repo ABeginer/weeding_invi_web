@@ -26,7 +26,9 @@ function isMissingV4GuestColumns(error: unknown): boolean {
 
 export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id, user.email);
+  const wedding = await getOwnedWedding(id, user.id, user.email, {
+    emailVerified: user.emailVerified,
+  });
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const client = db();

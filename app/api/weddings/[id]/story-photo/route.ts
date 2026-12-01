@@ -8,9 +8,11 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import {
   buildStoryPhotoStorageKey,
   detectImageMimeFromBytes,
+  listStorageKeysByPrefix,
   putPhotoObject,
 } from "@/lib/server/storage";
 import { getOwnedWedding } from "@/lib/server/weddings";
+import { getWeddingTrialState } from "@/lib/server/trial";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -25,8 +27,17 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
   const wedding = await getOwnedWedding(id, user.id);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
-  if (wedding.plan === "free") {
-    return fail("Tính năng Chuyện chúng mình dành cho gói Standard và Pro.", 403);
+  if (getWeddingTrialState(wedding).effectivePlan === "free") {
+    return fail("Tính năng Chuyện chúng mình dành cho bản dùng thử 5 ngày và gói Standard / Pro.", 403);
+  }
+
+  // Giới hạn cứng tối đa 15 ảnh kỷ niệm/thiệp trực tiếp trên R2 để chống rác lưu trữ vô hạn
+  const existingStoryKeys = await listStorageKeysByPrefix(
+    `weddings/${wedding.id}/story/`,
+    16,
+  ).catch(() => []);
+  if (existingStoryKeys.length >= 15) {
+    return fail("Mỗi thiệp chỉ hỗ trợ tối đa 15 ảnh kỷ niệm trong Chuyện chúng mình.", 403);
   }
 
   let formData: FormData;

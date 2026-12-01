@@ -413,6 +413,7 @@ export function GuestUploadPortal({
           {turnstileRequired && (
             <div className="flex justify-center pt-1">
               <TurnstileWidget
+                action="guest-photo"
                 theme="light"
                 onTokenChange={setTurnstileToken}
                 resetSignal={turnstileResetSignal}

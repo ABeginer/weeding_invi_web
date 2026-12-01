@@ -1,7 +1,7 @@
 import { db } from "@/lib/server/supabase";
 import { fail, json, route, SLUG_RE } from "@/lib/server/http";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
-import { getGuestVisibleEvents, isWeddingSuspended } from "@/lib/server/weddings";
+import { getGuestVisibleEvents, isWeddingSuspendedRow } from "@/lib/server/weddings";
 import type { GuestDiet, GuestStatus } from "@/lib/types";
 
 const GUEST_BASE_COLUMNS = "id, wedding_id, name, status";
@@ -72,11 +72,23 @@ export const GET = route(
     }
 
     if (!row) return fail("Link không hợp lệ.", 404);
-    if (await isWeddingSuspended(row.wedding_id)) {
+
+    // Gộp kiểm tra suspended + thiệp phụ + danh sách sự kiện vào 1 RTT song song
+    const [{ data: weddingCheck }, events] = await Promise.all([
+      client
+        .from("weddings")
+        .select("plan, parent_wedding_id, suspended, content")
+        .eq("id", row.wedding_id)
+        .maybeSingle(),
+      getGuestVisibleEvents(row.wedding_id, row.id),
+    ]);
+
+    if (!weddingCheck || isWeddingSuspendedRow(weddingCheck)) {
       return fail("Link không hợp lệ.", 404);
     }
-
-    const events = await getGuestVisibleEvents(row.wedding_id, row.id);
+    if (weddingCheck.parent_wedding_id && weddingCheck.plan === "free") {
+      return fail("Thiệp thứ 2 cần kích hoạt phụ phí 39.000đ để mở cho khách mời.", 403);
+    }
 
     return json(
       {

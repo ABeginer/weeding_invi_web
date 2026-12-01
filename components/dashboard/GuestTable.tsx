@@ -28,7 +28,11 @@ import {
 } from "lucide-react";
 import { getPlanLabel, getPlanLimits } from "@/config/plans";
 import { buildInviteShareMessage } from "@/config/share-templates";
-import { TRIAL_GUEST_LIMIT_MESSAGE, TRIAL_MAX_GUESTS } from "@/lib/server/trial";
+import {
+  TRIAL_EXPIRED_GUEST_ADD_MESSAGE,
+  TRIAL_GUEST_LIMIT_MESSAGE,
+  TRIAL_MAX_GUESTS,
+} from "@/lib/server/trial";
 import {
   ApiError,
   buildGuestLink,
@@ -90,6 +94,7 @@ interface GuestTableProps {
   weddingId: string;
   plan: WeddingPlan;
   isTrial?: boolean;
+  isTrialExpired?: boolean;
   onRequestUpgrade?: () => void;
   events: WeddingEvent[];
   mealMode?: "meat" | "veg" | "both";
@@ -148,6 +153,7 @@ export function GuestTable({
   weddingId,
   plan,
   isTrial = false,
+  isTrialExpired = false,
   onRequestUpgrade,
   events,
   mealMode = "meat",
@@ -345,7 +351,7 @@ export function GuestTable({
   const limits = getPlanLimits(plan);
   const guestLimit = isTrial && plan === "free" ? TRIAL_MAX_GUESTS : limits.guests;
   const reachedGuestLimit =
-    guestLimit !== null && !loading && total >= guestLimit;
+    isTrialExpired || (guestLimit !== null && !loading && total >= guestLimit);
 
   // Toggle Sent Status manually & persist directly to Supabase
   const toggleSentStatus = React.useCallback(
@@ -1095,9 +1101,11 @@ export function GuestTable({
           className="flex flex-col gap-2.5 rounded-2xl border border-[#C8AD7F]/60 bg-[#FAF3E3] px-4 py-3 text-xs text-[#4A3720] sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="leading-relaxed">
-            {isTrial
-              ? TRIAL_GUEST_LIMIT_MESSAGE
-              : `Gói Miễn phí hỗ trợ tối đa ${guestLimit} khách mời. Nâng cấp gói Standard (159.000đ) để tạo không giới hạn khách mời.`}
+            {isTrialExpired
+              ? TRIAL_EXPIRED_GUEST_ADD_MESSAGE
+              : isTrial
+                ? TRIAL_GUEST_LIMIT_MESSAGE
+                : `Gói Miễn phí hỗ trợ tối đa ${guestLimit} khách mời. Nâng cấp gói Standard (159.000đ) để tạo không giới hạn khách mời.`}
           </p>
           {onRequestUpgrade && (
             <button
@@ -1220,8 +1228,13 @@ export function GuestTable({
         </div>
       </div>
 
-      {/* B. Sticky Quick Filter & Search Bar (gọn 1 dòng trên Mobile, bung đủ trên Desktop) */}
-      <div className="sticky top-14 z-20 rounded-2xl border border-[#E8E2D9] bg-white p-3 sm:p-4 shadow-xs sm:backdrop-blur-md space-y-2.5 sm:space-y-3">
+      {/* B. Sticky Quick Filter & Search Bar (bỏ sticky trên Mobile khi bung bộ lọc tránh che nửa màn hình) */}
+      <div
+        className={cn(
+          "z-20 rounded-2xl border border-[#E8E2D9] bg-white p-3 sm:p-4 shadow-xs sm:backdrop-blur-md space-y-2.5 sm:space-y-3",
+          mobileFiltersOpen ? "relative sm:sticky sm:top-14" : "sticky top-14",
+        )}
+      >
         <div className="flex items-center gap-2 sm:justify-between">
           {/* Search input */}
           <div className="relative flex-1 sm:w-80 sm:flex-none">
@@ -1234,15 +1247,16 @@ export function GuestTable({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm tên khách, SĐT, số bàn..."
-              className="h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] pr-8 pl-10 text-xs text-[#1F1D1A] placeholder:text-[#6B655E]/70 outline-none transition-colors focus:border-[#7A1C24] focus:bg-white focus:ring-1 focus:ring-[#7A1C24]"
+              className="h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] pr-10 pl-10 text-base text-[#1F1D1A] placeholder:text-[#6B655E]/70 outline-none transition-colors focus:border-[#7A1C24] focus:bg-white focus:ring-1 focus:ring-[#7A1C24] sm:text-xs"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#6B655E] hover:text-[#1F1D1A]"
+                aria-label="Xóa từ khóa tìm kiếm"
+                className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#6B655E] hover:bg-[#E8E2D9]/50 hover:text-[#1F1D1A]"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -2083,12 +2097,13 @@ export function GuestTable({
                               type="button"
                               onClick={() => handleCopyLink(guest)}
                               title={isCopied ? "Đã chép link thiệp" : "Chỉ sao chép liên kết"}
+                              aria-label={isCopied ? "Đã chép link thiệp" : `Sao chép đường dẫn thiệp của ${guest.name}`}
                               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#E8E2D9] bg-white text-[#6B655E] transition-colors hover:border-[#B89B72] hover:bg-[#FAF8F5] hover:text-[#1F1D1A]"
                             >
                               {isCopied ? (
-                                <Check className="h-3.5 w-3.5 text-[#2F6F4E]" />
+                                <Check className="h-3.5 w-3.5 text-[#2F6F4E]" aria-hidden="true" />
                               ) : (
-                                <Copy className="h-3.5 w-3.5" />
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                               )}
                             </button>
 
@@ -2098,9 +2113,10 @@ export function GuestTable({
                               target="_blank"
                               rel="noopener noreferrer"
                               title="Xem thiệp riêng của khách này"
+                              aria-label={`Xem thiệp riêng của ${guest.name}`}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8E2D9] bg-white text-[#6B655E] transition-colors hover:border-[#7A1C24] hover:bg-[#FAF8F5] hover:text-[#7A1C24]"
                             >
-                              <ExternalLink className="h-3.5 w-3.5" />
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                             </a>
 
                             {/* Sửa thông tin */}
@@ -2108,9 +2124,10 @@ export function GuestTable({
                               type="button"
                               onClick={() => openEditDialog(guest)}
                               title="Sửa tên / vai vế / số bàn"
+                              aria-label={`Sửa thông tin khách ${guest.name}`}
                               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#E8E2D9] bg-white text-[#6B655E] transition-colors hover:border-[#B89B72] hover:bg-[#FAF8F5] hover:text-[#1F1D1A]"
                             >
-                              <Pencil className="h-3.5 w-3.5" />
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
 
                             {/* Xóa khách */}
@@ -2118,9 +2135,10 @@ export function GuestTable({
                               type="button"
                               onClick={() => setDeletingGuest(guest)}
                               title="Xóa khách mời"
+                              aria-label={`Xóa khách mời ${guest.name}`}
                               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#ECCFCF] bg-white text-[#9E3B3B] transition-colors hover:bg-[#FBEFEF]"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -2277,9 +2295,9 @@ export function GuestTable({
                     {showCopyInviteHint && guest.id === firstUnsentGuestId && (
                       <div
                         role="tooltip"
-                        className="absolute -top-11 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1F1D1A] px-3.5 py-1.5 text-xs text-[#FAF8F5] shadow-lg backdrop-blur-xs"
+                        className="absolute -top-12 left-1/2 z-50 flex w-max max-w-[calc(100vw-2.5rem)] -translate-x-1/2 items-center gap-1.5 whitespace-normal rounded-2xl bg-[#1F1D1A] px-3.5 py-1.5 text-center text-xs text-[#FAF8F5] shadow-lg"
                       >
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#B89B72]" aria-hidden="true" />
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B89B72]" aria-hidden="true" />
                         <span>Bấm để copy sẵn lời mời đúng vai vế + link Zalo</span>
                         <button
                           type="button"
@@ -2287,10 +2305,10 @@ export function GuestTable({
                             e.stopPropagation();
                             dismissCopyInviteHint();
                           }}
-                          className="ml-1 cursor-pointer rounded-full p-0.5 text-[#FAF8F5]/60 hover:text-white"
+                          className="ml-1 shrink-0 cursor-pointer rounded-full p-1 text-[#FAF8F5]/70 hover:text-white"
                           aria-label="Đóng gợi ý"
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <span
                           aria-hidden="true"
@@ -2325,13 +2343,13 @@ export function GuestTable({
                     </button>
 
                     {/* Secondary icon buttons below */}
-                    <div className="mt-2 flex items-center justify-end gap-2 text-xs">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2 text-xs">
                       <button
                         type="button"
                         onClick={() => handleCopyLink(guest)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E8E2D9] bg-white px-2.5 py-1 text-[11px] text-[#6B655E] hover:bg-[#FAF8F5]"
+                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E8E2D9] bg-white px-3 py-1.5 text-xs text-[#6B655E] hover:bg-[#FAF8F5]"
                       >
-                        <Copy className="h-3 w-3" />
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{isCopied ? "Đã copy link" : "Chỉ copy link"}</span>
                       </button>
 
@@ -2339,27 +2357,27 @@ export function GuestTable({
                         href={buildGuestLink(guest.slug)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E8E2D9] bg-white px-2.5 py-1 text-[11px] text-[#6B655E] hover:text-[#7A1C24]"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E8E2D9] bg-white px-3 py-1.5 text-xs text-[#6B655E] hover:text-[#7A1C24]"
                       >
-                        <ExternalLink className="h-3 w-3" />
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Xem thiệp</span>
                       </a>
 
                       <button
                         type="button"
                         onClick={() => openEditDialog(guest)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E8E2D9] bg-white px-2.5 py-1 text-[11px] text-[#6B655E]"
+                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E8E2D9] bg-white px-3 py-1.5 text-xs text-[#6B655E]"
                       >
-                        <Pencil className="h-3 w-3" />
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Sửa</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setDeletingGuest(guest)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#ECCFCF] bg-white px-2.5 py-1 text-[11px] text-[#9E3B3B]"
+                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#ECCFCF] bg-white px-3 py-1.5 text-xs text-[#9E3B3B]"
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Xóa</span>
                       </button>
                     </div>
@@ -2504,11 +2522,11 @@ export function GuestTable({
                   e.target.value as NonNullable<Guest["dietaryPreference"]> | "",
                 )
               }
-              className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3 text-xs text-[#1F1D1A] outline-none focus:border-[#7A1C24]"
+              className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] sm:text-xs"
             >
               <option value="">Chưa chọn</option>
-              <option value="standard">Mặn (standard)</option>
-              <option value="vegetarian">Chay (vegetarian)</option>
+              <option value="standard">Tiệc mặn</option>
+              <option value="vegetarian">Tiệc chay</option>
             </select>
           </label>
 

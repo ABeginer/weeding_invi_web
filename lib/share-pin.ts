@@ -66,3 +66,61 @@ export async function verifyShareCookieValue(
 
   return safeEqual(expectedHex, providedHex);
 }
+
+/**
+ * Đọc cookie PIN của cổng trợ lý an toàn (không dùng RegExp động, bắt lỗi URIError khi cookie bị hỏng).
+ */
+export function readShareCookieFromRequest(req: Request, slug: string): string | null {
+  const cookieHeader = req.headers.get("cookie");
+  if (!cookieHeader) return null;
+  const targetName = `inviwedd_share_${slug}`;
+  for (const part of cookieHeader.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const name = part.slice(0, idx).trim();
+    if (name !== targetName) continue;
+    const rawValue = part.slice(idx + 1).trim();
+    if (!rawValue) return null;
+    try {
+      return decodeURIComponent(rawValue);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Ký & xác thực HMAC-SHA256 cho query params của `/api/og/invite`
+ * (chống bot lạm dụng Satori/PNG CPU DoS & giả mạo ảnh thương hiệu).
+ */
+export async function signOgInviteParams(params: {
+  couple: string;
+  guest: string;
+  date: string;
+  style: string;
+}): Promise<string> {
+  const enc = new TextEncoder();
+  const payload = `og:${params.couple}|${params.guest}|${params.date}|${params.style}`;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(getShareSecret()),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 32);
+}
+
+export async function verifyOgInviteParams(
+  params: { couple: string; guest: string; date: string; style: string },
+  providedSig: string | null | undefined,
+): Promise<boolean> {
+  if (!providedSig || typeof providedSig !== "string") return false;
+  const expected = await signOgInviteParams(params);
+  return safeEqual(expected, providedSig.trim());
+}

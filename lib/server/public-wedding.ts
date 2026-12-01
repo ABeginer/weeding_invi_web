@@ -1,4 +1,5 @@
 import { SLUG_RE } from "./http";
+import { toEvent, toPhoto, type EventRow, type PhotoRow } from "./mappers";
 import { db } from "./supabase";
 import { normalizeWeddingContent } from "../wedding-data";
 import { validateWeddingSlug } from "../wedding-slug";
@@ -23,9 +24,11 @@ interface PublicWeddingRow {
   trial_plan?: string | null;
   trial_expires_at?: string | null;
   public_view_count?: number | null;
+  parent_wedding_id?: string | null;
 }
 
 const PUBLIC_WEDDING_SELECTS = [
+  "id, slug, template_id, plan, content, suspended, trial_plan, trial_expires_at, public_view_count, parent_wedding_id",
   "id, slug, template_id, plan, content, suspended, trial_plan, trial_expires_at, public_view_count",
   "id, slug, template_id, plan, content, suspended",
   "id, slug, template_id, plan, content",
@@ -126,6 +129,7 @@ export interface PublicWeddingData {
   trialPlan: "pro" | null;
   trialExpiresAt: string | null;
   publicViewCount: number;
+  parentWeddingId?: string | null;
   content: WeddingContent;
   events: WeddingEvent[];
   photos: WeddingPhoto[];
@@ -153,10 +157,9 @@ export interface PublicGuestWeddingData extends PublicWeddingData {
 
 function filterPublicPhotos(
   allPhotos: WeddingPhoto[],
-  rawContent: unknown,
+  normalized: WeddingContent,
   plan: WeddingPlan,
 ): WeddingPhoto[] {
-  const normalized = normalizeWeddingContent(rawContent);
   const isGiftHidden =
     Array.isArray(normalized.hiddenSections) &&
     normalized.hiddenSections.includes("gift");
@@ -180,8 +183,8 @@ function filterPublicPhotos(
   });
 }
 
-function sanitizePublicContent(rawContent: unknown): WeddingContent {
-  const content = normalizeWeddingContent(rawContent);
+function sanitizePublicContent(normalized: WeddingContent): WeddingContent {
+  const content: WeddingContent = { ...normalized };
   const isGiftHidden =
     Array.isArray(content.hiddenSections) &&
     content.hiddenSections.includes("gift");
@@ -198,6 +201,28 @@ function sanitizePublicContent(rawContent: unknown): WeddingContent {
   return content;
 }
 
+function mapSortedEvents(raw: unknown): WeddingEvent[] {
+  if (!Array.isArray(raw)) return [];
+  return [...(raw as EventRow[])]
+    .sort(
+      (a, b) =>
+        (a.position ?? 0) - (b.position ?? 0) ||
+        String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")),
+    )
+    .map(toEvent);
+}
+
+function mapSortedPhotos(raw: unknown): WeddingPhoto[] {
+  if (!Array.isArray(raw)) return [];
+  return [...(raw as PhotoRow[])]
+    .sort(
+      (a, b) =>
+        (a.position ?? 0) - (b.position ?? 0) ||
+        String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")),
+    )
+    .map(toPhoto);
+}
+
 export async function getPublicWeddingBySlug(
   slug: string,
 ): Promise<PublicWeddingData | null> {
@@ -205,24 +230,46 @@ export async function getPublicWeddingBySlug(
   if (!slugCheck.valid) return null;
 
   const client = db();
-  const row = await loadWeddingRow((columns) =>
-    client
-      .from("weddings")
-      .select(columns)
-      .eq("slug", slugCheck.slug)
-      .maybeSingle(),
-  );
 
-  if (!row) return null;
-  // Thiệp bị ops tạm khoá thì coi như không tồn tại với khách.
-  if (isWeddingSuspendedRow(row)) return null;
+  // Fast path 1 RTT: gộp weddings + events + photos qua PostgREST embedded join
+  const embeddedRes = await client
+    .from("weddings")
+    .select(`${PUBLIC_WEDDING_SELECTS[0]}, events(*), photos(*)`)
+    .eq("slug", slugCheck.slug)
+    .maybeSingle();
 
-  const [events, photos] = await Promise.all([
-    listWeddingEvents(row.id),
-    listWeddingPhotos(row.id),
-  ]);
+  let row: PublicWeddingRow | null = null;
+  let events: WeddingEvent[];
+  let photos: WeddingPhoto[];
+
+  if (!embeddedRes.error) {
+    if (!embeddedRes.data) return null;
+    const raw = embeddedRes.data as PublicWeddingRow & {
+      events?: unknown;
+      photos?: unknown;
+    };
+    if (isWeddingSuspendedRow(raw)) return null;
+    row = raw;
+    events = mapSortedEvents(raw.events);
+    photos = mapSortedPhotos(raw.photos);
+  } else {
+    // Fallback an toàn cho DB chưa đủ cột mới hoặc thiếu FK relationship
+    row = await loadWeddingRow((columns) =>
+      client
+        .from("weddings")
+        .select(columns)
+        .eq("slug", slugCheck.slug)
+        .maybeSingle(),
+    );
+    if (!row || isWeddingSuspendedRow(row)) return null;
+    [events, photos] = await Promise.all([
+      listWeddingEvents(row.id),
+      listWeddingPhotos(row.id),
+    ]);
+  }
 
   const plan = (row.plan as WeddingPlan) ?? "free";
+  const normalizedContent = normalizeWeddingContent(row.content);
   return {
     id: row.id,
     slug: row.slug,
@@ -232,9 +279,10 @@ export async function getPublicWeddingBySlug(
     trialExpiresAt: row.trial_expires_at ?? null,
     publicViewCount:
       typeof row.public_view_count === "number" ? row.public_view_count : 0,
-    content: sanitizePublicContent(row.content),
+    parentWeddingId: row.parent_wedding_id ?? null,
+    content: sanitizePublicContent(normalizedContent),
     events,
-    photos: filterPublicPhotos(photos, row.content, plan),
+    photos: filterPublicPhotos(photos, normalizedContent, plan),
   };
 }
 
@@ -244,33 +292,76 @@ export async function getPublicWeddingByGuestSlug(
   if (!SLUG_RE.test(guestSlug)) return null;
 
   const client = db();
-  const guest = await loadGuestRow((columns) =>
-    client
-      .from("guests")
-      .select(columns)
-      .eq("slug", guestSlug)
-      .maybeSingle(),
-  );
 
-  if (!guest?.wedding_id) return null;
+  // Fast path 1 RTT: gộp guests + guest_events + weddings + events + photos trong 1 truy vấn duy nhất
+  const embeddedGuestRes = await client
+    .from("guests")
+    .select(
+      `${GUEST_FULL_COLUMNS}, guest_events(event_id), wedding:weddings!inner(${PUBLIC_WEDDING_SELECTS[0]}, events(*), photos(*))`,
+    )
+    .eq("slug", guestSlug)
+    .maybeSingle();
 
-  // Song song hóa: khi đã có guest.wedding_id và guest.id, tải cùng lúc wedding + events + photos
-  const [wedding, events, photos] = await Promise.all([
-    loadWeddingRow((columns) =>
+  let guest: GuestLookupRow | null = null;
+  let wedding: PublicWeddingRow | null = null;
+  let events: WeddingEvent[];
+  let photos: WeddingPhoto[];
+
+  if (!embeddedGuestRes.error) {
+    if (!embeddedGuestRes.data) return null;
+    const rawGuest = embeddedGuestRes.data as unknown as GuestLookupRow & {
+      guest_events?: Array<{ event_id?: string }>;
+      wedding?:
+        | (PublicWeddingRow & { events?: unknown; photos?: unknown })
+        | Array<PublicWeddingRow & { events?: unknown; photos?: unknown }>;
+    };
+    const rawWedding = Array.isArray(rawGuest.wedding)
+      ? rawGuest.wedding[0]
+      : rawGuest.wedding;
+    if (!rawWedding || isWeddingSuspendedRow(rawWedding)) return null;
+
+    guest = rawGuest;
+    wedding = rawWedding;
+    const allEvents = mapSortedEvents(rawWedding.events);
+    const assignedEventIds = new Set(
+      (rawGuest.guest_events ?? [])
+        .map((ge) => ge.event_id)
+        .filter((id): id is string => typeof id === "string"),
+    );
+    events =
+      assignedEventIds.size > 0
+        ? allEvents.filter((ev) => assignedEventIds.has(ev.id))
+        : allEvents;
+    photos = mapSortedPhotos(rawWedding.photos);
+  } else {
+    // Fallback an toàn cho DB cũ
+    guest = await loadGuestRow((columns) =>
       client
-        .from("weddings")
+        .from("guests")
         .select(columns)
-        .eq("id", guest.wedding_id)
+        .eq("slug", guestSlug)
         .maybeSingle(),
-    ),
-    getGuestVisibleEvents(guest.wedding_id, guest.id),
-    listWeddingPhotos(guest.wedding_id),
-  ]);
+    );
 
-  if (!wedding) return null;
-  if (isWeddingSuspendedRow(wedding)) return null;
+    if (!guest?.wedding_id) return null;
+
+    [wedding, events, photos] = await Promise.all([
+      loadWeddingRow((columns) =>
+        client
+          .from("weddings")
+          .select(columns)
+          .eq("id", guest!.wedding_id)
+          .maybeSingle(),
+      ),
+      getGuestVisibleEvents(guest.wedding_id, guest.id),
+      listWeddingPhotos(guest.wedding_id),
+    ]);
+
+    if (!wedding || isWeddingSuspendedRow(wedding)) return null;
+  }
 
   const plan = (wedding.plan as WeddingPlan) ?? "free";
+  const normalizedContent = normalizeWeddingContent(wedding.content);
   return {
     id: wedding.id,
     slug: wedding.slug,
@@ -280,9 +371,10 @@ export async function getPublicWeddingByGuestSlug(
     trialExpiresAt: wedding.trial_expires_at ?? null,
     publicViewCount:
       typeof wedding.public_view_count === "number" ? wedding.public_view_count : 0,
-    content: sanitizePublicContent(wedding.content),
+    parentWeddingId: wedding.parent_wedding_id ?? null,
+    content: sanitizePublicContent(normalizedContent),
     events,
-    photos: filterPublicPhotos(photos, wedding.content, plan),
+    photos: filterPublicPhotos(photos, normalizedContent, plan),
     guestId: guest.id,
     guestName: guest.name,
     guestSalutation: {

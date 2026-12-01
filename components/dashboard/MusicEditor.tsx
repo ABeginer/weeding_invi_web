@@ -76,6 +76,8 @@ const PRESETS = [
 interface MusicEditorProps {
   weddingId: string;
   plan: WeddingPlan;
+  effectivePlan?: WeddingPlan;
+  isTrial?: boolean;
   content: WeddingContent;
   onChange: (next: WeddingContent) => void;
   onOpenUpgrade?: (plan: "pro" | "vip") => void;
@@ -84,6 +86,8 @@ interface MusicEditorProps {
 export function MusicEditor({
   weddingId,
   plan,
+  effectivePlan,
+  isTrial = false,
   content,
   onChange,
   onOpenUpgrade,
@@ -93,7 +97,7 @@ export function MusicEditor({
   const [playingId, setPlayingId] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const isPro = plan !== "free";
+  const isPro = (effectivePlan ?? plan) !== "free";
   const selected = content.musicPreset ?? "default";
 
   React.useEffect(() => {
@@ -222,19 +226,21 @@ export function MusicEditor({
 
       <div
         className={cn(
-          "rounded-xl border p-3",
-          isPro ? "border-border bg-bg" : "border-dashed border-border bg-bg/60",
+          "rounded-xl border border-dashed p-4 transition-colors",
+          isPro
+            ? "border-border bg-bg"
+            : "border-border/80 bg-surface-muted/60",
         )}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-1.5">
-              <p className="text-xs font-semibold text-fg">Chọn file nhạc riêng (.mp3)</p>
-              <span className="rounded-full bg-[#7A1C24] px-2 py-0.5 text-[9px] font-semibold text-white uppercase tracking-wider">
-                Gói Standard &amp; Pro
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-base font-semibold text-fg sm:text-sm">Chọn file nhạc riêng (.mp3)</p>
+              <span className="rounded-full bg-[#7A1C24] px-2.5 py-0.5 text-xs font-semibold text-white uppercase tracking-wider sm:text-[10px]">
+                {isTrial && isPro ? "Mở trong dùng thử" : "Gói Standard & Pro"}
               </span>
             </div>
-            <p className="mt-0.5 text-[10px] text-fg-muted">
+            <p className="mt-0.5 text-sm text-fg-muted sm:text-xs">
               Tải lên bài hát kỷ niệm của hai bạn (MP3, tối đa 8 MB).
             </p>
           </div>
@@ -254,7 +260,7 @@ export function MusicEditor({
                 disabled={busy}
                 onClick={() => inputRef.current?.click()}
               >
-                <Upload className="h-3.5 w-3.5" />
+                <Upload className="h-4 w-4" aria-hidden="true" />
                 {busy ? "Đang tải…" : "Chọn file nhạc"}
               </Button>
             </>
@@ -262,35 +268,53 @@ export function MusicEditor({
             <button
               type="button"
               onClick={() => onOpenUpgrade?.("pro")}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-3 py-1.5 text-[11px] font-semibold text-accent-text transition-colors hover:bg-accent hover:text-white"
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3.5 py-1.5 text-xs font-semibold text-accent-text transition-colors hover:bg-accent hover:text-white"
             >
-              <Lock className="h-3 w-3" />
-              Nâng cấp lên Standard để chọn nhạc riêng
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Nâng cấp Standard để mở khóa nhạc riêng
             </button>
           )}
         </div>
 
-        {selected === "custom" && content.musicUrl && (
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2">
+        {content.musicUrl && (
+          <div
+            className={cn(
+              "mt-3 flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2.5",
+              !isPro && "opacity-60 grayscale",
+            )}
+          >
             <div className="flex min-w-0 items-center gap-2">
               <Volume2 className="h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
-              <p className="truncate text-xs font-medium text-fg">
-                {content.musicTitle || "Nhạc nền của chúng tôi"}
-              </p>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-fg">
+                  {content.musicTitle || "Nhạc nền của chúng tôi"}
+                </p>
+                {!isPro && (
+                  <p className="text-xs text-fg-muted">
+                    Tạm khóa sau 5 ngày dùng thử (file vẫn được giữ nguyên).
+                  </p>
+                )}
+              </div>
             </div>
             <button
               type="button"
+              disabled={!isPro}
               onClick={(e) => togglePlay(e, content.musicUrl!, "custom-track")}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold text-accent-text transition-colors hover:bg-accent hover:text-white"
+              className={cn(
+                "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold transition-colors",
+                isPro
+                  ? "cursor-pointer bg-accent-soft text-accent-text hover:bg-accent hover:text-white"
+                  : "cursor-not-allowed bg-border text-fg-muted",
+              )}
             >
               {playingId === "custom-track" ? (
                 <>
-                  <Pause className="h-3 w-3" />
+                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Dừng</span>
                 </>
               ) : (
                 <>
-                  <Play className="h-3 w-3" />
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Nghe thử</span>
                 </>
               )}

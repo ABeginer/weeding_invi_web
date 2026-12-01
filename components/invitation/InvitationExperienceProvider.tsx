@@ -136,7 +136,7 @@ export function InvitationExperienceProvider({
       if (window.parent && window.parent !== window) {
         window.parent.postMessage(
           { type: "inviwedd:demo:autoscroll", isAutoScrolling: scrolling, manual },
-          "*",
+          window.location.origin,
         );
       }
     } catch { }
@@ -520,6 +520,7 @@ export function InvitationExperienceProvider({
       toggleAutoScroll();
     };
     const handleParentAutoScrollMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
       if (e.data?.type !== "inviwedd:preview:set-autoscroll") return;
       const shouldPause = Boolean(e.data.paused);
       if (shouldPause) {

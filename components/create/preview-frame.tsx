@@ -121,7 +121,9 @@ export function PreviewFrame({
         eventAddress:
           typeof payload.eventAddress === "string" ? payload.eventAddress : previous.eventAddress,
         mapUrl:
-          typeof payload.mapUrl === "string" ? payload.mapUrl : previous.mapUrl,
+          typeof payload.mapUrl === "string"
+            ? (/^https:\/\//i.test(payload.mapUrl.trim()) ? payload.mapUrl.trim() : "")
+            : previous.mapUrl,
         bank:
           typeof payload.bank === "string" ? payload.bank : previous.bank,
         accountNumber:

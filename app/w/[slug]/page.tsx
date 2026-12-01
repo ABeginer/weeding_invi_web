@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -8,7 +9,11 @@ import { TrialBadgePill } from "@/components/invitation/TrialBadgePill";
 import { TrialSoftLockScreen } from "@/components/invitation/TrialSoftLockScreen";
 import { isLikelyCrawler, trackPublicWeddingView } from "@/lib/server/invite-limits";
 import { getPublicWeddingBySlug } from "@/lib/server/public-wedding";
-import { getWeddingTrialState, TRIAL_PUBLIC_VIEW_LIMIT } from "@/lib/server/trial";
+import {
+  getWeddingTrialState,
+  shouldCountViewForVisitor,
+  TRIAL_PUBLIC_VIEW_LIMIT,
+} from "@/lib/server/trial";
 import { formatWeddingDateParts } from "@/lib/utils";
 import { toTemplateData } from "@/lib/wedding-data";
 import { getTemplateMeta } from "@/templates/registry";
@@ -107,6 +112,17 @@ export default async function PublicWeddingPage({ params }: PageProps) {
 
   let trialState = getWeddingTrialState(wedding);
 
+  // Thiệp thứ 2 (tách từ thiệp chính) chưa thanh toán phụ phí +39.000đ: khóa mềm link công khai
+  if (wedding.parentWeddingId && wedding.plan === "free") {
+    return (
+      <TrialSoftLockScreen
+        reason="time"
+        groomName={wedding.content.couple.groomName}
+        brideName={wedding.content.couple.brideName}
+      />
+    );
+  }
+
   if (trialState.mode === "trial_expired_time") {
     return (
       <TrialSoftLockScreen
@@ -127,32 +143,59 @@ export default async function PublicWeddingPage({ params }: PageProps) {
     );
   }
 
-  // Đếm lượt xem link chung cho bản dùng thử Standard (không tính crawler Zalo/Facebook/OG)
+  // Đếm lượt xem link chung cho bản dùng thử Standard (không tính crawler Zalo/Facebook/OG & khử trùng lặp 10 phút/IP)
   if (trialState.mode === "trial_active") {
     const reqHeaders = await headers();
     const userAgent = reqHeaders.get("user-agent");
-    if (!isLikelyCrawler(userAgent)) {
-      const viewResult = await trackPublicWeddingView(
-        wedding.id,
-        TRIAL_PUBLIC_VIEW_LIMIT,
-      ).catch(() => ({ allowed: true, viewCount: trialState.publicViewsUsed }));
+    const viewerIp =
+      reqHeaders.get("cf-connecting-ip") ??
+      reqHeaders.get("x-real-ip") ??
+      reqHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+      "unknown";
+    if (!isLikelyCrawler(userAgent) && shouldCountViewForVisitor("public-w", wedding.id, viewerIp)) {
+      if (trialState.publicViewsUsed < TRIAL_PUBLIC_VIEW_LIMIT - 2) {
+        // Còn xa ngưỡng khóa 50 lượt: chạy nền qua ctx.waitUntil để không chặn TTFB SSR
+        const trackPromise = trackPublicWeddingView(
+          wedding.id,
+          TRIAL_PUBLIC_VIEW_LIMIT,
+        ).catch(() => undefined);
+        try {
+          const cf = getCloudflareContext();
+          if (cf?.ctx?.waitUntil) {
+            cf.ctx.waitUntil(trackPromise);
+          } else {
+            void trackPromise;
+          }
+        } catch {
+          void trackPromise;
+        }
+        trialState = {
+          ...trialState,
+          publicViewsUsed: trialState.publicViewsUsed + 1,
+        };
+      } else {
+        const viewResult = await trackPublicWeddingView(
+          wedding.id,
+          TRIAL_PUBLIC_VIEW_LIMIT,
+        ).catch(() => ({ allowed: true, viewCount: trialState.publicViewsUsed }));
 
-      if (!viewResult.allowed) {
-        return (
-          <TrialSoftLockScreen
-            reason="views"
-            groomName={wedding.content.couple.groomName}
-            brideName={wedding.content.couple.brideName}
-          />
-        );
+        if (!viewResult.allowed) {
+          return (
+            <TrialSoftLockScreen
+              reason="views"
+              groomName={wedding.content.couple.groomName}
+              brideName={wedding.content.couple.brideName}
+            />
+          );
+        }
+
+        // Lượt xem thứ 50 (allowed === true) vẫn giữ nguyên trạng thái trial_active
+        // để khách thứ 50 xem trọn vẹn; lượt thứ 51 mới kích hoạt khóa mềm.
+        trialState = {
+          ...trialState,
+          publicViewsUsed: viewResult.viewCount,
+        };
       }
-
-      // Lượt xem thứ 50 (allowed === true) vẫn giữ nguyên trạng thái trial_active
-      // để khách thứ 50 xem trọn vẹn; lượt thứ 51 mới kích hoạt khóa mềm.
-      trialState = {
-        ...trialState,
-        publicViewsUsed: viewResult.viewCount,
-      };
     }
   }
 

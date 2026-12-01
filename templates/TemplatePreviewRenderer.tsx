@@ -9,6 +9,7 @@ import {
   InvitationExperienceProvider,
   type InvitationExperienceMode,
 } from "@/components/invitation/InvitationExperienceProvider";
+import { PreweddingVideoButton } from "@/components/invitation/PreweddingVideoButton";
 import type { WeddingTemplateProps } from "./types";
 import { THEME_CONFIGS } from "./themed/theme-configs";
 import "@/styles/invitation-templates.css";
@@ -375,7 +376,7 @@ function TemplatePreviewRendererInner({
  * là đủ để `m` luôn có context và toàn bộ 100% template có chung trải nghiệm
  * phát nhạc đồng bộ + Auto-Scroll mượt mà.
  */
-export function TemplatePreviewRenderer(props: TemplatePreviewRendererProps) {
+function TemplatePreviewRendererImpl(props: TemplatePreviewRendererProps) {
   const {
     onOpenedChange: userOnOpenedChange,
     externalMusicControl,
@@ -416,6 +417,8 @@ export function TemplatePreviewRenderer(props: TemplatePreviewRendererProps) {
     };
   }, []);
 
+  const templateRootRef = React.useRef<HTMLDivElement | null>(null);
+
   return (
     <TemplateFontScope>
       <MotionProvider>
@@ -429,13 +432,23 @@ export function TemplatePreviewRenderer(props: TemplatePreviewRendererProps) {
           disableAudio={disableAudio}
           enableAutoScroll={enableAutoScroll}
         >
-          <TemplatePreviewRendererInner
-            {...restProps}
-            onOpenedChange={handleOpenedChange}
-            externalMusicControl={externalMusicControl ?? true}
+          <div ref={templateRootRef} className="contents">
+            <TemplatePreviewRendererInner
+              {...restProps}
+              onOpenedChange={handleOpenedChange}
+              externalMusicControl={externalMusicControl ?? true}
+            />
+          </div>
+          <PreweddingVideoButton
+            videoUrl={props.data?.preWeddingVideoUrl}
+            show={props.data?.showPreWeddingVideo !== false}
+            isAlbumHidden={(props.data?.hiddenSections ?? []).includes("album")}
+            containerRef={templateRootRef}
           />
         </InvitationExperienceProvider>
       </MotionProvider>
     </TemplateFontScope>
   );
 }
+
+export const TemplatePreviewRenderer = React.memo(TemplatePreviewRendererImpl);

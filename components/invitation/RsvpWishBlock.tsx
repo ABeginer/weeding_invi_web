@@ -475,6 +475,7 @@ export function RsvpWishBlock({
               </div>
 
               <TurnstileWidget
+                action="rsvp-wish"
                 onTokenChange={setTurnstileToken}
                 resetSignal={turnstileResetSignal}
                 theme="light"
@@ -860,6 +861,7 @@ export function RsvpWishBlock({
 
             {!isReadOnlyPreview && (
               <TurnstileWidget
+                action="rsvp-wish"
                 onTokenChange={setTurnstileToken}
                 resetSignal={turnstileResetSignal}
                 theme="light"

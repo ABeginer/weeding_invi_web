@@ -24,8 +24,6 @@ import {
   Play,
   Trash2,
   Upload,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { useBrandTheme } from "@/components/theme/ThemeProvider";
 import { toDatetimeLocalVn } from "@/lib/date-input";
@@ -294,11 +292,10 @@ export function CreateWeddingBuilder({
   const [accountNumber, setAccountNumber] = React.useState("");
   const [accountName, setAccountName] = React.useState("");
 
-  // Role preview & audio
+  // Role preview
   const [selectedRole, setSelectedRole] = React.useState<(typeof ROLE_PREVIEWS)[number]>(
     ROLE_PREVIEWS[0],
   );
-  const [audioMuted, setAudioMuted] = React.useState(false);
 
   // Draft auto-save status
   const [autoSaveStatus, setAutoSaveStatus] = React.useState<"saved" | "saving">("saved");
@@ -422,7 +419,7 @@ export function CreateWeddingBuilder({
 
   // Auto-save debounce (800ms) to localStorage
   React.useEffect(() => {
-    setAutoSaveStatus("saving");
+    setAutoSaveStatus((prev) => (prev === "saving" ? prev : "saving"));
     const timer = window.setTimeout(() => {
       const cleanGroom = groomName.trim();
       const cleanBride = brideName.trim();
@@ -551,7 +548,6 @@ export function CreateWeddingBuilder({
           quote: quote.trim(),
           opened: previewOpened,
           guestName: selectedRole.name,
-          audioMuted,
           groomParents: groomParents.trim(),
           brideParents: brideParents.trim(),
           eventLocation: eventLocation.trim(),
@@ -571,7 +567,6 @@ export function CreateWeddingBuilder({
     accountName,
     accountNumber,
     albumPhotos,
-    audioMuted,
     bank,
     brideName,
     brideParents,
@@ -589,6 +584,11 @@ export function CreateWeddingBuilder({
     templateId,
   ]);
 
+  const sendPreviewRef = React.useRef(sendPreview);
+  React.useEffect(() => {
+    sendPreviewRef.current = sendPreview;
+  }, [sendPreview]);
+
   React.useEffect(() => {
     const timer = window.setTimeout(sendPreview, 120);
     return () => window.clearTimeout(timer);
@@ -602,12 +602,12 @@ export function CreateWeddingBuilder({
         data?.type === "inviwedd:preview:ready" ||
         data?.type === "PREVIEW_READY"
       ) {
-        sendPreview();
+        sendPreviewRef.current();
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [sendPreview]);
+  }, []);
 
   // Cover photo upload handler with WebP compression
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -623,6 +623,9 @@ export function CreateWeddingBuilder({
       }
       const result = await compressImageToWebP(file);
       const url = URL.createObjectURL(result.file);
+      if (coverPhotoUrl?.startsWith("blob:")) {
+        URL.revokeObjectURL(coverPhotoUrl);
+      }
       coverPhotoFileRef.current = result.file;
       setCoverPhotoUrl(url);
       setCompressionToast(result.savedText);
@@ -670,8 +673,33 @@ export function CreateWeddingBuilder({
     }
   };
 
+  const handleRemoveCoverPhoto = () => {
+    if (coverPhotoUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(coverPhotoUrl);
+    }
+    coverPhotoFileRef.current = null;
+    setCoverPhotoUrl(null);
+  };
+
+  const handleRemoveAlbumPhoto = (index: number) => {
+    const targetUrl = albumPhotos[index];
+    if (targetUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(targetUrl);
+    }
+    albumPhotoFilesRef.current = albumPhotoFilesRef.current.filter((_, i) => i !== index);
+    setAlbumPhotos((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleResetDefaults = () => {
     if (!confirm("Bạn có chắc muốn đặt lại toàn bộ thông tin về mặc định?")) return;
+    if (coverPhotoUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(coverPhotoUrl);
+    }
+    for (const url of albumPhotos) {
+      if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+    }
+    coverPhotoFileRef.current = null;
+    albumPhotoFilesRef.current = [];
     setGroomName("");
     setBrideName("");
     setDate(DEFAULT_WEDDING_DATE_ISO);
@@ -705,6 +733,7 @@ export function CreateWeddingBuilder({
       setSubmitError(
         `Mẫu "${activeMeta?.name ?? "này"}" thuộc gói ${getPlanLabel(activePlan)}. Bạn có thể xem trước miễn phí tại đây, hoặc chuyển sang mẫu Miễn phí để tạo thiệp rồi nâng cấp gói ${getPlanLabel(activePlan)} trong Dashboard.`,
       );
+      setMobileTab("edit");
       return;
     }
 
@@ -725,6 +754,7 @@ export function CreateWeddingBuilder({
 
         if (Object.keys(nextErrors).length > 0) {
           setFieldErrors(nextErrors);
+          setMobileTab("edit");
           if (nextErrors.groomName || nextErrors.brideName || nextErrors.slug) {
             setActiveTab("info");
           } else if (nextErrors.date) {
@@ -888,14 +918,15 @@ export function CreateWeddingBuilder({
       return (
         <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#FAF8F5] text-[#1F1D1A]">
           {/* A. Top Editor Bar (Sticky h-14) */}
-          <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-[#E8E2D9] bg-[#FAF8F5]/95 px-4 backdrop-blur-md sm:px-6">
+          <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-[#E8E2D9] bg-[#FAF8F5]/95 px-4 md:backdrop-blur-md sm:px-6">
             {/* Left: Back & Template Pill */}
             <div className="flex items-center gap-3">
               <Link
                 href="/thiep-cuoi"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B655E] transition-colors hover:text-[#1F1D1A]"
+                aria-label="Quay lại kho mẫu"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-full text-xs font-medium text-[#6B655E] transition-colors hover:bg-[#F4EFEA] hover:text-[#1F1D1A] sm:min-w-0 sm:px-2"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Mẫu thiệp</span>
               </Link>
 
@@ -942,8 +973,8 @@ export function CreateWeddingBuilder({
               </button>
             </div>
 
-            {/* Right: Publish CTA */}
-            <div className="flex items-center gap-2">
+            {/* Right: Publish CTA (Desktop — Mobile uses sticky bottom bar) */}
+            <div className="hidden items-center gap-2 lg:flex">
               <button
                 type="button"
                 onClick={handleSubmit}
@@ -1205,7 +1236,7 @@ export function CreateWeddingBuilder({
                             placeholder="Vd: Minh Khôi"
                             maxLength={NAME_MAX_LENGTH}
                             className={cn(
-                              "mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]",
+                              "mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm",
                               fieldErrors.groomName && "border-rose-400 bg-rose-50/50",
                             )}
                           />
@@ -1225,7 +1256,7 @@ export function CreateWeddingBuilder({
                             placeholder="Vd: Thảo Nguyên"
                             maxLength={NAME_MAX_LENGTH}
                             className={cn(
-                              "mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]",
+                              "mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm",
                               fieldErrors.brideName && "border-rose-400 bg-rose-50/50",
                             )}
                           />
@@ -1250,7 +1281,7 @@ export function CreateWeddingBuilder({
                               value={groomParents}
                               onChange={(e) => setGroomParents(e.target.value)}
                               placeholder="Ông Nguyễn Văn A & Bà Trần Thị B"
-                              className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
+                              className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-xs"
                             />
                           </div>
                           <div>
@@ -1262,7 +1293,7 @@ export function CreateWeddingBuilder({
                               value={brideParents}
                               onChange={(e) => setBrideParents(e.target.value)}
                               placeholder="Ông Lê Văn C & Bà Phạm Thị D"
-                              className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
+                              className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-xs"
                             />
                           </div>
                         </div>
@@ -1285,7 +1316,7 @@ export function CreateWeddingBuilder({
                               setSlugManuallyEdited(true);
                             }}
                             placeholder="minhkhoi-thaonguyen"
-                            className="h-10 flex-1 bg-transparent px-1 text-sm text-[#1F1D1A] outline-none"
+                            className="h-10 flex-1 bg-transparent px-1 text-base text-[#1F1D1A] outline-none sm:text-sm"
                           />
                         </div>
                         {slugStatus.state === "checking" && (
@@ -1305,7 +1336,7 @@ export function CreateWeddingBuilder({
                       {/* Quote */}
                       <div>
                         <div className="flex items-center justify-between text-xs font-medium text-[#1F1D1A]">
-                          <label>Lời tựa / Lời chúc mừng</label>
+                          <label>Lời ngỏ gửi khách mời</label>
                           <span className="text-[11px] text-[#6B655E]">
                             {quote.length}/{QUOTE_MAX_LENGTH}
                           </span>
@@ -1316,8 +1347,19 @@ export function CreateWeddingBuilder({
                           maxLength={QUOTE_MAX_LENGTH}
                           rows={3}
                           placeholder="Một lời nhắn ấm áp gửi tới quan khách…"
-                          className="mt-1.5 w-full rounded-xl border border-[#E8E2D9] bg-white p-3 text-sm text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
+                          className="mt-1.5 w-full rounded-xl border border-[#E8E2D9] bg-white p-3 text-base text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
                         />
+                      </div>
+
+                      <div className="flex justify-end pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("event")}
+                          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-4 text-xs font-semibold text-[#1F1D1A] transition-colors hover:border-[#7A1C24] hover:text-[#7A1C24]"
+                        >
+                          <span>Tiếp theo: Thời gian &amp; Địa điểm</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1345,7 +1387,7 @@ export function CreateWeddingBuilder({
                             const iso = toIsoPlus07(e.target.value);
                             if (iso) setDate(iso);
                           }}
-                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
+                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
                         />
                         {fieldErrors.date && (
                           <p className="mt-1 text-xs text-rose-600">{fieldErrors.date}</p>
@@ -1394,7 +1436,7 @@ export function CreateWeddingBuilder({
                           onChange={(e) => setEventTitle(e.target.value)}
                           maxLength={80}
                           placeholder="Lễ Thành Hôn & Tiệc Cưới"
-                          className="mt-2 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
+                          className="mt-2 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
                         />
                       </div>
 
@@ -1408,7 +1450,7 @@ export function CreateWeddingBuilder({
                           value={eventLocation}
                           onChange={(e) => setEventLocation(e.target.value)}
                           placeholder="Trung tâm Hội nghị Tiệc cưới The Grand Palace"
-                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
+                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
                         />
                       </div>
 
@@ -1422,7 +1464,7 @@ export function CreateWeddingBuilder({
                           value={eventAddress}
                           onChange={(e) => setEventAddress(e.target.value)}
                           placeholder="142/18 Cộng Hòa, Phường 4, Quận Tân Bình, TP. HCM"
-                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
+                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
                         />
                       </div>
 
@@ -1438,9 +1480,20 @@ export function CreateWeddingBuilder({
                             value={mapUrl}
                             onChange={(e) => setMapUrl(e.target.value)}
                             placeholder="https://maps.app.goo.gl/..."
-                            className="h-10 flex-1 bg-transparent px-2 text-sm text-[#1F1D1A] outline-none"
+                            className="h-10 flex-1 bg-transparent px-2 text-base text-[#1F1D1A] outline-none sm:text-sm"
                           />
                         </div>
+                      </div>
+
+                      <div className="flex justify-end pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("photos")}
+                          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-4 text-xs font-semibold text-[#1F1D1A] transition-colors hover:border-[#7A1C24] hover:text-[#7A1C24]"
+                        >
+                          <span>Tiếp theo: Hình ảnh cưới</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1453,7 +1506,7 @@ export function CreateWeddingBuilder({
                           Hình ảnh cưới
                         </h3>
                         <p className="mt-0.5 text-xs text-[#6B655E]">
-                          Tự động tối ưu định dạng WebP siêu nhẹ giúp thiệp mở tức thì trên điện thoại.
+                          Ảnh được tự động tối ưu dung lượng để thiệp mở tức thì trên điện thoại.
                         </p>
                       </div>
 
@@ -1467,14 +1520,14 @@ export function CreateWeddingBuilder({
 
                       {!isAuthenticated && (
                         <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-                          Lưu ý: Bạn chưa đăng nhập — ảnh tải ở đây chỉ xem trước tạm thời. Sau bước đăng nhập, bạn có thể tải ảnh ngay trong trang quản lý thiệp.
+                          Ảnh của bạn được lưu tạm an toàn trên trình duyệt và sẽ tự động tải lên ngay sau khi bạn đăng nhập.
                         </div>
                       )}
 
                       {/* Cover Photo Upload Box */}
                       <div>
                         <label className="block text-xs font-medium text-[#1F1D1A]">
-                          Ảnh bìa chính (Cover Photo)
+                          Ảnh bìa chính
                         </label>
                         <div className="mt-2 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E8E2D9] bg-white p-6 text-center transition-colors hover:border-[#B89B72]">
                           {coverPhotoUrl ? (
@@ -1486,8 +1539,9 @@ export function CreateWeddingBuilder({
                               />
                               <button
                                 type="button"
-                                onClick={() => setCoverPhotoUrl(null)}
-                                className="absolute top-2 right-2 rounded-full bg-black/60 p-1 text-white hover:bg-[#151412]"
+                                onClick={handleRemoveCoverPhoto}
+                                aria-label="Xóa ảnh bìa"
+                                className="absolute top-2 right-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white hover:bg-[#151412]"
                               >
                                 ✕
                               </button>
@@ -1545,17 +1599,16 @@ export function CreateWeddingBuilder({
                               />
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setAlbumPhotos((prev) => prev.filter((_, i) => i !== index))
-                                }
-                                className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                                onClick={() => handleRemoveAlbumPhoto(index)}
+                                aria-label={`Xóa ảnh album ${index + 1}`}
+                                className="absolute top-1.5 right-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100"
                               >
-                                <Trash2 className="h-3 w-3" />
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
                             </div>
                           ))}
 
-                          {albumPhotos.length < 10 && (
+                          {albumPhotos.length < (userPlan === "free" ? 5 : 10) && (
                             <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#E8E2D9] bg-white text-[#6B655E] transition-colors hover:border-[#B89B72] hover:text-[#7A1C24]">
                               <Upload className="h-5 w-5" />
                               <span className="mt-1 text-[10px] font-medium">+ Thêm ảnh</span>
@@ -1570,6 +1623,17 @@ export function CreateWeddingBuilder({
                             </label>
                           )}
                         </div>
+                      </div>
+
+                      <div className="flex justify-end pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("style")}
+                          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-4 text-xs font-semibold text-[#1F1D1A] transition-colors hover:border-[#7A1C24] hover:text-[#7A1C24]"
+                        >
+                          <span>Tiếp theo: Giao diện &amp; Nhạc</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1596,6 +1660,15 @@ export function CreateWeddingBuilder({
                             {filteredTemplates.length} mẫu
                           </span>
                         </div>
+
+                        {/* Search Input */}
+                        <input
+                          type="search"
+                          value={templateQuery}
+                          onChange={(e) => setTemplateQuery(e.target.value)}
+                          placeholder="Tìm tên mẫu hoặc phong cách (vd: Hàn Quốc, Đỏ, Hoa)..."
+                          className="h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none transition-colors placeholder:text-[#6B655E]/70 focus:border-[#7A1C24] sm:h-9 sm:text-xs"
+                        />
 
                         {/* Filter Pills */}
                         <div className="flex flex-wrap gap-1.5">
@@ -1672,22 +1745,28 @@ export function CreateWeddingBuilder({
                         </div>
                       </div>
 
-                      {/* Section 4.2: Wedding Music */}
-                      <div className="space-y-3 rounded-2xl border border-[#E8E2D9] bg-white p-4">
-                        <div className="flex items-center justify-between">
+                      {/* Section 4.2: Wedding Music (Collapsible Progressive Disclosure) */}
+                      <details className="group rounded-2xl border border-[#E8E2D9] bg-white p-4">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <Music className="h-4 w-4 text-[#7A1C24]" />
-                            <label className="text-xs font-semibold text-[#1F1D1A]">
+                            <Music className="h-4 w-4 shrink-0 text-[#7A1C24]" aria-hidden="true" />
+                            <span className="text-xs font-semibold text-[#1F1D1A]">
                               Nhạc nền tiệc cưới (10 bản miễn phí)
-                            </label>
+                            </span>
                           </div>
-                          <span className="text-[11px] text-[#6B655E]">
-                            {MUSIC_TRACKS.find((t) => t.id === selectedMusic)?.name ??
-                              "Giai điệu ngày cưới"}
-                          </span>
-                        </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="max-w-[140px] truncate text-[11px] text-[#6B655E]">
+                              {MUSIC_TRACKS.find((t) => t.id === selectedMusic)?.name ??
+                                "Giai điệu ngày cưới"}
+                            </span>
+                            <ChevronDown
+                              className="h-4 w-4 shrink-0 text-[#6B655E] transition-transform group-open:rotate-180"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </summary>
 
-                        <div className="space-y-2">
+                        <div className="mt-3 space-y-2 border-t border-[#E8E2D9]/60 pt-3">
                           {MUSIC_TRACKS.map((track) => (
                             <div
                               key={track.id}
@@ -1765,21 +1844,32 @@ export function CreateWeddingBuilder({
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </details>
 
-                      {/* Section 4.3: Gift QR / Bank Info */}
-                      <div className="space-y-3 rounded-2xl border border-[#E8E2D9] bg-white p-4">
-                        <div className="flex items-center gap-2">
-                          <CreditCard className="h-4 w-4 text-[#7A1C24]" />
-                          <label className="text-xs font-semibold text-[#1F1D1A]">
-                            Mừng cưới &amp; VietQR (Tùy chọn)
-                          </label>
-                        </div>
-                        <p className="text-[11px] text-[#6B655E]">
-                          Hỗ trợ khách quét mã VietQR tự động hoặc sao chép nhanh số tài khoản.
-                        </p>
+                      {/* Section 4.3: Gift QR / Bank Info (Collapsible Progressive Disclosure) */}
+                      <details className="group rounded-2xl border border-[#E8E2D9] bg-white p-4">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <CreditCard className="h-4 w-4 shrink-0 text-[#7A1C24]" aria-hidden="true" />
+                            <span className="text-xs font-semibold text-[#1F1D1A]">
+                              Mừng cưới &amp; VietQR (Tùy chọn)
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-[#6B655E]">
+                              {accountNumber.trim() ? "Đã nhập STK" : "Chưa cấu hình"}
+                            </span>
+                            <ChevronDown
+                              className="h-4 w-4 shrink-0 text-[#6B655E] transition-transform group-open:rotate-180"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </summary>
 
-                        <div className="space-y-3">
+                        <div className="mt-3 space-y-3 border-t border-[#E8E2D9]/60 pt-3">
+                          <p className="text-[11px] text-[#6B655E]">
+                            Hỗ trợ khách quét mã VietQR tự động hoặc sao chép nhanh số tài khoản.
+                          </p>
                           <div>
                             <label className="block text-xs font-medium text-[#6B655E]">
                               Ngân hàng
@@ -1789,7 +1879,7 @@ export function CreateWeddingBuilder({
                               value={bank}
                               onChange={(e) => setBank(e.target.value)}
                               placeholder="Vd: Vietcombank, MB Bank, Techcombank..."
-                              className="mt-1 h-9 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24]"
+                              className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] sm:h-9 sm:text-xs"
                             />
                           </div>
 
@@ -1803,7 +1893,7 @@ export function CreateWeddingBuilder({
                                 value={accountNumber}
                                 onChange={(e) => setAccountNumber(e.target.value)}
                                 placeholder="Vd: 1029384756"
-                                className="mt-1 h-9 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24]"
+                                className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] sm:h-9 sm:text-xs"
                               />
                             </div>
                             <div>
@@ -1815,12 +1905,12 @@ export function CreateWeddingBuilder({
                                 value={accountName}
                                 onChange={(e) => setAccountName(e.target.value)}
                                 placeholder="Vd: NGUYEN MINH KHOI"
-                                className="mt-1 h-9 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24]"
+                                className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] sm:h-9 sm:text-xs"
                               />
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </details>
                     </div>
                   )}
                 </form>
@@ -1830,14 +1920,14 @@ export function CreateWeddingBuilder({
             {/* C. Right Pane — Live Interactive Preview (7 cols on desktop, responsive) */}
             <div
               className={cn(
-                "h-full w-full flex-col items-center justify-center bg-[#F4EFEA] p-4 lg:flex lg:w-7/12 xl:w-7/12 sm:p-6",
+                "h-full w-full flex-col items-center justify-start overflow-y-auto bg-[#F4EFEA] p-4 pb-24 lg:flex lg:w-7/12 lg:justify-center lg:pb-6 xl:w-7/12 sm:p-6",
                 mobileTab === "preview" ? "flex" : "hidden lg:flex",
               )}
             >
               {/* Top Preview Controls Toolbar */}
-              <div className="mb-4 flex w-full max-w-[360px] items-center justify-between gap-2 rounded-2xl border border-[#E8E2D9] bg-white/90 px-3 py-2 shadow-2xs backdrop-blur-md">
+              <div className="mb-4 flex w-full max-w-[360px] items-center justify-center gap-2 rounded-2xl border border-[#E8E2D9] bg-white/90 px-3 py-2 shadow-2xs md:backdrop-blur-md">
                 {/* Guest Role Preview Selector */}
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <span className="text-[11px] font-medium text-[#6B655E]">Vai vế:</span>
                   <div className="flex gap-1">
                     {ROLE_PREVIEWS.map((role) => (
@@ -1846,7 +1936,7 @@ export function CreateWeddingBuilder({
                         type="button"
                         onClick={() => setSelectedRole(role)}
                         className={cn(
-                          "rounded-lg px-2 py-1 text-[11px] transition-colors",
+                          "min-h-[32px] rounded-lg px-2.5 py-1 text-[11px] transition-colors",
                           selectedRole.id === role.id
                             ? "bg-[#1F1D1A] text-white font-medium"
                             : "text-[#6B655E] hover:bg-[#FAF8F5]",
@@ -1857,20 +1947,10 @@ export function CreateWeddingBuilder({
                     ))}
                   </div>
                 </div>
-
-                {/* Audio Toggle Button */}
-                <button
-                  type="button"
-                  onClick={() => setAudioMuted((prev) => !prev)}
-                  title={audioMuted ? "Bật âm thanh" : "Tắt âm thanh"}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8E2D9] text-[#1F1D1A] transition-colors hover:bg-[#FAF8F5]"
-                >
-                  {audioMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5 text-[#7A1C24]" />}
-                </button>
               </div>
 
               {/* Realistic Mobile Phone Frame */}
-              <div className="relative flex aspect-[9/19.5] w-full max-w-[340px] flex-col overflow-hidden rounded-[2.8rem] border-[9px] border-[#1F1D1A] bg-white shadow-2xl sm:max-w-[360px] max-h-[80dvh]">
+              <div className="relative flex aspect-[9/19.5] w-full max-w-[340px] shrink-0 flex-col overflow-hidden rounded-[2.8rem] border-[9px] border-[#1F1D1A] bg-white shadow-2xl sm:max-w-[360px] max-h-[80dvh]">
                 {/* Dynamic Island / Notch */}
                 <div
                   aria-hidden="true"
@@ -1890,7 +1970,7 @@ export function CreateWeddingBuilder({
               </div>
 
               <p className="mt-3 text-center text-[11px] text-[#6B655E]">
-                Mọi thông tin chỉnh sửa ở khung bên trái được cập nhật theo thời gian thực.
+                Mọi thông tin chỉnh sửa được cập nhật theo thời gian thực.
               </p>
               <p className="mt-1.5 text-center text-[11px] text-[#6B655E]">
                 Bận rộn hoặc cần hỗ trợ gấp?{" "}
@@ -1907,20 +1987,20 @@ export function CreateWeddingBuilder({
           </div>
 
           {/* D. Sticky Bottom Bar on Mobile (< lg) */}
-          <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between border-t border-[#E8E2D9] bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+          <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between border-t border-[#E8E2D9] bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:backdrop-blur-md lg:hidden">
             {/* Segmented Toggle: Chỉnh sửa | Xem trước */}
             <div className="relative flex rounded-full border border-[#E8E2D9] bg-[#FAF8F5] p-1">
               {/* First-Time "Xem trước" Floating Nudge */}
               {showPreviewNudge && (
                 <div
                   onClick={handleMobilePreviewClick}
-                  className="absolute -top-11 left-1/2 z-50 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1F1D1A] px-3.5 py-1.5 text-xs text-[#FAF8F5] shadow-lg backdrop-blur-xs"
+                  className="absolute -top-11 left-0 z-50 flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1F1D1A] px-3.5 py-1.5 text-xs text-[#FAF8F5] shadow-lg"
                 >
                   <span>Xem tên hai bạn trên thiệp ngay</span>
                   <span className="text-[#B89B72]" aria-hidden="true">→</span>
                   <span
                     aria-hidden="true"
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-0 w-0 border-x-4 border-x-transparent border-t-4 border-t-[#1F1D1A]"
+                    className="absolute -bottom-1 left-24 h-0 w-0 border-x-4 border-x-transparent border-t-4 border-t-[#1F1D1A]"
                   />
                 </div>
               )}

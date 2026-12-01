@@ -51,6 +51,9 @@ Các quy chuẩn bắt buộc cho mọi thay đổi mã nguồn trong repository
    - Cookie Share PIN phải gắn với hash của `sharePin` hiện tại; mọi `/api/share/*` phải kiểm tra lại `sharePinEnabled === true`.
    - Mọi endpoint công khai ghi DB/R2 (`/api/public/wedding/[slug]/photos`, `/api/share/verify-pin`, `/api/wishes`) phải có Turnstile, giới hạn số lượng/độ dài input và không chỉ dựa vào `Map` rate-limit trong RAM isolate.
    - JSONB động (`designerFields`, `designerOverrides`) phải giới hạn số key & độ dài chuỗi; cấm `data:image/svg+xml`.
+4. **Kỷ luật Supabase, R2 & Chống Bot/DoS**:
+   - **Cấm `void client.from(...).update(...)`**: `PostgrestBuilder` của Supabase là lazy `PromiseLike` (không `await` sẽ không gửi HTTP request). Luôn `await` ghi DB và dọn R2 (`safeDeleteUnreferencedStorageKeys`); trong batch xóa (`retention.ts`), xóa DB **trước** khi xóa R2 và phân trang `photos` (`500` dòng/lần).
+   - **Thứ tự phòng vệ API công khai**: Luôn chạy `rateLimit` (namespace tách riêng, cấm nhét `slug` chưa kiểm tra vào key) **trước** `readBody` (có trần byte) / `req.formData()` (kiểm tra `Content-Length`) và Turnstile (bắt buộc gắn `expectedAction`). Khóa sai PIN theo `(weddingId, IP)`, không khóa toàn đám cưới trong `weddings.content`.
 
 ---
 
@@ -105,6 +108,9 @@ Các quy chuẩn bắt buộc cho mọi thay đổi mã nguồn trong repository
    - Không hardcode `openGraph.images[].type = "image/png"`; suy luận MIME theo URL/đuôi tệp.
    - **Form RSVP**: Chỉ hiển thị duy nhất tiêu đề `"Xác nhận tham dự"` (không eyebrow/mô tả thừa). Hai nút phản hồi luôn ép khung `border-[1.5px] border-solid` + nền nổi + icon + `.rsvp-choice-nudge` khi `selectedChoice === null`.
 3. **Builder, Gói cước & Thanh toán**: Lưu và khôi phục trọn vẹn mọi trường `/tao-thiep` ở `SaveDraftPageClient`; `PLAN_LIMITS` (`config/plans.ts`) khớp 100% Bảng giá/FAQ; hiển thị tên gói qua `getPlanLabel(...)` và có trạng thái hỗ trợ khi polling quá hạn.
+4. **Chuẩn Dùng thử Standard 5 ngày & Mobile Dashboard**:
+   - Trong 5 ngày dùng thử Standard, mở khóa tải ảnh QR, nhạc riêng và **Chuyện chúng mình**; khi hết hạn chỉ **xám/vô hiệu hóa (không xóa dữ liệu)**, khóa link chung, chặn thêm khách mới và giới hạn link khách mời cá nhân `/m/[slug]` ở `10` lượt xem/link.
+   - Dashboard dùng auto-save + nút sticky mobile `"Xem thử thiệp"` ↔ `"Quay về"` giữ nguyên tọa độ cuộn `scrollY`, gộp ẩn/hiện & kéo thả thứ tự trên cùng 1 UI và có nút quay về trang chủ.
 
 ---
 

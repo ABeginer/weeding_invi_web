@@ -96,6 +96,8 @@ export type WeddingContent = {
   sharePin?: string;
   /** Link video Pre-wedding (YouTube / TikTok / Vimeo). */
   preWeddingVideoUrl?: string;
+  /** Hiển thị nút "Xem Video Pre-wedding" bên dưới Album ảnh (mặc định true khi có link). */
+  showPreWeddingVideo?: boolean;
   /** Gửi email thông báo qua Resend khi có khách xác nhận RSVP. */
   notifyRsvpEmail?: boolean;
 };
@@ -174,6 +176,8 @@ export type TemplateData = {
     brideQuote?: string;
   };
   mealMode: "meat" | "veg" | "both";
+  preWeddingVideoUrl?: string | null;
+  showPreWeddingVideo?: boolean;
   music: {
     src: string;
     title: string;
@@ -433,7 +437,18 @@ export const weddingContentInputSchema = z.object({
         year: z.string().trim().max(30).optional(),
         title: z.string().trim().max(120),
         content: z.string().trim().max(1000),
-        imageUrl: z.string().trim().max(1000).optional(),
+        imageUrl: z
+          .string()
+          .trim()
+          .max(1000)
+          .refine(
+            (val) =>
+              !val ||
+              val.startsWith("/media/weddings/") ||
+              /^https:\/\//i.test(val),
+            "Link ảnh kỷ niệm phải bắt đầu bằng https:// hoặc ảnh tải lên hệ thống.",
+          )
+          .optional(),
       }),
     )
     .max(10)
@@ -451,11 +466,12 @@ export const weddingContentInputSchema = z.object({
     .trim()
     .max(500, "Link video tối đa 500 ký tự.")
     .refine(
-      (val) => !val || /^https?:\/\//i.test(val),
+      (val) => !val || /^https:\/\//i.test(val),
       "Link video phải bắt đầu bằng https://",
     )
     .optional()
     .or(z.literal("")),
+  showPreWeddingVideo: z.boolean().optional(),
   notifyRsvpEmail: z.boolean().optional(),
 });
 

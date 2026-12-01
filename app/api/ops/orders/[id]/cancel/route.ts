@@ -39,10 +39,14 @@ export const POST = opsRoute(async (req, admin, { params }: { params: Promise<{ 
       status: "cancelled",
     })
     .eq("id", id)
+    .eq("status", "pending")
     .select("id, code, plan, amount_vnd, status, wedding_id, user_id, created_at, paid_at")
-    .single();
+    .maybeSingle();
 
   if (updateErr) throw updateErr;
+  if (!updatedOrder) {
+    return coded("Đơn hàng đã được thanh toán hoặc xử lý trước đó.", "VALIDATION", 409);
+  }
 
   await recordAuditLog({
     adminEmail: admin.email || "admin",

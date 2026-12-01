@@ -93,8 +93,15 @@ export const POST = route(async (req: Request) => {
     return json({ success: true, ignored: true, reason: "Order is not pending" });
   }
 
-  // Kiểm tra số tiền thực nhận có đủ theo số tiền đơn hàng
-  if (data.amount < (order.amount_vnd as number)) {
+  // Kiểm tra kiểu số nguyên hợp lệ & số tiền thực nhận có đủ theo số tiền đơn hàng (chống NaN/undefined lọt qua toán tử <)
+  const expectedAmount = Number(order.amount_vnd);
+  if (
+    typeof data.amount !== "number" ||
+    !Number.isSafeInteger(data.amount) ||
+    !Number.isSafeInteger(expectedAmount) ||
+    expectedAmount <= 0 ||
+    data.amount < expectedAmount
+  ) {
     return fail("Insufficient payment amount", 400);
   }
 

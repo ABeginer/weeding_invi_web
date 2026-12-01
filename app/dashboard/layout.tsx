@@ -6,7 +6,6 @@ import { getAuth0 } from "@/lib/auth0";
 import { buildLoginHref } from "@/lib/auth-url";
 import { isEmbeddedInAppBrowser } from "@/lib/export-boarding-pass";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
-import { TemplateFontScope } from "@/components/theme/TemplateFontScope";
 
 export const dynamic = "force-dynamic";
 
@@ -34,10 +33,6 @@ export default async function DashboardLayout({
   const rawEmail = userObj?.email ?? userObj?.[AUTH0_EMAIL_CLAIM];
   const userEmail = typeof rawEmail === "string" ? rawEmail : null;
 
-  return (
-    <TemplateFontScope>
-      <DashboardShell userEmail={userEmail}>{children}</DashboardShell>
-    </TemplateFontScope>
-  );
+  return <DashboardShell userEmail={userEmail}>{children}</DashboardShell>;
 }
 

@@ -65,7 +65,7 @@ export function InteractiveFeatureBento() {
           </div>
 
           <h2 className="mt-4 font-serif text-3xl font-normal tracking-tight text-[#1F1D1A] sm:text-4xl lg:text-5xl">
-            Tiện ích <span className="italic text-[#7A1C24]">vượt trội</span> cho ngày cưới
+            Tiện ích <span className="italic text-[#7A1C24]">thiết thực</span> cho ngày cưới
           </h2>
         </div>
 
