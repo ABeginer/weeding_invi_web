@@ -286,6 +286,7 @@ export function InvitationExperienceProvider({
     let lastResolveAt = 0;
     let lastMaxMeasureAt = 0;
     let virtualY = 0;
+    let lastAppliedY = -1;
     let behaviorOverridden = false;
     const waitStartedAt = performance.now();
 
@@ -327,7 +328,10 @@ export function InvitationExperienceProvider({
         lastResolveAt = currentTime;
         cachedMaxScroll = measureMaxScroll(cachedContainer);
         lastMaxMeasureAt = currentTime;
-      } else if (hasSeenScrollable && currentTime - lastMaxMeasureAt >= 450) {
+      } else if (
+        hasSeenScrollable &&
+        (currentTime - lastMaxMeasureAt >= 1000 || virtualY >= cachedMaxScroll - 40)
+      ) {
         cachedMaxScroll = measureMaxScroll(cachedContainer);
         lastMaxMeasureAt = currentTime;
       }
@@ -352,19 +356,23 @@ export function InvitationExperienceProvider({
         virtualY = container
           ? container.scrollTop
           : window.scrollY || document.documentElement.scrollTop || 0;
+        lastAppliedY = virtualY;
         lastTimeRef.current = currentTime - 1000 / 60;
       }
 
       const rawDt = (currentTime - lastTimeRef.current) / 1000;
       lastTimeRef.current = currentTime;
-      const safeDelta = Math.min(Math.max(rawDt, 0), 0.05);
+      const safeDelta = Math.min(Math.max(rawDt, 0), 0.034);
 
       virtualY = Math.min(maxScroll, virtualY + SPEED_PX_PER_SEC * safeDelta);
 
-      if (container) {
-        container.scrollTop = virtualY;
-      } else if (typeof window !== "undefined") {
-        window.scrollTo(0, virtualY);
+      if (Math.abs(virtualY - lastAppliedY) >= 0.5 || virtualY >= maxScroll - 1) {
+        if (container) {
+          container.scrollTop = virtualY;
+        } else if (typeof window !== "undefined") {
+          window.scrollTo(0, virtualY);
+        }
+        lastAppliedY = virtualY;
       }
 
       if (virtualY >= maxScroll - 1) {

@@ -20,6 +20,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    Basic 3 (Ánh Nắng Hoàng Hôn / Lễ Vu Quy)
@@ -65,11 +66,6 @@ function getDressColors(data: TemplateData) {
     }));
   }
   return DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time.trim() || item.label.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
 }
 
 function eventStart(event: WeddingEvent | undefined, fallback: string): string {
@@ -689,7 +685,7 @@ export default function Basic3Template({
     return days;
   }, [visibleEvents, calYear, calMonth, targetDateObj]);
 
-  const timeline = getTimeline(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
   const dressColors = getDressColors(data);
   const galleryPhotos = data.photos?.gallery ?? [];
 

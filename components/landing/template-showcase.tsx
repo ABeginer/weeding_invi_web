@@ -482,8 +482,11 @@ export function TemplateShowcase() {
     let startedAt = performance.now();
     let hasSeenScrollable = false;
     let virtualY = 0;
+    let lastAppliedY = -1;
     let cachedMaxScroll = 0;
     let lastMaxMeasureAt = 0;
+    let lastResolveAt = 0;
+    let activeContainer: HTMLElement | null = null;
     let attachedContainer: HTMLElement | null = null;
 
     const stopLoop = () => {
@@ -505,9 +508,14 @@ export function TemplateShowcase() {
       ) {
         return;
       }
-      const container = resolveActiveScrollContainer(centerScrollRef.current);
+      const container =
+        activeContainer && activeContainer.isConnected
+          ? activeContainer
+          : resolveActiveScrollContainer(centerScrollRef.current);
       if (container) {
+        activeContainer = container;
         virtualY = container.scrollTop;
+        lastAppliedY = virtualY;
         cachedMaxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
         lastMaxMeasureAt = performance.now();
         if (cachedMaxScroll > 20) {
@@ -575,14 +583,28 @@ export function TemplateShowcase() {
         return;
       }
 
-      const container = resolveActiveScrollContainer(centerScrollRef.current);
+      // Chỉ dò scroller khi chưa khóa hoặc chưa thấy scrollable (throttle 120ms) để tránh forced reflow 60Hz trên iOS WebKit
+      if (
+        !activeContainer ||
+        !activeContainer.isConnected ||
+        (!hasSeenScrollable && now - lastResolveAt >= 120)
+      ) {
+        activeContainer = resolveActiveScrollContainer(centerScrollRef.current);
+        lastResolveAt = now;
+      }
+
+      const container = activeContainer;
       if (container) {
         if (attachedContainer !== container) {
           attachListeners(container);
           virtualY = container.scrollTop;
+          lastAppliedY = virtualY;
           cachedMaxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
           lastMaxMeasureAt = now;
-        } else if (now - lastMaxMeasureAt >= 450) {
+        } else if (
+          (!hasSeenScrollable && now - lastMaxMeasureAt >= 160) ||
+          (hasSeenScrollable && (now - lastMaxMeasureAt >= 1000 || virtualY >= cachedMaxScroll - 40))
+        ) {
           cachedMaxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
           lastMaxMeasureAt = now;
         }
@@ -602,6 +624,7 @@ export function TemplateShowcase() {
           hasSeenScrollable = true;
           container.style.scrollBehavior = "auto";
           virtualY = container.scrollTop;
+          lastAppliedY = virtualY;
           lastTime = now;
           rafId = requestAnimationFrame(scrollLoop);
           autoScrollRafRef.current = rafId;
@@ -610,10 +633,14 @@ export function TemplateShowcase() {
 
         const dt = (now - lastTime) / 1000;
         lastTime = now;
-        const safeDelta = Math.min(Math.max(dt, 0), 0.05);
+        // Clamp <= 0.034s (~2 frame 60fps) để không nhảy cóc khi iOS decode ảnh lazy
+        const safeDelta = Math.min(Math.max(dt, 0), 0.034);
 
         virtualY = Math.min(cachedMaxScroll, virtualY + LANDING_AUTO_SCROLL_SPEED * safeDelta);
-        container.scrollTop = virtualY;
+        if (Math.abs(virtualY - lastAppliedY) >= 0.5 || virtualY >= cachedMaxScroll - 1) {
+          container.scrollTop = virtualY;
+          lastAppliedY = virtualY;
+        }
         if (virtualY >= cachedMaxScroll - 1) {
           cachedMaxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
           lastMaxMeasureAt = now;

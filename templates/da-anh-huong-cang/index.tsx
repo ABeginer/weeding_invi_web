@@ -41,6 +41,7 @@ import {
   type HkRevealPhase,
 } from "../shared/HongKongStandardCovers";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors } from "../shared/template-utils";
 
 const DA_ANH_STANDARD_THEME: HkStandardTheme = {
   accent: "#E5A93B",
@@ -83,11 +84,6 @@ const MONO_FONT = "ui-monospace, SFMono-Regular, \"Space Mono\", Menlo, monospac
 const BODY_FONT = "var(--font-be-vietnam), sans-serif";
 
 const DEFAULT_DRESS = ["#141418", "#C81E2B", "#E5A93B"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
 
 /* ------------------------------------------------------------
    MÀN HÌNH BÌA POSTER: XÉ VÉ VÀO RẠP & KÉO MÀN CHIẾU PHIM
@@ -422,7 +418,7 @@ export function DaAnhHuongCangTemplate({
   const groomParentsList = parseParents(data.couple.groomParents);
   const brideParentsList = parseParents(data.couple.brideParents);
 
-  const dressColors = getDressColors(data);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   // Gallery items (Free max 5)
   const galleryPhotos = React.useMemo(() => {

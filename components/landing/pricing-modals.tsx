@@ -142,11 +142,9 @@ export function PaymentTransferModal({
   React.useEffect(() => {
     if (!plan) return;
     if (!isAuthenticated) {
-      window.location.assign(
-        buildLoginHref(`/?pay=${plan}`, {
-          inAppBrowser: isEmbeddedInAppBrowser(),
-        }),
-      );
+      // Khách chưa đăng nhập bấm chọn gói trả phí: đưa sang /tao-thiep?plan=... để tạo thử thiệp trước, tránh bị cụt luồng vì chưa có thiệp
+      onClose();
+      router.push(`${SITE_LINKS.createWedding}?plan=${plan}`);
       return;
     }
 
@@ -162,7 +160,7 @@ export function PaymentTransferModal({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [plan, isAuthenticated, onClose]);
+  }, [plan, isAuthenticated, onClose, router]);
 
   // Create or load order
   const fetchOrder = React.useCallback(

@@ -34,6 +34,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: CHU SA LONG PHỤNG (chu-sa-long-phung)
@@ -63,16 +64,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#6B0C14", "#D4AF6A", "#FAF5EC"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Bụi Vàng Cung Đình Trôi Chậm
@@ -772,7 +763,7 @@ export default function ChuSaLongPhungTemplate({
                   {/* 2 Cột Gia Đình bằng nhau (items-stretch, h-full) */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 w-full mt-6 items-stretch">
                     {/* Nhà Trai */}
-                    <ImperialReveal direction="left" delay={0.08} className="h-full">
+                    <ImperialReveal direction="left" delay={0.08} className="sm:h-full">
                     <div className="h-full flex flex-col justify-between rounded-2xl bg-[#FFFFFF] border border-[#D4AF6A]/35 p-6 shadow-sm">
                       <div className="flex flex-col items-center">
                         <span className="text-xs uppercase tracking-widest text-[#6B0C14] font-bold mb-2">
@@ -799,7 +790,7 @@ export default function ChuSaLongPhungTemplate({
                     </ImperialReveal>
 
                     {/* Nhà Gái */}
-                    <ImperialReveal direction="right" delay={0.14} className="h-full">
+                    <ImperialReveal direction="right" delay={0.14} className="sm:h-full">
                     <div className="h-full flex flex-col justify-between rounded-2xl bg-[#FFFFFF] border border-[#D4AF6A]/35 p-6 shadow-sm">
                       <div className="flex flex-col items-center">
                         <span className="text-xs uppercase tracking-widest text-[#6B0C14] font-bold mb-2">
@@ -856,7 +847,7 @@ export default function ChuSaLongPhungTemplate({
                         const directionsUrl = getEventDirectionsUrl(evt);
 
                         return (
-                          <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.1} className="h-full">
+                          <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.1} className="sm:h-full">
                           <div
                             className="h-full flex flex-col items-center justify-between rounded-2xl bg-[#FFFDF8] border border-[#D4AF6A]/40 p-5 shadow-xs text-center"
                           >
@@ -1267,7 +1258,7 @@ export default function ChuSaLongPhungTemplate({
 
                   {/* 3 Vòng tròn Swatch màu trực quan (TUYỆT ĐỐI KHÔNG in mã hex hoặc tên màu) */}
                   <div className="flex items-center justify-center gap-6 sm:gap-8 my-2">
-                    {getDressColors(data).map((color, idx) => (
+                    {resolveDressColors(data, DEFAULT_DRESS).map((color, idx) => (
                       <ImperialReveal key={idx} direction="up" delay={0.08 + idx * 0.08} scale={0.85} blur={false}>
                         <div
                           className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-[#D4AF6A] shadow-md transition-transform hover:scale-110"
@@ -1285,7 +1276,7 @@ export default function ChuSaLongPhungTemplate({
                       </span>
                     </ImperialReveal>
                     <div className="relative flex flex-col gap-6 text-left pl-6 border-l-2 border-[#D4AF6A]/50 ml-6">
-                      {getTimeline(data).map((item, idx) => (
+                      {resolveTimeline(data, DEFAULT_TIMELINE).map((item, idx) => (
                         <ImperialReveal key={idx} direction="up" delay={idx * 0.08} className="relative flex flex-col">
                           {/* Chấm tròn đỏ chu sa đồng trục */}
                           <div className="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full bg-[#6B0C14] border-2 border-[#D4AF6A] shadow-sm" />

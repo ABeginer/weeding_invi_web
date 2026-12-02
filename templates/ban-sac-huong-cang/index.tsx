@@ -41,6 +41,7 @@ import {
   type HkRevealPhase,
 } from "../shared/HongKongStandardCovers";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors } from "../shared/template-utils";
 
 const BAN_SAC_STANDARD_THEME: HkStandardTheme = {
   accent: "#DFC07C",
@@ -89,11 +90,6 @@ const MONO_FONT = "ui-monospace, SFMono-Regular, \"Space Mono\", Menlo, monospac
 const BODY_FONT = "var(--font-be-vietnam), sans-serif";
 
 const DEFAULT_DRESS = ["#101014", "#8F1524", "#DFC07C"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Mưa Đêm Rơi Chéo & Khói Mờ Trôi Nhẹ
@@ -445,7 +441,7 @@ export function BanSacHuongCangTemplate({
   }, [data.photos?.gallery, data.plan]);
 
   // Dress code
-  const dressColors = getDressColors(data);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   // Parents string formatting: Tách tại '&' thành 2 dòng riêng sạch sẽ, không ghi "Thân sinh:"
   const parseParents = (raw: string) => {

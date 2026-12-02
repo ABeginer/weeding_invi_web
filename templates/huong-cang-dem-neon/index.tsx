@@ -36,6 +36,7 @@ import {
   type HkRevealPhase,
 } from "../shared/HongKongStandardCovers";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors } from "../shared/template-utils";
 
 const NEON_STANDARD_THEME: HkStandardTheme = {
   accent: "#00F5D4",
@@ -75,11 +76,6 @@ const MONO_FONT = "var(--font-be-vietnam), ui-monospace, SFMono-Regular, monospa
 const BODY_FONT = "var(--font-be-vietnam), sans-serif";
 
 const DEFAULT_DRESS = ["#FF2D78", "#00F5D4", "#12121A"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
 
 function parseParents(names?: string | null): [string, string | null] {
   if (!names) return ["", null];
@@ -254,7 +250,7 @@ export function HuongCangDemNeonTemplate({
   const [brideFather, brideMother] = parseParents(data.couple.brideParents);
 
   // Bảng màu Dress Code
-  const dressColors = getDressColors(data);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   // Cấu hình ẩn/hiện section
   const hidden = new Set(data.hiddenSections || []);

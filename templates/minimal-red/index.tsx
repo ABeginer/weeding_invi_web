@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { m, useReducedMotion } from "motion/react"; import { GiftModal } from "@/components/invitation/GiftModal";
 import { GuestAlbumQr } from "@/components/invitation/GuestAlbumQr";
 import { playOpenCardSound } from "@/lib/sound-effects";
@@ -13,7 +12,9 @@ import type { TemplateData, WeddingEvent } from "@/lib/wedding-types";
 import { TemplatePhotoPlaceholder } from "../shared/TemplatePhotoPlaceholder";
 import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
+import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    Minimal Red - mẫu "Hoàng Kim Đỏ" (minimal)
@@ -51,16 +52,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#4A1214", "#7C3438", "#E9C9C9"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time.trim() || item.label.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 function eventStart(event: WeddingEvent | undefined, fallback: string): string {
   return event?.startsAt ?? fallback;
@@ -719,8 +710,8 @@ function PartySection({ data }: { data: TemplateData }) {
    Dress code + Lịch trình ngày cưới (data.timeline — sửa ở dashboard)
    ------------------------------------------------------------ */
 function DressAndTimeline({ data }: { data: TemplateData }) {
-  const colors = getDressColors(data);
-  const timeline = getTimeline(data);
+  const colors = resolveDressColors(data, DEFAULT_DRESS);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
 
   return (
     <section className="px-4 py-6" style={{ backgroundColor: "transparent" }}>
@@ -862,61 +853,12 @@ function AlbumGrid({ data }: { data: TemplateData }) {
         </p>
       </div>
 
-      {mounted && lightbox !== null && photos[lightbox] && createPortal(
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/92 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Ảnh cưới"
-          onClick={() => setLightbox(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setLightbox(null)}
-            aria-label="Đóng"
-            className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-black"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img loading="lazy" decoding="async"
-            src={photos[lightbox].url}
-            alt={photos[lightbox].alt}
-            className="max-h-[86vh] max-w-full rounded-lg object-contain"
-            onClick={(event) => event.stopPropagation()}
-          />
-          {photos.length > 1 && (
-            <div
-              className="absolute bottom-6 left-1/2 flex -translate-x-1/2 gap-3"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  setLightbox((prev) =>
-                    prev === null ? prev : (prev - 1 + photos.length) % photos.length,
-                  )
-                }
-                aria-label="Ảnh trước"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-black"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setLightbox((prev) => (prev === null ? prev : (prev + 1) % photos.length))
-                }
-                aria-label="Ảnh sau"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-black"
-              >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </div>,
-        document.body,
-      )}
+      <TemplateLightboxModal
+        photos={photos}
+        activeIndex={lightbox}
+        onClose={() => setLightbox(null)}
+        onChangeIndex={setLightbox}
+      />
     </section>
   );
 }

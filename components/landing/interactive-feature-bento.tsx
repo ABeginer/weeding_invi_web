@@ -36,6 +36,7 @@ const TOTAL_RSVP = RSVP_STATS.accepted + RSVP_STATS.pending + RSVP_STATS.decline
 export function InteractiveFeatureBento() {
   const [selectedRole, setSelectedRole] = React.useState<RoleChipOption>(ROLE_CHIPS[0]);
   const [guestName, setGuestName] = React.useState(ROLE_CHIPS[0].defaultName);
+  const [zaloPreviewMode, setZaloPreviewMode] = React.useState<"personal" | "public">("personal");
 
   const handleSelectRole = (chip: RoleChipOption) => {
     setSelectedRole(chip);
@@ -366,6 +367,147 @@ export function InteractiveFeatureBento() {
                   <div className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-[#E8E2D9] bg-white px-2.5 py-1 shadow-2xs">
                     <QrCode className="h-3.5 w-3.5 text-[#1F1D1A]" />
                     <span className="text-[10px] font-medium text-[#1F1D1A]">Quét VietQR</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 5: Hiển thị sang trọng khi chia sẻ lên Zalo (full-width 2 cột trên desktop) */}
+          <div className="flex flex-col justify-between gap-6 rounded-3xl border border-[#E8E2D9] bg-white p-6 shadow-2xs transition-all hover:border-[#B89B72]/60 sm:p-7 md:col-span-2 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
+            <div className="lg:col-span-5">
+              <div className="flex items-center justify-between lg:justify-start lg:gap-3">
+                <span className="rounded-full bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-0.5 text-[11px] font-medium text-[#1D4ED8]">
+                  Hiển thị Zalo
+                </span>
+                <span className="text-[11px] font-semibold text-[#8A6838] tracking-wider uppercase">
+                  OpenGraph 1200×630
+                </span>
+              </div>
+
+              <h3 className="mt-3 font-serif text-2xl font-normal text-[#1F1D1A] sm:text-3xl">
+                Cá nhân hóa ảnh hiển thị Zalo
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#6B655E]">
+                Dán link vào khung chat Zalo là hiện ngay ảnh bìa cưới sắc nét kèm tên hai bạn và lời mời riêng, không bị vỡ khung hay cắt ảnh.
+              </p>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setZaloPreviewMode("personal")}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                    zaloPreviewMode === "personal"
+                      ? "bg-[#7A1C24] text-white shadow-2xs"
+                      : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#1F1D1A]/80 hover:border-[#B89B72]"
+                  }`}
+                >
+                  Link riêng từng khách
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZaloPreviewMode("public")}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                    zaloPreviewMode === "public"
+                      ? "bg-[#7A1C24] text-white shadow-2xs"
+                      : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#1F1D1A]/80 hover:border-[#B89B72]"
+                  }`}
+                >
+                  Link chung (nhóm gia đình)
+                </button>
+              </div>
+            </div>
+
+            {/* Visual: Realistic Zalo Chat Bubble & Link Preview Card */}
+            <div className="lg:col-span-7">
+              <div className="rounded-2xl border border-[#DCE5F0] bg-[#E8EEF5] p-3.5 sm:p-5">
+                <div className="mb-3 flex items-center justify-between text-[11px] text-[#5B6878]">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0068FF] text-[11px] font-bold text-white">
+                      Z
+                    </span>
+                    <span className="font-semibold text-[#1F2937]">
+                      {zaloPreviewMode === "personal" ? salutation.guestLabel : "Nhóm Gia Đình & Bạn Bè"}
+                    </span>
+                  </div>
+                  <span>Vừa xong</span>
+                </div>
+
+                {/* Sent Message Bubble */}
+                <div className="ml-auto max-w-[430px] overflow-hidden rounded-2xl border border-[#C6DCF7] bg-[#E5F1FF] shadow-xs">
+                  <div className="px-3.5 pt-3 pb-2 text-xs leading-relaxed text-[#1F2937]">
+                    {zaloPreviewMode === "personal"
+                      ? `${salutation.invitePrefix} ${salutation.guestLabel} đến chung vui cùng chúng mình nhé!`
+                      : "Trân trọng kính mời cả nhà xem thiệp cưới online của Minh Quân & Khánh Vân ạ!"}
+                    <span className="mt-1 block font-medium text-[#0068FF] underline decoration-[#0068FF]/40">
+                      {zaloPreviewMode === "personal"
+                        ? "https://inviwedd.date/m/7a8f12c9e104"
+                        : "https://inviwedd.date/w/minh-quan-khanh-van"}
+                    </span>
+                  </div>
+
+                  {/* Zalo Link Preview Card (1200x630 ratio) */}
+                  <div className="mx-2.5 mb-2.5 overflow-hidden rounded-xl border border-[#D8E2EE] bg-white">
+                    <div className="relative aspect-[1200/630] w-full overflow-hidden bg-[#F6F1E9]">
+                      {zaloPreviewMode === "public" ? (
+                        <>
+                          <img
+                            src="/photos/bento-2.webp"
+                            alt="Ảnh bìa hiển thị Zalo"
+                            width={600}
+                            height={315}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover object-top"
+                          />
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                          <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between text-white">
+                            <div>
+                              <p className="text-[9px] tracking-[0.2em] uppercase text-white/85">
+                                Thiệp mời lễ cưới
+                              </p>
+                              <p className="font-serif text-base font-semibold leading-tight sm:text-lg">
+                                Minh Quân &amp; Khánh Vân
+                              </p>
+                            </div>
+                            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium backdrop-blur-xs">
+                              20.03.2027
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="relative flex h-full w-full flex-col items-center justify-center bg-[#FCF9F4] p-3 text-center">
+                          <div className="pointer-events-none absolute inset-2 border border-[#B89B72]/70" />
+                          <div className="pointer-events-none absolute inset-3 border border-[#B89B72]/30" />
+                          <p className="text-[9px] font-medium tracking-[0.22em] text-[#7A1C24] uppercase">
+                            Thiệp mời tham dự lễ cưới
+                          </p>
+                          <p className="mt-1 font-serif text-lg font-semibold text-[#1F1D1A] sm:text-xl">
+                            Minh Quân <span className="text-[#B89B72]">&amp;</span> Khánh Vân
+                          </p>
+                          <p className="mt-0.5 text-[10px] tracking-[0.2em] text-[#6B6156]">
+                            20.03.2027
+                          </p>
+                          <span className="mt-2 inline-flex items-center rounded-full border border-[#DECDB8] bg-[#F4EBE1] px-3 py-0.5 text-[10px] font-medium text-[#7A1C24]">
+                            Trân trọng kính mời: {salutation.guestLabel}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="px-3 py-2.5 text-left">
+                      <p className="line-clamp-1 text-xs font-semibold text-[#1F2937]">
+                        {zaloPreviewMode === "personal"
+                          ? `Thiệp cưới Minh Quân & Khánh Vân — Kính mời ${salutation.guestLabel}`
+                          : "Thiệp cưới Minh Quân & Khánh Vân"}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#6B7280]">
+                        Hôn lễ diễn ra vào 20.03.2027 tại Gem Center, Quận 1. Trân trọng kính mời bạn xem thiệp và gửi lời chúc phúc.
+                      </p>
+                      <p className="mt-1 text-[10px] font-medium text-[#8A6838]">
+                        inviwedd.date
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>

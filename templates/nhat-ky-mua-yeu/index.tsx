@@ -21,6 +21,7 @@ import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import { useWeddingCountdown, padCountdownUnit } from "../shared/useCountdown";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: NHẬT KÝ MÙA YÊU (nhat-ky-mua-yeu) — STANDARD EDITION
@@ -75,11 +76,6 @@ const DEFAULT_STORY_MILESTONES: StoryMilestone[] = [
       "Gửi tấm thiệp nhỏ thay lời mời chân thành, mong được đón bạn đến chứng kiến ngày tụi mình chính thức về chung một nhà.",
   },
 ];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
 
 function parseParents(names?: string | null): [string, string | null] {
   if (!names) return ["", null];
@@ -2068,7 +2064,7 @@ export function NhatKyMuaYeuTemplate({
   const [groomFather, groomMother] = parseParents(data.couple.groomParents);
   const [brideFather, brideMother] = parseParents(data.couple.brideParents);
   const isBrideFirst = data.hostFirst === "bride";
-  const dressColors = getDressColors(data);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   const hidden = new Set(data.hiddenSections || []);
   const order = data.sectionOrder?.length ? data.sectionOrder : CANONICAL_SECTION_ORDER;

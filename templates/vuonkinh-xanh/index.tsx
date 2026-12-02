@@ -24,6 +24,7 @@ import { TemplatePhotoPlaceholder } from "../shared/TemplatePhotoPlaceholder";
 import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import type { WeddingTemplateProps } from "../types";
+import { resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    Vườn Kính Xanh — "Dạ Yến Nhà Kính Hoàng Gia & Hoa Cỏ Mùa Xuân"
@@ -58,11 +59,6 @@ const DEFAULT_DRESS = ["#1B3627", "#7D9D85", "#FAF6F0"];
 function getDressColors(data: TemplateData): string[] {
   const source = data.dressCode?.filter((c) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c));
   return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time.trim() || item.label.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
 }
 
 function eventStart(event: WeddingEvent | undefined, fallback: string): string {
@@ -637,7 +633,7 @@ export default function VuonkinhXanhTemplate({
     return days;
   }, [visibleEvents, calYear, calMonth, targetDateObj]);
 
-  const timeline = getTimeline(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
   const dressColors = getDressColors(data);
   const galleryPhotos = data.photos?.gallery ?? [];
 

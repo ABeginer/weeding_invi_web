@@ -14,6 +14,7 @@ import { TemplatePhotoPlaceholder } from "../shared/TemplatePhotoPlaceholder";
 import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    Long Phụng Ep2 — Hoàng gia Á Đông hiện đại
@@ -54,16 +55,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#6B0F14", "#D8B268", "#FAF6F0"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Màn hình Mở Thiệp / Phong Bì (Envelope Cover)
@@ -824,7 +815,7 @@ function TimelineGiftRsvpSection({
   initialRideNeeded?: boolean;
 }) {
   const reduce = useReducedMotion();
-  const timeline = getTimeline(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
   const [giftBoxState, setGiftBoxState] = React.useState<"normal" | "hover" | "active">("normal");
   const [giftModalOpen, setGiftModalOpen] = React.useState(false);
 

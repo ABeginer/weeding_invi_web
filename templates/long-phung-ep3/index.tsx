@@ -24,6 +24,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    Long Phụng Ep3 — Bản Nâng Cấp Hiệu Ứng Hoàng Gia Bùng Nổ
@@ -66,16 +67,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#0C3B2E", "#D4AF37", "#FAF6F0"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Hạt Kim Sa Vàng Lấp Lánh (Gold Dust Floating Particles)
@@ -1322,7 +1313,7 @@ function TimelineSection({
 }: {
   data: TemplateData;
 }) {
-  const timeline = getTimeline(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
 
   return (
     <section className="relative overflow-hidden bg-[#062119] px-4 py-16 text-[#FAF6F0] md:py-24">

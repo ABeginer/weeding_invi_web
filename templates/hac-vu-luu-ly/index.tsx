@@ -31,6 +31,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: HẠC VŨ LƯU LY (hac-vu-luu-ly)
@@ -52,16 +53,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#0B192C", "#E5CFA3", "#F8F6F0"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 function getDefaultStory(data: TemplateData): WeddingStoryMilestone[] {
   const custom = data.story?.filter(
@@ -920,10 +911,14 @@ function FlipPortraitCard({
         >
           {/* MẶT TRƯỚC: Ảnh chân dung khung Pháp Lam Lưu Ly */}
           <div
-            className="absolute inset-0 overflow-hidden rounded-2xl border border-[#E5CFA3]/80 bg-[#0B192C] shadow-[0_14px_30px_rgba(11,25,44,0.22)]"
+            className={cn(
+              "absolute inset-0 z-10 overflow-hidden rounded-2xl border border-[#E5CFA3]/80 bg-[#0B192C] shadow-[0_14px_30px_rgba(11,25,44,0.22)]",
+              flipped && "pointer-events-none",
+            )}
             style={{
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
+              transform: "translateZ(1px)",
             }}
           >
             <img
@@ -956,11 +951,14 @@ function FlipPortraitCard({
 
           {/* MẶT SAU: Tâm tình & Dấu triện Đêm Trăng */}
           <div
-            className="absolute inset-0 flex flex-col items-center justify-between overflow-hidden rounded-2xl border border-[#E5CFA3] bg-gradient-to-b from-[#0B192C] via-[#11253E] to-[#07111F] p-5 text-center text-[#F4E8CE] shadow-[0_14px_30px_rgba(11,25,44,0.28)]"
+            className={cn(
+              "absolute inset-0 flex flex-col items-center justify-between overflow-hidden rounded-2xl border border-[#E5CFA3] bg-gradient-to-b from-[#0B192C] via-[#11253E] to-[#07111F] p-5 text-center text-[#F4E8CE] shadow-[0_14px_30px_rgba(11,25,44,0.28)]",
+              !flipped && "pointer-events-none",
+            )}
             style={{
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
-              transform: "rotateY(180deg)",
+              transform: "rotateY(180deg) translateZ(1px)",
             }}
           >
             <div className="pointer-events-none absolute inset-2 rounded-xl border border-[#E5CFA3]/40" />
@@ -1076,7 +1074,7 @@ function FamilySection({ data }: { data: TemplateData }) {
               key={col.key}
               direction={idx === 0 ? "left" : "right"}
               delay={idx === 0 ? 0.08 : 0.14}
-              className="h-full"
+              className="sm:h-full"
             >
               <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E5CFA3]/70 bg-[#FFFFFF] p-6 text-center shadow-md">
                 {/* Viền đôi thanh mảnh */}
@@ -1180,7 +1178,7 @@ function EventsSection({ data }: { data: TemplateData }) {
             const mapUrl = getEventDirectionsUrl(evt);
 
             return (
-              <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.12} className="h-full">
+              <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.12} className="sm:h-full">
                 <div
                   className="relative h-full overflow-hidden rounded-2xl border border-[#E5CFA3]/70 bg-[#FFFFFF] p-6 text-center shadow-lg"
                 >
@@ -1797,8 +1795,8 @@ function CalendarCountdownSection({ data }: { data: TemplateData }) {
    - Dress code sang trọng: Lam Lưu Ly #0B192C, Vàng bạch kim #E5CFA3, Trắng ngà #F8F6F0
    ============================================================ */
 function TimelineSection({ data }: { data: TemplateData }) {
-  const timeline = getTimeline(data);
-  const dressColors = getDressColors(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   return (
     <section className="relative overflow-hidden px-4 py-16 md:py-24">

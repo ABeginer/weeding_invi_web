@@ -34,6 +34,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: BÍCH NGỌC HOÀNG TRIỀU (bich-ngoc-hoang-trieu)
@@ -63,11 +64,6 @@ const DEFAULT_DRESS = [
   { hex: "#D4B26A", label: "Vàng Trống Đồng" },
   { hex: "#FAF7F0", label: "Kem Giấy Dó" },
 ];
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Bụi Vàng Cung Đình Trôi Chậm
@@ -738,7 +734,7 @@ export default function BichNgocHoangTrieuTemplate({
                   {/* Hai bên gia đình */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 w-full max-w-[620px] mb-8 items-stretch">
                     {/* Nhà Trai */}
-                    <ImperialReveal direction="left" delay={0.08} className="h-full">
+                    <ImperialReveal direction="left" delay={0.08} className="sm:h-full">
                     <div className="h-full flex flex-col justify-between p-5 sm:p-6 rounded-2xl bg-white/80 border border-[#D4B26A]/35 shadow-sm">
                       <div className="flex flex-col items-center">
                         <span className="text-xs uppercase tracking-widest text-[#A3823D] font-bold mb-2">
@@ -765,7 +761,7 @@ export default function BichNgocHoangTrieuTemplate({
                     </ImperialReveal>
 
                     {/* Nhà Gái */}
-                    <ImperialReveal direction="right" delay={0.14} className="h-full">
+                    <ImperialReveal direction="right" delay={0.14} className="sm:h-full">
                     <div className="h-full flex flex-col justify-between p-5 sm:p-6 rounded-2xl bg-white/80 border border-[#D4B26A]/35 shadow-sm">
                       <div className="flex flex-col items-center">
                         <span className="text-xs uppercase tracking-widest text-[#A3823D] font-bold mb-2">
@@ -798,7 +794,7 @@ export default function BichNgocHoangTrieuTemplate({
                       const evtDateParts = formatWeddingDateParts(evt.startsAt);
                       const evtLunar = evt.lunarDate ? formatLunarDateClean(evt.lunarDate) : "Ngày Hoàng Đạo Cát Khánh";
                       return (
-                        <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.1} className="h-full">
+                        <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.1} className="sm:h-full">
                         <div
                           className="h-full p-6 rounded-2xl bg-gradient-to-br from-[#093426] to-[#051F17] text-[#FAF7F0] border border-[#D4B26A]/60 shadow-lg flex flex-col items-center justify-between text-center"
                         >
@@ -879,7 +875,7 @@ export default function BichNgocHoangTrieuTemplate({
                     {visibleEvents.map((evt, idx) => {
                       const directionsUrl = getEventDirectionsUrl(evt);
                       return (
-                        <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.1} className="h-full">
+                        <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.1} className="sm:h-full">
                         <div className="h-full p-5 rounded-2xl bg-[#093426]/5 border border-[#D4B26A]/30 flex flex-col items-center justify-between">
                           <div>
                             <span className="inline-block text-[10px] font-bold tracking-[0.2em] text-[#A3823D] uppercase mb-1">
@@ -1209,7 +1205,7 @@ export default function BichNgocHoangTrieuTemplate({
 
                   {/* Lịch trình hôn lễ (Timeline) */}
                   <div className="w-full max-w-[520px] flex flex-col gap-4 text-left">
-                    {getTimeline(data).map((item, idx) => (
+                    {resolveTimeline(data, DEFAULT_TIMELINE).map((item, idx) => (
                       <ImperialReveal key={idx} direction="up" delay={idx * 0.08}>
                         <div className="flex items-start gap-4 p-4 rounded-xl bg-white/70 border border-[#D4B26A]/30">
                           <div className="px-3 py-1.5 rounded-lg bg-[#093426] text-[#F0D89C] text-xs font-bold font-mono shrink-0 border border-[#D4B26A]/50">

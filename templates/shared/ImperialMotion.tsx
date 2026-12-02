@@ -15,8 +15,21 @@ export const IMPERIAL_EASE: [number, number, number, number] = [0.19, 1, 0.22, 1
 export const IMPERIAL_VIEWPORT = {
   once: true,
   amount: "some",
-  margin: "0px 0px -80px 0px",
+  margin: "0px 0px -40px 0px",
 } as const;
+
+function findRevealScrollRoot(el: HTMLElement): HTMLElement | null {
+  const win = el.ownerDocument?.defaultView ?? window;
+  let parent = el.parentElement;
+  while (parent && parent !== el.ownerDocument.body && parent !== el.ownerDocument.documentElement) {
+    const style = win.getComputedStyle(parent);
+    if (/(auto|scroll|overlay)/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight + 2) {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
 
 interface ImperialRevealProps {
   children: React.ReactNode;
@@ -34,12 +47,47 @@ export function ImperialReveal({
   className,
   direction = "up",
   delay = 0,
-  duration = 0.8,
+  duration = 0.72,
   distance = 18,
-  blur = true,
   scale = 1,
 }: ImperialRevealProps) {
   const prefersReducedMotion = useReducedMotion();
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    if (prefersReducedMotion || visible) return;
+    const node = ref.current;
+    if (!node) return;
+    const win = node.ownerDocument?.defaultView ?? window;
+    if (typeof win.IntersectionObserver === "undefined") {
+      const id = win.requestAnimationFrame(() => setVisible(true));
+      return () => win.cancelAnimationFrame(id);
+    }
+
+    const scrollRoot = findRevealScrollRoot(node);
+    const observer = new win.IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting || entry.intersectionRatio > 0) {
+            setVisible(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      {
+        root: scrollRoot,
+        rootMargin: "0px 0px 40px 0px",
+        threshold: 0.01,
+      },
+    );
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [prefersReducedMotion, visible]);
 
   if (prefersReducedMotion) {
     return <div className={className}>{children}</div>;
@@ -50,21 +98,28 @@ export function ImperialReveal({
 
   return (
     <m.div
+      ref={ref}
       initial={{
         opacity: 0,
         x: dx,
         y: dy,
         scale,
-        ...(blur ? { filter: "blur(6px)" } : {}),
       }}
-      whileInView={{
-        opacity: 1,
-        x: 0,
-        y: 0,
-        scale: 1,
-        ...(blur ? { filter: "blur(0px)" } : {}),
-      }}
-      viewport={IMPERIAL_VIEWPORT}
+      animate={
+        visible
+          ? {
+              opacity: 1,
+              x: 0,
+              y: 0,
+              scale: 1,
+            }
+          : {
+              opacity: 0,
+              x: dx,
+              y: dy,
+              scale,
+            }
+      }
       transition={{ duration, delay, ease: IMPERIAL_EASE }}
       className={className}
     >

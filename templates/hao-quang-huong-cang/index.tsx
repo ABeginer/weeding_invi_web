@@ -31,6 +31,7 @@ import {
   type HkRevealPhase,
 } from "../shared/HongKongStandardCovers";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors } from "../shared/template-utils";
 
 const HAO_QUANG_STANDARD_THEME: HkStandardTheme = {
   accent: "#D8B15B",
@@ -68,11 +69,6 @@ const MONO_FONT = "var(--font-be-vietnam), ui-monospace, SFMono-Regular, monospa
 const BODY_FONT = "var(--font-be-vietnam), sans-serif";
 
 const DEFAULT_DRESS = ["#520914", "#0A090B", "#D8B15B"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
 
 function parseParents(names?: string | null): [string, string | null] {
   if (!names) return ["", null];
@@ -246,7 +242,7 @@ export function HaoQuangHuongCangTemplate({
   void parseParents;
 
   // Bảng màu Dress Code
-  const dressColors = getDressColors(data);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   // Cấu hình ẩn/hiện section
   const hidden = new Set(data.hiddenSections || []);

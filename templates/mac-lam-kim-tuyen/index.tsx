@@ -18,6 +18,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: MẶC LAM KIM TUYẾN (mac-lam-kim-tuyen)
@@ -46,16 +47,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#3D2919", "#6D543E", "#EFE2D0"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    AlternatingSlideText: Chữ trượt luân phiên Trái ↔ Phải
@@ -474,8 +465,8 @@ export function MacLamKimTuyenTemplate({
   const brideFullName = coupleData?.brideFullName || brideDisplayName;
   const coupleDisplayName = `${groomDisplayName} & ${brideDisplayName}`;
 
-  const dressColors = getDressColors(data);
-  const timelineItems = getTimeline(data);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
+  const timelineItems = resolveTimeline(data, DEFAULT_TIMELINE);
 
   return (
     <div

@@ -24,6 +24,7 @@ import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import { useWeddingCountdown } from "../shared/useCountdown";
 import type { WeddingTemplateProps } from "../types";
+import { splitParentNames } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: TƠ HỒNG LỤA THẮM (to-hong-lua-tham)
@@ -50,20 +51,6 @@ const DEFAULT_DRESS = [
   { name: "Vàng Champagne", color: "#E8C987" },
   { name: "Hồng Nude Lụa", color: "#DFC4B8" },
 ];
-
-function cleanParentLine(line: string): string {
-  return line.replace(/^(thân sinh|cha mẹ|song thân)\s*[:：]\s*/i, "").trim();
-}
-
-function splitParentNames(raw?: string): string[] {
-  if (!raw) return [];
-  return raw
-    .split(/\s*&\s*|\r?\n/)
-    .map((s) => cleanParentLine(s))
-    .filter(Boolean);
-}
-
-
 
 /**
  * Hiệu ứng hạt bụi vàng óng ánh trên bìa lụa đỏ (pointer-events-none, tuyệt đối không dùng emoji hoa hồng)

@@ -88,11 +88,15 @@ function mergeInitialContent(
 
 export const GET = authRoute(async (_req, user) => {
   const client = db();
+  const ownerIds =
+    user.linkedOwnerIds && user.linkedOwnerIds.length > 0
+      ? user.linkedOwnerIds
+      : [user.id];
   const [ownedRes, sharedIds] = await Promise.all([
     client
       .from("weddings")
       .select("*")
-      .eq("owner_id", user.id)
+      .in("owner_id", ownerIds)
       .order("created_at", { ascending: false }),
     listCollaboratorWeddingIds(user.email, user.emailVerified),
   ]);
@@ -155,14 +159,17 @@ export const POST = authRoute(async (req, user) => {
   }
 
   const client = db();
+  const ownerIds =
+    user.linkedOwnerIds && user.linkedOwnerIds.length > 0
+      ? user.linkedOwnerIds
+      : [user.id];
   const [, { data: existing, error: countError }, userTrialRes] = await Promise.all([
     ensureUserRecord(user),
-    client.from("weddings").select("id, plan, trial_plan").eq("owner_id", user.id),
+    client.from("weddings").select("id, plan, trial_plan").in("owner_id", ownerIds),
     client
       .from("users")
       .select("standard_trial_used_at")
-      .eq("id", user.id)
-      .maybeSingle(),
+      .in("id", ownerIds),
   ]);
 
   if (countError) throw countError;
@@ -183,11 +190,14 @@ export const POST = authRoute(async (req, user) => {
 
   // Mỗi tài khoản chỉ được kích hoạt bản dùng thử Standard 5 ngày tối đa 1 lần (chống xóa thiệp tạo lại để reset 5 ngày)
   if (startStandardTrial) {
+    const trialUserRows = Array.isArray(userTrialRes.data) ? userTrialRes.data : [];
     const alreadyUsedTrialOnUser = Boolean(
       !userTrialRes.error &&
-        userTrialRes.data &&
-        typeof (userTrialRes.data as { standard_trial_used_at?: unknown }).standard_trial_used_at === "string" &&
-        (userTrialRes.data as { standard_trial_used_at?: string }).standard_trial_used_at,
+        trialUserRows.some(
+          (row) =>
+            typeof (row as { standard_trial_used_at?: unknown }).standard_trial_used_at === "string" &&
+            Boolean((row as { standard_trial_used_at?: string }).standard_trial_used_at),
+        ),
     );
     const alreadyHasTrialWedding = weddingsList.some(
       (w) => (w as { trial_plan?: string | null }).trial_plan === "pro",
