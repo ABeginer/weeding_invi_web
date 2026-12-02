@@ -7,8 +7,11 @@ import { FourWeekWeddingSprint } from "@/components/blog/FourWeekWeddingSprint";
 import { GroomCardLayoutDiagram } from "@/components/blog/GroomCardLayoutDiagram";
 import { GroomSpecialFamilyCases } from "@/components/blog/GroomSpecialFamilyCases";
 import { GroomVsBrideComparisonCard } from "@/components/blog/GroomVsBrideComparisonCard";
+import { HybridInviteAllocationCard } from "@/components/blog/HybridInviteAllocationCard";
+import { InvitationCostBreakdown250 } from "@/components/blog/InvitationCostBreakdown250";
 import { KinshipPrefixMatrix } from "@/components/blog/KinshipPrefixMatrix";
 import { LastWeekForgottenItems } from "@/components/blog/LastWeekForgottenItems";
+import { PaperVsOnlineScorecard } from "@/components/blog/PaperVsOnlineScorecard";
 import { SalutationHierarchyFlow } from "@/components/blog/SalutationHierarchyFlow";
 import { SalutationMistakeSplit } from "@/components/blog/SalutationMistakeSplit";
 import { SprintCritical72hCard } from "@/components/blog/SprintCritical72hCard";
@@ -27,6 +30,9 @@ const BLOG_VISUAL_COMPONENTS: Record<string, React.ComponentType> = {
   SprintCritical72hCard,
   FourWeekWeddingSprint,
   LastWeekForgottenItems,
+  PaperVsOnlineScorecard,
+  InvitationCostBreakdown250,
+  HybridInviteAllocationCard,
 };
 
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
