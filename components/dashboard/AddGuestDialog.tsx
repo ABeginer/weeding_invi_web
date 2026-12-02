@@ -37,6 +37,8 @@ export function AddGuestDialog({
   const { showToast } = useToast();
   const [name, setName] = React.useState("");
   const [selectedRole, setSelectedRole] = React.useState<string | null>(null);
+  const [side, setSide] = React.useState<"groom" | "bride" | "both" | null>(null);
+  const [phone, setPhone] = React.useState("");
   const [dietary, setDietary] = React.useState<"standard" | "vegetarian">("standard");
   const [tableNumber, setTableNumber] = React.useState("");
   const [selectedEventIds, setSelectedEventIds] = React.useState<string[]>([]);
@@ -47,6 +49,8 @@ export function AddGuestDialog({
     if (open) {
       setName("");
       setSelectedRole(null);
+      setSide(null);
+      setPhone("");
       setDietary("standard");
       setTableNumber("");
       setSelectedEventIds([]);
@@ -85,11 +89,16 @@ export function AddGuestDialog({
     try {
       const roleItem = ROLE_PILLS.find((r) => r.id === selectedRole);
       const relationshipGroup = roleItem ? roleItem.group : null;
+      const groupLabel = roleItem ? roleItem.label : null;
       const trimmedTable = tableNumber.trim() || null;
+      const trimmedPhone = phone.trim() || null;
 
       const created = await createGuest(weddingId, {
         name: trimmedName,
         relationshipGroup,
+        groupLabel,
+        side,
+        phone: trimmedPhone,
         tableNumber: trimmedTable,
         dietaryPreference: dietary,
       });
@@ -167,6 +176,46 @@ export function AddGuestDialog({
               );
             })}
           </div>
+        </div>
+
+        {/* Bên mời & Số điện thoại */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-[#1F1D1A] mb-1.5">
+              Bên mời (tùy chọn)
+            </label>
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-[#E8E2D9] bg-[#FAF8F5]">
+              {(
+                [
+                  { id: "groom", label: "Nhà trai" },
+                  { id: "bride", label: "Nhà gái" },
+                  { id: "both", label: "Chung" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSide(side === opt.id ? null : opt.id)}
+                  className={cn(
+                    "rounded-lg py-1.5 text-xs font-medium transition-all cursor-pointer text-center",
+                    side === opt.id
+                      ? "bg-[#7A1C24] text-white shadow-xs font-semibold"
+                      : "text-[#6B655E] hover:text-[#1F1D1A]",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Input
+            label="Số điện thoại / Zalo (tùy chọn)"
+            placeholder="Ví dụ: 0901 234 567"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            maxLength={30}
+          />
         </div>
 
         {/* Thực đơn & Số bàn */}

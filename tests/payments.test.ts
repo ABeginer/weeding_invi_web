@@ -2,10 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  buildVietQrPayload,
-  sanitizeContent,
-} from "../lib/server/vietqr.ts";
-import {
   findOrderCode,
   newOrderCode,
   safeEqual,
@@ -30,39 +26,5 @@ describe("lib/server/payments.ts", () => {
     assert.equal(safeEqual("abc", "abc"), true);
     assert.equal(safeEqual("abc", "abd"), false);
     assert.equal(safeEqual("abc", "ab"), false);
-  });
-});
-
-describe("lib/server/vietqr.ts", () => {
-  it("tạo payload VietQR có cấu trúc và CRC 4 ký tự", () => {
-    const payload = buildVietQrPayload({
-      bin: "970436",
-      accountNo: "0011009988776",
-      amount: 199000,
-      content: "INV-7K2QPM",
-    });
-
-    assert.ok(payload.startsWith("000201"));
-    assert.ok(payload.includes("6304"));
-    assert.equal(payload.slice(-4), payload.slice(-4).toUpperCase());
-    assert.match(payload.slice(-4), /^[0-9A-F]{4}$/);
-    assert.ok(payload.includes("5406199000"));
-    assert.ok(payload.includes("INV-7K2QPM"));
-  });
-
-  it("cùng đầu vào cho cùng payload (deterministic)", () => {
-    const input = {
-      bin: "970436",
-      accountNo: "0011009988776",
-      amount: 50000,
-      content: "INV-ABC123",
-    };
-    assert.equal(buildVietQrPayload(input), buildVietQrPayload(input));
-  });
-
-  it("chuẩn hoá nội dung chuyển khoản", () => {
-    assert.equal(sanitizeContent("inv-7k2qpm"), "INV-7K2QPM");
-    assert.equal(sanitizeContent("chuyển khoản"), "CHUYNKHON");
-    assert.equal(sanitizeContent("a".repeat(40)).length, 25);
   });
 });

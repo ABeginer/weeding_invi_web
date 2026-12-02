@@ -32,9 +32,9 @@ export default function PaymentPolicyPage() {
             <p className="mt-1 text-[#4A453E]">
               Giao dịch được xử lý thông qua Cổng trung gian thanh toán{" "}
               <strong>payOS</strong> (nền tảng kết nối thanh toán ngân hàng tự
-              động đã được cấp phép). Khi khách hàng chọn nâng cấp gói (Pro hoặc
-              VIP), hệ thống sẽ tạo một mã VietQR động chứa chính xác số tiền và
-              cú pháp đơn hàng duy nhất.
+              động đã được cấp phép). Khi khách hàng chọn nâng cấp gói (Standard
+              hoặc Pro), hệ thống sẽ tạo một mã VietQR động chứa chính xác số
+              tiền và cú pháp đơn hàng duy nhất.
             </p>
             <p className="mt-2 text-[#4A453E]">
               Khách hàng chỉ cần mở bất kỳ ứng dụng ngân hàng di động (Mobile
@@ -52,9 +52,9 @@ export default function PaymentPolicyPage() {
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#4A453E]">
             <li>
               <strong>Thanh toán một lần duy nhất:</strong> Chi phí nâng cấp gói
-              Pro (159.000đ – 199.000đ) hoặc VIP (399.000đ – 499.000đ) là phí trả
+              Standard (159.000đ – 199.000đ) hoặc Pro (399.000đ – 499.000đ) là phí trả
               trọn gói một lần cho toàn bộ thời hạn lưu trữ và sử dụng thiệp cưới
-              (<strong>01 năm đối với gói Pro và 02 năm đối với gói VIP</strong>;
+              (<strong>02 năm đối với gói Standard và 03 năm đối với gói Pro</strong>;
               gói Miễn phí lưu trữ 06 tháng).
             </li>
             <li>
@@ -84,7 +84,7 @@ export default function PaymentPolicyPage() {
               công từ ngân hàng, gói dịch vụ sẽ được kích hoạt tự động (thường trong
               vòng vài phút) mà không cần chụp biên lai hay liên hệ CSKH. Màn hình
               Dashboard thiệp cưới của bạn sẽ tự động chuyển sang trạng thái gói
-              Pro hoặc VIP.
+              Standard hoặc Pro.
             </p>
           </div>
         </section>

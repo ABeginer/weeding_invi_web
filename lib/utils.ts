@@ -148,16 +148,11 @@ export interface CoverImageResponsive {
 
 /**
  * Trả về ảnh cover tối ưu theo kích thước (360w cho lưới mobile, 600w/720w cho desktop/Retina).
- * Ảnh designer (/media/...) hoặc sen-ngoc-tram-nam (337w) giữ nguyên nguồn gốc.
+ * Ảnh sen-ngoc-tram-nam (337w) giữ nguyên nguồn gốc.
  */
 export function getCoverImageResponsive(
   imageUrl: string,
-  kind?: "code" | "designer",
 ): CoverImageResponsive {
-  if (kind === "designer") {
-    return { src: imageUrl };
-  }
-
   const match = imageUrl.match(/^\/templates\/([^/?#]+)\/cover\.webp(\?.*)?$/);
   if (!match) {
     return { src: imageUrl };

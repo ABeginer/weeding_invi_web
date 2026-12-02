@@ -150,6 +150,37 @@ export async function createPayosPaymentLink(
 }
 
 /**
+ * Tra cứu liên kết thanh toán payOS hiện có theo orderCode để tái sử dụng đơn pending.
+ * Trả null nếu không tìm thấy hoặc có lỗi kết nối.
+ */
+export async function getPayosPaymentLink(
+  orderCode: number,
+  config?: PayosConfig,
+): Promise<PayosPaymentLinkData | null> {
+  if (!Number.isSafeInteger(orderCode) || orderCode <= 0) return null;
+  const activeConfig = config || getPayosConfig();
+  try {
+    const res = await fetch(`${PAYOS_API_URL}/${orderCode}`, {
+      method: "GET",
+      headers: {
+        "x-client-id": activeConfig.clientId,
+        "x-api-key": activeConfig.apiKey,
+      },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      code?: string;
+      data?: PayosPaymentLinkData;
+    };
+    if (json.code !== "00" || !json.data) return null;
+    return json.data;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Sắp xếp các khóa trong đối tượng data theo thứ tự từ điển và ghép thành chuỗi URL query.
  * Quy tắc:
  * - Khóa sắp xếp A-Z

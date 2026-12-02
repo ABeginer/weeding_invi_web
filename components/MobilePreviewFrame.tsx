@@ -119,6 +119,13 @@ export function MobilePreviewFrame({
         }
         doc.body.className = document.body.className;
 
+        // Gắn <base href="origin/"> cho iframe about:blank để @font-face url('/fonts/...') & stylesheet tương đối luôn tải đúng trên iOS WebKit
+        if (doc.head && !doc.head.querySelector("base")) {
+          const baseEl = doc.createElement("base");
+          baseEl.href = `${window.location.origin}/`;
+          doc.head.insertBefore(baseEl, doc.head.firstChild);
+        }
+
         // Chèn style ẩn scrollbar đúng 1 lần duy nhất trong iframe
         if (doc.head && !doc.head.querySelector("[data-preview-scrollbar='true']")) {
           const scrollbarStyle = doc.createElement("style");

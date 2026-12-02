@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { PolicyLayout } from "@/components/policy/PolicyLayout";
-import { LEGAL_INFO } from "@/lib/legal-config";
 
 export const metadata: Metadata = {
   title: "Chính sách cung cấp dịch vụ | Inviwedd",
@@ -52,7 +51,7 @@ export default function ServiceDeliveryPolicyPage() {
               xếp bàn tiệc theo thời gian thực.
             </li>
             <li>
-              <strong>Tệp kỹ thuật số tải về (dành cho gói VIP):</strong> Khách
+              <strong>Tệp kỹ thuật số tải về (dành cho gói Pro):</strong> Khách
               hàng được tải về file ảnh bảng mã QR chuẩn in chất lượng cao để đặt
               tại bàn tiệc và tải file nén <code>.ZIP</code> trọn bộ ảnh kỷ niệm
               do khách mời chụp tại sảnh tiệc sau khi kết thúc hôn lễ.
@@ -107,12 +106,12 @@ export default function ServiceDeliveryPolicyPage() {
                   <strong>06 tháng</strong> kể từ ngày tạo thiệp.
                 </li>
                 <li>
-                  <strong>Gói Nâng cao (Pro):</strong> Duy trì lưu trữ trong{" "}
-                  <strong>01 năm (12 tháng)</strong> kể từ ngày tổ chức hôn lễ.
+                  <strong>Gói Standard:</strong> Duy trì lưu trữ trong{" "}
+                  <strong>02 năm (24 tháng)</strong> kể từ ngày tổ chức hôn lễ.
                 </li>
                 <li>
-                  <strong>Gói Đặc quyền (VIP):</strong> Duy trì lưu trữ trong{" "}
-                  <strong>02 năm (24 tháng)</strong> kể từ ngày tổ chức hôn lễ.
+                  <strong>Gói Pro:</strong> Duy trì lưu trữ trong{" "}
+                  <strong>03 năm (36 tháng)</strong> kể từ ngày tổ chức hôn lễ.
                 </li>
               </ul>
             </li>

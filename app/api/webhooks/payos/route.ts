@@ -93,8 +93,15 @@ export const POST = route(async (req: Request) => {
     return json({ success: true, ignored: true, reason: "Order is not pending" });
   }
 
-  // Kiểm tra số tiền thực nhận có đủ theo số tiền đơn hàng
-  if (data.amount < (order.amount_vnd as number)) {
+  // Kiểm tra kiểu số nguyên hợp lệ & số tiền thực nhận có đủ theo số tiền đơn hàng (chống NaN/undefined lọt qua toán tử <)
+  const expectedAmount = Number(order.amount_vnd);
+  if (
+    typeof data.amount !== "number" ||
+    !Number.isSafeInteger(data.amount) ||
+    !Number.isSafeInteger(expectedAmount) ||
+    expectedAmount <= 0 ||
+    data.amount < expectedAmount
+  ) {
     return fail("Insufficient payment amount", 400);
   }
 
@@ -146,10 +153,27 @@ export const POST = route(async (req: Request) => {
 
   const currentPlan = (currentWedding?.plan as "free" | "pro" | "vip" | undefined) ?? "free";
   if ((PLAN_RANK[order.plan] ?? 0) > (PLAN_RANK[currentPlan] ?? 0)) {
-    const { error: weddingError } = await client
+    let { error: weddingError } = await client
       .from("weddings")
-      .update({ plan: order.plan })
+      .update({
+        plan: order.plan,
+        trial_plan: null,
+        trial_expires_at: null,
+      })
       .eq("id", order.wedding_id);
+
+    if (
+      weddingError &&
+      (weddingError.code === "42703" ||
+        weddingError.code === "PGRST204" ||
+        /\btrial_plan\b|\btrial_expires_at\b/i.test(weddingError.message ?? ""))
+    ) {
+      const retry = await client
+        .from("weddings")
+        .update({ plan: order.plan })
+        .eq("id", order.wedding_id);
+      weddingError = retry.error;
+    }
 
     if (weddingError) throw weddingError;
   }

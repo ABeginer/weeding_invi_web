@@ -1,6 +1,13 @@
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Calculator, CalendarDays, MessageSquareHeart } from "lucide-react";
+import {
+  ArrowRight,
+  Calculator,
+  CalendarDays,
+  MessageSquareHeart,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { TOOLS_HUB_COPY } from "@/config/tools-copy";
 import { ScrollReveal } from "./scroll-reveal";
 
@@ -40,9 +47,9 @@ export function ToolsPreviewSection() {
           </Link>
         </ScrollReveal>
 
-        {/* 3 Equal Cards in Horizontal Grid */}
-        <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {TOOLS_HUB_COPY.cards.map((card) => {
+        {/* Balanced 6-column Grid on Desktop (3 cards top row + 2 cards bottom row) */}
+        <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-6">
+          {TOOLS_HUB_COPY.cards.map((card, index) => {
             const targetHref = card.available ? card.href : `/cong-cu#${card.id}`;
 
             const renderIcon = () => {
@@ -52,13 +59,20 @@ export function ToolsPreviewSection() {
               if (card.id === "lunar-converter") {
                 return <CalendarDays className="h-5 w-5" strokeWidth={1.5} />;
               }
+              if (card.id === "guest-list") {
+                return <Users className="h-5 w-5" strokeWidth={1.5} />;
+              }
+              if (card.id === "wedding-quiz") {
+                return <Sparkles className="h-5 w-5" strokeWidth={1.5} />;
+              }
               return <MessageSquareHeart className="h-5 w-5" strokeWidth={1.5} />;
             };
 
-            const isNewBadge = card.id === "zalo-invite";
+            const isNewBadge = card.badge === "Mới";
+            const colSpanClass = index < 3 ? "md:col-span-2" : "md:col-span-3";
 
             return (
-              <ScrollReveal as="div" key={card.id} className="flex">
+              <ScrollReveal as="div" key={card.id} className={`flex ${colSpanClass}`}>
                 <Link
                   href={targetHref}
                   className="group flex w-full flex-col justify-between rounded-3xl border border-[#E8E2D9] bg-white p-6 shadow-2xs transition-all duration-300 hover:border-[#7A1C24]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"

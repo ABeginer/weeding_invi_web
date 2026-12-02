@@ -6,6 +6,7 @@ import { getPlanLabel, isTemplateAllowedForPlan } from "@/config/plans";
 import { ApiError, createWedding } from "@/lib/api";
 import type { Wedding } from "@/lib/types";
 import { validateWeddingSlug, WEDDING_TEMPLATES } from "@/lib/wedding-slug";
+import { getTemplateMeta } from "@/templates/registry";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
@@ -52,7 +53,12 @@ export function CreateWeddingDialog({
     [templateId],
   );
   const requiresUpgrade = Boolean(
-    selectedTemplate && !isTemplateAllowedForPlan("free", selectedTemplate.plan),
+    selectedTemplate &&
+      selectedTemplate.plan !== "pro" &&
+      !isTemplateAllowedForPlan("free", selectedTemplate.plan),
+  );
+  const isTrialTemplate = Boolean(
+    selectedTemplate && selectedTemplate.plan === "pro",
   );
 
   const slugValidation = React.useMemo(() => {
@@ -107,22 +113,53 @@ export function CreateWeddingDialog({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label htmlFor="template-select" className="block text-sm font-medium text-fg">
-            Mẫu giao diện
+          <label className="block text-sm font-medium text-fg">
+            Mẫu giao diện ({WEDDING_TEMPLATES.length} mẫu)
           </label>
-          <select
-            id="template-select"
-            value={templateId}
-            onChange={(e) => setTemplateId(e.target.value)}
-            disabled={submitting}
-            className="flex h-11 w-full rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-fg focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            {WEDDING_TEMPLATES.map((tpl) => (
-              <option key={tpl.id} value={tpl.id}>
-                {tpl.name}
-              </option>
-            ))}
-          </select>
+          <div className="grid max-h-[240px] grid-cols-2 gap-2 overflow-y-auto rounded-xl border border-border bg-bg p-2 sm:grid-cols-3">
+            {WEDDING_TEMPLATES.map((tpl) => {
+              const isSelected = tpl.id === templateId;
+              const meta = getTemplateMeta(tpl.id);
+              const thumb = meta?.snapshotImage || meta?.previewImage;
+              return (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setTemplateId(tpl.id)}
+                  className={
+                    isSelected
+                      ? "flex cursor-pointer flex-col overflow-hidden rounded-lg border-2 border-[#7A1C24] bg-white text-left shadow-xs"
+                      : "flex cursor-pointer flex-col overflow-hidden rounded-lg border border-border bg-surface text-left transition-colors hover:border-[#B89B72]"
+                  }
+                >
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#F4EFEA]">
+                    {thumb ? (
+                      <img
+                        src={thumb}
+                        alt={tpl.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-top"
+                      />
+                    ) : null}
+                    <span className="absolute top-1.5 right-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                      {getPlanLabel(tpl.plan)}
+                    </span>
+                  </div>
+                  <span className="truncate px-2 py-1.5 text-[11px] font-semibold text-fg">
+                    {tpl.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {isTrialTemplate && (
+            <p className="rounded-xl border border-[#C8AD7F]/60 bg-[#FAF3E3] px-3 py-2 text-xs text-[#4A3720]">
+              Mẫu <strong className="font-semibold">Standard</strong> được dùng thử miễn phí{" "}
+              <strong>5 ngày</strong> ngay sau khi tạo (tối đa 10 khách mời &amp; 50 lượt xem link chung).
+            </p>
+          )}
           {requiresUpgrade && selectedTemplate && (
             <p
               role="alert"

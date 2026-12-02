@@ -23,6 +23,8 @@ interface PreviewState {
   accountNumber?: string;
   accountName?: string;
   musicTrack?: string;
+  coverPhotoUrl?: string | null;
+  albumPhotos?: string[];
 }
 
 interface PreviewFrameProps extends Omit<PreviewState, "opened"> {
@@ -63,6 +65,8 @@ export function PreviewFrame({
     accountNumber: "",
     accountName: "",
     musicTrack: "default",
+    coverPhotoUrl: null,
+    albumPhotos: [],
   });
 
   React.useEffect(() => {
@@ -117,7 +121,9 @@ export function PreviewFrame({
         eventAddress:
           typeof payload.eventAddress === "string" ? payload.eventAddress : previous.eventAddress,
         mapUrl:
-          typeof payload.mapUrl === "string" ? payload.mapUrl : previous.mapUrl,
+          typeof payload.mapUrl === "string"
+            ? (/^https:\/\//i.test(payload.mapUrl.trim()) ? payload.mapUrl.trim() : "")
+            : previous.mapUrl,
         bank:
           typeof payload.bank === "string" ? payload.bank : previous.bank,
         accountNumber:
@@ -126,6 +132,13 @@ export function PreviewFrame({
           typeof payload.accountName === "string" ? payload.accountName : previous.accountName,
         musicTrack:
           typeof payload.musicTrack === "string" ? payload.musicTrack : previous.musicTrack,
+        coverPhotoUrl:
+          payload.coverPhotoUrl === null || typeof payload.coverPhotoUrl === "string"
+            ? payload.coverPhotoUrl
+            : previous.coverPhotoUrl,
+        albumPhotos: Array.isArray(payload.albumPhotos)
+          ? payload.albumPhotos.filter((u): u is string => typeof u === "string").slice(0, 12)
+          : previous.albumPhotos,
       }));
     };
 
@@ -136,83 +149,114 @@ export function PreviewFrame({
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  const data = React.useMemo(
-    () =>
-      toTemplateData({
-        templateId: state.templateId,
-        plan: "free",
-        weddingSlug: "xem-truoc",
-        content: {
-          couple: {
-            groomName: state.groom || "Chú rể",
-            brideName: state.bride || "Cô dâu",
-            groomFullName: "",
-            brideFullName: "",
-            groomParents: state.groomParents || "",
-            brideParents: state.brideParents || "",
-          },
-          date: state.date,
-          quote: state.quote,
-          musicPreset:
-            state.musicTrack && state.musicTrack !== "custom"
-              ? (state.musicTrack as
-                | "default"
-                | "priority1"
-                | "prio2"
-                | "classic"
-                | "garden"
-                | "cheerful"
-                | "moonlight"
-                | "calm"
-                | "beginning"
-                | "sweet")
-              : state.musicTrack === "custom"
-                ? "custom"
-                : "priority1",
-          heroPhotoId: null,
-          groomPhotoId: null,
-          bridePhotoId: null,
-          gift: {
-            ...emptyGiftInfo(),
-            groomBankName: state.bank || "",
-            groomAccountNumber: state.accountNumber || "",
-            groomAccountName: state.accountName || "",
-          },
-        },
-        events: state.eventLocation
-          ? [
+  const data = React.useMemo(() => {
+    const previewPhotos = [
+      ...(state.coverPhotoUrl
+        ? [
             {
-              id: "preview-event-1",
-              title: "Lễ Thành Hôn & Tiệc Cưới",
-              startsAt: state.date,
-              lunarDate: "",
-              venueName: state.eventLocation,
-              venueAddress: state.eventAddress || "",
-              mapEmbedUrl: null,
-              mapDirectionsUrl: state.mapUrl || null,
+              id: "preview-hero",
+              weddingId: "preview",
+              kind: "banner" as const,
+              storageKey: "preview-hero",
+              url: state.coverPhotoUrl,
+              width: 1200,
+              height: 1600,
+              caption: "",
               position: 0,
+              createdAt: "",
             },
           ]
-          : [],
-        photos: [],
-      }),
-    [
-      state.accountName,
-      state.accountNumber,
-      state.bank,
-      state.bride,
-      state.brideParents,
-      state.date,
-      state.eventAddress,
-      state.eventLocation,
-      state.groom,
-      state.groomParents,
-      state.mapUrl,
-      state.musicTrack,
-      state.quote,
-      state.templateId,
-    ],
-  );
+        : []),
+      ...(state.albumPhotos ?? []).map((url, idx) => ({
+        id: `preview-gallery-${idx}`,
+        weddingId: "preview",
+        kind: "gallery" as const,
+        storageKey: `preview-gallery-${idx}`,
+        url,
+        width: 1200,
+        height: 1600,
+        caption: "",
+        position: idx + 1,
+        createdAt: "",
+      })),
+    ];
+
+    return toTemplateData({
+      templateId: state.templateId,
+      plan: "free",
+      weddingSlug: "xem-truoc",
+      content: {
+        couple: {
+          groomName: state.groom || "Chú rể",
+          brideName: state.bride || "Cô dâu",
+          groomFullName: "",
+          brideFullName: "",
+          groomParents: state.groomParents || "",
+          brideParents: state.brideParents || "",
+        },
+        date: state.date,
+        quote: state.quote,
+        musicPreset:
+          state.musicTrack && state.musicTrack !== "custom"
+            ? (state.musicTrack as
+              | "default"
+              | "priority1"
+              | "prio2"
+              | "classic"
+              | "garden"
+              | "cheerful"
+              | "moonlight"
+              | "calm"
+              | "beginning"
+              | "sweet")
+            : state.musicTrack === "custom"
+              ? "custom"
+              : "priority1",
+        heroPhotoId: state.coverPhotoUrl ? "preview-hero" : null,
+        groomPhotoId: null,
+        bridePhotoId: null,
+        gift: {
+          ...emptyGiftInfo(),
+          groomBankName: state.bank || "",
+          groomAccountNumber: state.accountNumber || "",
+          groomAccountName: state.accountName || "",
+        },
+      },
+      events: state.eventLocation
+        ? [
+          {
+            id: "preview-event-1",
+            title: "Lễ Thành Hôn & Tiệc Cưới",
+            startsAt: state.date,
+            lunarDate: "",
+            venueName: state.eventLocation,
+            venueAddress: state.eventAddress || "",
+            mapEmbedUrl: null,
+            mapDirectionsUrl: state.mapUrl || null,
+            position: 0,
+          },
+        ]
+        : [],
+      photos: previewPhotos,
+    });
+  }, [
+    state.accountName,
+    state.accountNumber,
+    state.albumPhotos,
+    state.bank,
+    state.bride,
+    state.brideParents,
+    state.coverPhotoUrl,
+    state.date,
+    state.eventAddress,
+    state.eventLocation,
+    state.groom,
+    state.groomParents,
+    state.mapUrl,
+    state.musicTrack,
+    state.quote,
+    state.templateId,
+  ]);
 
   return (
     <div className="relative h-full w-full overflow-x-hidden overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">

@@ -63,7 +63,20 @@ export const POST = opsRoute(async (req, admin, { params }: { params: Promise<{ 
 
   const nowIso = new Date().toISOString();
 
-  // Khóa đơn hàng nguyên tử TRƯỚC khi nâng gói
+  // 1. Khóa giao dịch ngân hàng nguyên tử TRƯỚC để chống double-spend (2 đơn dùng chung 1 giao dịch)
+  const { data: claimedTx, error: matchErr } = await client
+    .from("bank_transactions")
+    .update({ matched_order_id: order.id })
+    .eq("id", id)
+    .is("matched_order_id", null)
+    .select("id")
+    .maybeSingle();
+  if (matchErr) throw matchErr;
+  if (!claimedTx) {
+    return coded("Giao dịch này đã được gán cho đơn khác trước đó.", "VALIDATION", 409);
+  }
+
+  // 2. Khóa đơn hàng nguyên tử TRƯỚC khi nâng gói (rollback giao dịch nếu đơn đã xử lý)
   const { data: claimedOrder, error: orderUpdateErr } = await client
     .from("orders")
     .update({
@@ -74,18 +87,22 @@ export const POST = opsRoute(async (req, admin, { params }: { params: Promise<{ 
     .eq("status", "pending")
     .select("id")
     .maybeSingle();
-  if (orderUpdateErr) throw orderUpdateErr;
+  if (orderUpdateErr) {
+    await client
+      .from("bank_transactions")
+      .update({ matched_order_id: null })
+      .eq("id", id)
+      .eq("matched_order_id", order.id);
+    throw orderUpdateErr;
+  }
   if (!claimedOrder) {
+    await client
+      .from("bank_transactions")
+      .update({ matched_order_id: null })
+      .eq("id", id)
+      .eq("matched_order_id", order.id);
     return coded("Đơn hàng đã được xử lý trước đó.", "VALIDATION", 409);
   }
-
-  // Khóa giao dịch ngân hàng nguyên tử
-  const { error: matchErr } = await client
-    .from("bank_transactions")
-    .update({ matched_order_id: order.id })
-    .eq("id", id)
-    .is("matched_order_id", null);
-  if (matchErr) throw matchErr;
 
   // Chỉ nâng gói khi bậc gói mới cao hơn gói hiện tại (chống hạ gói từ vip xuống pro)
   const { data: currentWedding } = await client
@@ -96,13 +113,30 @@ export const POST = opsRoute(async (req, admin, { params }: { params: Promise<{ 
   const currentPlan = (currentWedding?.plan as "free" | "pro" | "vip" | undefined) ?? "free";
   const targetPlan = order.plan as "pro" | "vip";
   if ((PLAN_RANK[targetPlan] ?? 0) > (PLAN_RANK[currentPlan] ?? 0)) {
-    await client
+    let { error: planErr } = await client
       .from("weddings")
       .update({
         plan: targetPlan,
+        trial_plan: null,
+        trial_expires_at: null,
         updated_at: nowIso,
       })
       .eq("id", order.wedding_id);
+
+    if (
+      planErr &&
+      (planErr.code === "42703" ||
+        planErr.code === "PGRST204" ||
+        /\btrial_plan\b|\btrial_expires_at\b/i.test(planErr.message ?? ""))
+    ) {
+      const retry = await client
+        .from("weddings")
+        .update({ plan: targetPlan, updated_at: nowIso })
+        .eq("id", order.wedding_id);
+      planErr = retry.error;
+    }
+
+    if (planErr) throw planErr;
   }
 
   await recordAuditLog({

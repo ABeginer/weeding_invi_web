@@ -22,13 +22,16 @@ export interface WeddingRow {
   template_id: string;
   plan: WeddingPlan;
   content: unknown;
+  /** Có từ 20261201_second_wedding_addon; DB cũ hơn sẽ không trả về. */
+  parent_wedding_id?: string | null;
+  /** Có từ 20261202_standard_trial; DB cũ hơn sẽ không trả về. */
+  trial_plan?: string | null;
+  trial_expires_at?: string | null;
+  public_view_count?: number | null;
   /** Có từ migration_v17; DB cũ hơn sẽ không trả về. */
   groom_name_changes?: number | null;
   bride_name_changes?: number | null;
   names_locked_at?: string | null;
-  /** Có từ migration_v15; DB cũ hơn sẽ không trả về hai cột này. */
-  designer_template_id?: string | null;
-  designer_template_version?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -50,6 +53,12 @@ export interface GuestRow {
   dietary_preference?: string | null;
   checked_in_at?: string | null;
   checked_in_count?: number | null;
+  is_sent?: boolean | null;
+  sent_at?: string | null;
+  side?: string | null;
+  group_label?: string | null;
+  phone?: string | null;
+  note?: string | null;
   responded_at: string | null;
   created_at: string;
 }
@@ -108,11 +117,11 @@ export function toWedding(row: WeddingRow): Wedding {
     templateId: row.template_id,
     plan: row.plan,
     content: normalizeWeddingContent(row.content),
-    designerTemplateId: row.designer_template_id ?? null,
-    designerTemplateVersion:
-      typeof row.designer_template_version === "number"
-        ? row.designer_template_version
-        : null,
+    parentWeddingId: row.parent_wedding_id ?? null,
+    trialPlan: row.trial_plan === "pro" ? "pro" : null,
+    trialExpiresAt: row.trial_expires_at ?? null,
+    publicViewCount:
+      typeof row.public_view_count === "number" ? row.public_view_count : 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -155,6 +164,15 @@ export function toGuest(row: GuestRow, eventIds?: string[]): Guest {
       typeof row.checked_in_count === "number" && Number.isFinite(row.checked_in_count)
         ? row.checked_in_count
         : null,
+    isSent: row.is_sent === true,
+    sentAt: row.sent_at ?? null,
+    side:
+      row.side === "groom" || row.side === "bride" || row.side === "both"
+        ? row.side
+        : null,
+    groupLabel: row.group_label ?? null,
+    phone: row.phone ?? null,
+    note: row.note ?? null,
     respondedAt: row.responded_at,
     createdAt: row.created_at,
     ...(eventIds !== undefined ? { eventIds } : {}),

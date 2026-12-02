@@ -25,6 +25,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: RÁNG HỒNG HOÀNG HÔN (rang-hong-hoang-hon)
@@ -71,11 +72,6 @@ const DEFAULT_DRESS = [
   { hex: "#CFA498", label: "Hồng Cát Hoàng Hôn" },
   { hex: "#FAF5F2", label: "Trắng Ngà" },
 ];
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Đốm Nắng Hoàng Hôn Trôi Nhẹ
@@ -1034,7 +1030,7 @@ export default function RangHongHoangHonTemplate({
 
                   {/* Lịch trình hôn lễ (Timeline) */}
                   <div className="w-full max-w-[520px] flex flex-col gap-4 text-left mb-8">
-                    {getTimeline(data).map((item, idx) => (
+                    {resolveTimeline(data, DEFAULT_TIMELINE).map((item, idx) => (
                       <div
                         key={idx}
                         className="flex items-start gap-4 p-4 rounded-xl bg-[#FFF7F5] border border-[#D69F8E]/30"

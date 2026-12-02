@@ -32,6 +32,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: LAM NGỌC HOÀNG GIA (LONG PHỤNG EP4)
@@ -72,13 +73,6 @@ const DEFAULT_TIMELINE = [
   { time: "20:00", label: "Giai điệu tình ca & Trò chơi gắn kết" },
   { time: "21:00", label: "Tiễn khách & Trao quà cảm tạ" },
 ];
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
-
-
 
 /* ------------------------------------------------------------
    Hiệu ứng Hạt Bụi Vàng Champagne Lấp Lánh (Gold Dust Particles)
@@ -732,7 +726,7 @@ function InvitationSection({
         {/* Thẻ đại gia đình hai bên: Nhà Trai & Nhà Gái */}
         <div className="mt-12 grid grid-cols-1 gap-6 text-left sm:grid-cols-2">
           {/* Card Nhà Trai */}
-          <ImperialReveal direction="left" delay={0.18} className="h-full">
+          <ImperialReveal direction="left" delay={0.18} className="sm:h-full">
             <div
               className="relative h-full flex flex-col justify-between rounded-2xl p-6 transition-all duration-300 hover:shadow-md"
               style={{
@@ -787,7 +781,7 @@ function InvitationSection({
           </ImperialReveal>
 
           {/* Card Nhà Gái */}
-          <ImperialReveal direction="right" delay={0.22} className="h-full">
+          <ImperialReveal direction="right" delay={0.22} className="sm:h-full">
             <div
               className="relative h-full flex flex-col justify-between rounded-2xl p-6 transition-all duration-300 hover:shadow-md"
               style={{
@@ -1283,7 +1277,7 @@ function EventsSection({ data }: { data: TemplateData }) {
             const evtDirections = getEventDirectionsUrl(evt);
 
             return (
-              <ImperialReveal key={evt.id || `evt-${idx}`} direction="up" delay={idx * 0.1} className="h-full">
+              <ImperialReveal key={evt.id || `evt-${idx}`} direction="up" delay={idx * 0.1} className="sm:h-full">
                 <div
                   className="h-full rounded-2xl p-5 flex flex-col justify-between"
                   style={{
@@ -1353,7 +1347,7 @@ function TimelineSection({
 }: {
   data: TemplateData;
 }) {
-  const timeline = getTimeline(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
 
   return (
     <section className="relative overflow-hidden bg-[#091326] px-4 py-16 text-[#FAF6F0] md:py-24">

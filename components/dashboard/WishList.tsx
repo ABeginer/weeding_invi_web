@@ -243,7 +243,7 @@ export function WishList({
             {(
               [
                 ["box", "Cuối thiệp"],
-                ["overlay", "Overlay trên thiệp"],
+                ["overlay", "Nổi trên mặt thiệp"],
               ] as const
             ).map(([value, label]) => (
               <button

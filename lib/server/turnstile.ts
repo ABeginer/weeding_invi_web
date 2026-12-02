@@ -10,6 +10,7 @@ export interface TurnstileVerificationResult {
 export async function verifyTurnstileToken(
   req: Request,
   rawToken: unknown,
+  options?: { expectedAction?: string },
 ): Promise<TurnstileVerificationResult> {
   const secretKey = process.env.TURNSTILE_SECRET_KEY?.trim() || "";
 
@@ -65,11 +66,38 @@ export async function verifyTurnstileToken(
       };
     }
 
-    const data = (await res.json()) as { success?: boolean };
+    const data = (await res.json()) as {
+      success?: boolean;
+      hostname?: string;
+      action?: string;
+    };
     if (!data?.success) {
       return {
         ok: false,
         error: "Xác thực chống spam không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
+      };
+    }
+
+    // Xác minh hostname khớp domain hiện tại ở production (chống replay token từ domain khác)
+    if (process.env.NODE_ENV === "production" && typeof data.hostname === "string" && data.hostname) {
+      try {
+        const reqHost = new URL(req.url).hostname.toLowerCase();
+        const tokenHost = data.hostname.trim().toLowerCase();
+        if (reqHost && tokenHost && reqHost !== tokenHost) {
+          return {
+            ok: false,
+            error: "Xác thực chống spam không khớp tên miền. Vui lòng tải lại trang.",
+          };
+        }
+      } catch {
+        // Bỏ qua nếu req.url không parse được
+      }
+    }
+
+    if (options?.expectedAction && data.action !== options.expectedAction) {
+      return {
+        ok: false,
+        error: "Xác thực chống spam không đúng ngữ cảnh. Vui lòng thử lại.",
       };
     }
 

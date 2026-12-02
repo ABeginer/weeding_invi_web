@@ -8,35 +8,6 @@ export interface OpsMe {
   role: OpsRole | null;
 }
 
-export interface OpsTemplateItem {
-  id: string;
-  name: string;
-  displayTitle: string | null;
-  plan: WeddingPlan;
-  ritual: string | null;
-  version: number;
-  coverUrl: string | null;
-  usageCount: number;
-  updatedAt: string;
-}
-
-export interface OpsTemplatesResult {
-  items: OpsTemplateItem[];
-  needsMigration: boolean;
-}
-
-export interface OpsDesignerTemplateDetail {
-  id: string;
-  name: string;
-  plan: "free" | "pro" | "vip";
-  ritual: string | null;
-  status: "draft" | "review" | "published" | "archived";
-  version: number;
-  canvas_json: unknown;
-  background_key: string | null;
-  updated_at: string;
-}
-
 export interface OpsRoleMember {
   email: string;
   role: OpsRole;
@@ -143,6 +114,7 @@ export interface OpsOrder {
   status: OpsOrderStatus;
   weddingId: string;
   ownerEmail: string;
+  referralCode?: string | null;
   createdAt: string;
   paidAt: string | null;
 }
@@ -268,39 +240,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return parseOpsError(res);
 }
 
-/** Upload multipart (ảnh bìa mẫu); không set Content-Type để browser tự thêm boundary. */
-async function formRequest<T>(path: string, formData: FormData): Promise<T> {
-  let token = "";
-  try {
-    token = await getBearerToken();
-  } catch {
-    // API sẽ trả 401 nếu thiếu token.
-  }
-
-  const headers: Record<string, string> = {};
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-
-  const res = await fetch(path, {
-    method: "POST",
-    body: formData,
-    headers,
-    cache: "no-store",
-  });
-
-  if (res.ok) {
-    return (await res.json()) as T;
-  }
-
-  return parseOpsError(res);
-}
-
 function post(body: unknown): RequestInit {
   return { method: "POST", body: JSON.stringify(body) };
-}
-
-/** Dùng cho các module ops mới (designer…) để tự gắn Bearer token như các hàm khác. */
-export function opsRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  return request<T>(path, init);
 }
 
 export async function getOpsMe(): Promise<OpsMe> {
@@ -498,49 +439,6 @@ export async function getOpsAudit(params?: {
   return request<PaginatedResult<OpsAuditLog>>(
     `/api/ops/audit?page=${page}`,
     { method: "GET" },
-  );
-}
-
-export function getOpsTemplates(): Promise<OpsTemplatesResult> {
-  return request<OpsTemplatesResult>("/api/ops/templates", { method: "GET" });
-}
-
-export function getOpsDesignerTemplate(
-  id: string,
-): Promise<OpsDesignerTemplateDetail> {
-  return request<OpsDesignerTemplateDetail>(
-    `/api/ops/designer/templates/${encodeURIComponent(id)}`,
-    { method: "GET" },
-  );
-}
-
-export function updateOpsTemplate(
-  id: string,
-  input: { name?: string; displayTitle?: string | null },
-): Promise<{
-  ok: boolean;
-  item: { id: string; name: string; displayTitle: string | null };
-}> {
-  return request(`/api/ops/templates/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  });
-}
-
-export function uploadOpsTemplateCover(
-  id: string,
-  file: Blob,
-  dimensions?: { width: number; height: number },
-): Promise<{ url: string; key: string }> {
-  const formData = new FormData();
-  formData.append("file", file, "cover.webp");
-  if (dimensions) {
-    formData.append("width", String(dimensions.width));
-    formData.append("height", String(dimensions.height));
-  }
-  return formRequest(
-    `/api/ops/templates/${encodeURIComponent(id)}/cover`,
-    formData,
   );
 }
 

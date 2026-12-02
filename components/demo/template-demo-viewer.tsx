@@ -3,18 +3,17 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@auth0/nextjs-auth0";
 import { ArrowRight, Check, ChevronsDown, Crown, Diamond, Monitor, Music2, Pause } from "lucide-react";
 import { PhoneFrame } from "@/components/landing/phone-frame";
 import { useBrandTheme } from "@/components/theme/ThemeProvider";
 import { LANDING_COPY } from "@/config/landing";
+import { isTemplateAllowedForPlan } from "@/config/plans";
 import { AUTH0_EMAIL_CLAIM, SITE_LINKS } from "@/config/site";
-import { getDemoTemplateData } from "@/content/demo";
 import { listWeddings, syncMe } from "@/lib/api";
-import type { WeddingPlan } from "@/lib/types";
+import type { TemplateData, WeddingPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { canPlanUseTemplate } from "@/templates/registry";
 import { TemplatePreviewRenderer } from "@/templates/TemplatePreviewRenderer";
 import type { WeddingTemplateMeta } from "@/templates/types";
 import { globalAudio } from "@/lib/global-audio";
@@ -32,6 +31,7 @@ const PlanUpgradeModal = dynamic(
 
 interface TemplateDemoViewerProps {
   template: WeddingTemplateMeta;
+  demoData: TemplateData;
   isAuthenticated: boolean;
   userEmail?: string | null;
   /** Chế độ nhúng cho card/popup trang chủ: chỉ render nội dung thiệp, không toolbar. */
@@ -54,20 +54,19 @@ function getDemoPlanBadgeClasses(plan: WeddingPlan): string {
 
 function EmbedTemplateDemoViewer({
   template,
+  demoData,
   initialOpened = false,
 }: {
   template: WeddingTemplateMeta;
+  demoData: TemplateData;
   initialOpened?: boolean;
 }) {
   const [isOpened, setIsOpened] = React.useState(initialOpened);
   const embedScrollRef = React.useRef<HTMLDivElement | null>(null);
-  const demoData = React.useMemo(
-    () => getDemoTemplateData(template.id),
-    [template.id],
-  );
 
   React.useEffect(() => {
     const handleMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
       if (e.data?.type === "inviwedd:demo:set-opened") {
         setIsOpened(Boolean(e.data.opened));
       }
@@ -118,7 +117,7 @@ function EmbedTemplateDemoViewer({
           try {
             window.parent?.postMessage(
               { type: "inviwedd:demo:opened", opened: nextOpened },
-              "*",
+              window.location.origin,
             );
           } catch { }
         }}
@@ -131,19 +130,34 @@ function EmbedTemplateDemoViewer({
 }
 
 export function TemplateDemoViewer(props: TemplateDemoViewerProps) {
-  if (props.embed) {
+  const searchParams = useSearchParams();
+  const embed = props.embed ?? searchParams.get("embed") === "1";
+  const initialOpened = props.initialOpened ?? searchParams.get("opened") === "1";
+  const externalAudio =
+    props.externalAudio ?? (searchParams.get("externalAudio") === "1" || embed);
+
+  if (embed) {
     return (
       <EmbedTemplateDemoViewer
         template={props.template}
-        initialOpened={props.initialOpened}
+        demoData={props.demoData}
+        initialOpened={initialOpened}
       />
     );
   }
-  return <FullTemplateDemoViewer {...props} />;
+  return (
+    <FullTemplateDemoViewer
+      {...props}
+      embed={embed}
+      initialOpened={initialOpened}
+      externalAudio={externalAudio}
+    />
+  );
 }
 
 function FullTemplateDemoViewer({
   template,
+  demoData,
   isAuthenticated,
   userEmail = null,
   initialOpened = false,
@@ -189,11 +203,6 @@ function FullTemplateDemoViewer({
     };
   }, []);
 
-  const demoData = React.useMemo(
-    () => getDemoTemplateData(template.id),
-    [template.id],
-  );
-
   const iframeSrc = React.useMemo(
     () =>
       `/mau/${encodeURIComponent(template.id)}?embed=1${initialOpened ? "&opened=1" : ""}&externalAudio=1`,
@@ -215,6 +224,7 @@ function FullTemplateDemoViewer({
   // Nhận thông điệp mở thiệp & trạng thái auto-scroll (cả từ iframe trên Desktop lẫn CustomEvent trực tiếp trên Mobile)
   React.useEffect(() => {
     const handleMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
       if (e.data?.type === "inviwedd:demo:opened") {
         setIsOpened(Boolean(e.data.opened));
         if (e.data.opened && !globalAudio.isPlaying() && template.defaultMusic?.src) {
@@ -248,7 +258,7 @@ function FullTemplateDemoViewer({
     try {
       iframeRef.current?.contentWindow?.postMessage(
         { type: "inviwedd:preview:set-autoscroll", paused: nextPaused },
-        "*",
+        window.location.origin,
       );
     } catch { }
   };
@@ -357,14 +367,14 @@ function FullTemplateDemoViewer({
       return;
     }
 
-    if (template.plan === "free") {
+    if (template.plan === "free" || template.plan === "pro") {
       router.push(
         `${SITE_LINKS.createWedding}?template=${encodeURIComponent(template.id)}`,
       );
       return;
     }
 
-    if (!canPlanUseTemplate(userPlan, template.plan)) {
+    if (!isTemplateAllowedForPlan(userPlan, template.plan)) {
       setUpgradeOpen(true);
       return;
     }
@@ -374,10 +384,12 @@ function FullTemplateDemoViewer({
   };
 
   const isLockedForUser =
-    template.plan !== "free" && !canPlanUseTemplate(userPlan, template.plan);
+    template.plan === "vip" && !isTemplateAllowedForPlan(userPlan, template.plan);
   const toolbarCtaLabel = isLockedForUser
     ? `Mở khóa gói ${LANDING_COPY.templates.planBadges[template.plan]}`
-    : LANDING_COPY.demo.useNowLabel;
+    : template.plan === "pro" && userPlan === "free"
+      ? "Dùng thử mẫu Standard (5 ngày)"
+      : LANDING_COPY.demo.useNowLabel;
 
   return (
     <div className="landing-theme min-h-screen-dvh bg-bg pb-20 text-text md:pb-10">
@@ -391,7 +403,12 @@ function FullTemplateDemoViewer({
         onUseTemplate={handleUseTemplate}
       />
 
-      <main className="mx-auto max-w-6xl px-3 py-3 sm:px-6 md:py-4">
+      <main
+        className={cn(
+          "mx-auto max-w-6xl md:px-6 md:py-4",
+          viewport === "phone" ? "px-0 py-0 sm:px-6 sm:py-3" : "px-3 py-3 sm:px-6",
+        )}
+      >
         {template.isPlaceholder ? (
           <div className="mx-auto max-w-xl rounded-3xl border border-border bg-surface px-6 py-12 text-center shadow-2xl">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-accent-soft text-text">
@@ -421,7 +438,7 @@ function FullTemplateDemoViewer({
             </div>
           </div>
         ) : viewport === "phone" ? (
-          <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-6 px-1 md:grid-cols-12 md:gap-8 lg:gap-10">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-6 md:grid-cols-12 md:gap-8 md:px-1 lg:gap-10">
             {/* Cột trái trên desktop: Giới thiệu mẫu thiệp đang xem thử (ẩn trên mobile để giữ nguyên giao diện mobile) */}
             <aside className="hidden space-y-4 text-left md:col-span-7 md:block md:pt-1">
               <div className="inline-flex items-center rounded-full border border-border bg-surface px-3.5 py-1">
@@ -521,55 +538,83 @@ function FullTemplateDemoViewer({
               </p>
             </aside>
 
-            {/* Cột phải trên desktop / Chính giữa trên mobile: Khung điện thoại */}
-            <div className="flex flex-col items-center md:col-span-5 md:items-end">
-              <div className="w-full max-w-[352px] md:w-auto md:max-w-none">
-                <PhoneFrame
-                  scrollRef={phoneScrollRef}
-                  enableFloat={false}
-                  lockedScroll={isDesktopViewport === false ? !isOpened : false}
-                  desktopOffsetPx={104}
-                >
-                  {isDesktopViewport === null ? (
-                    <div className="flex h-full w-full items-center justify-center bg-bg">
-                      <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#B89B72] border-t-transparent" />
-                    </div>
-                  ) : isDesktopViewport ? (
+            {/* Cột phải trên desktop (Khung điện thoại) / Toàn màn hình trên mobile (không đóng khung viền đen) */}
+            <div className="flex w-full flex-col items-center md:col-span-5 md:items-end">
+              {isDesktopViewport === null ? (
+                <div className="flex h-[calc(100dvh-132px)] w-full max-w-[352px] items-center justify-center bg-bg md:h-[min(740px,calc(100dvh-104px))] md:rounded-[44px] md:border md:border-border">
+                  <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#B89B72] border-t-transparent" />
+                </div>
+              ) : isDesktopViewport ? (
+                <div className="w-full max-w-[352px] md:w-auto md:max-w-none">
+                  <PhoneFrame
+                    scrollRef={phoneScrollRef}
+                    enableFloat={false}
+                    lockedScroll={false}
+                    desktopOffsetPx={104}
+                  >
                     <iframe
                       ref={iframeRef}
                       src={iframeSrc}
                       title={`Xem trước mẫu ${template.name}`}
                       className="h-full w-full border-0 select-auto block bg-bg"
                     />
-                  ) : (
-                    <TemplatePreviewRenderer
-                      key={`${template.id}-mobile-direct`}
-                      templateId={template.id}
-                      data={demoData}
-                      mode="demo"
-                      contained={true}
-                      viewport="phone"
-                      experienceMode="card-preview"
-                      scrollContainerRef={phoneScrollRef}
-                      isOpened={isOpened}
-                      onOpenedChange={handleMobileOpenedChange}
-                      externalMusicControl
-                      disableAudio={true}
-                      enableAutoScroll={true}
-                    />
+                  </PhoneFrame>
+                  {isOpened && (
+                    <div className="mt-3 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={handleTogglePhoneAutoScroll}
+                        aria-pressed={phoneAutoScrolling}
+                        className={cn(
+                          "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium shadow-2xs transition-colors",
+                          phoneAutoScrolling
+                            ? "border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488]"
+                            : "border-border bg-surface text-text hover:bg-surface-alt",
+                        )}
+                      >
+                        {phoneAutoScrolling ? (
+                          <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <ChevronsDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{phoneAutoScrolling ? "Tạm dừng cuộn" : "Cuộn tự động"}</span>
+                      </button>
+                    </div>
                   )}
-                </PhoneFrame>
-                {isOpened && (
-                  <div className="mt-3 flex justify-center">
+                </div>
+              ) : (
+                <div
+                  className={cn(
+                    "relative w-full bg-bg",
+                    !isOpened
+                      ? "h-[calc(100dvh-124px)] overflow-hidden"
+                      : "min-h-[calc(100dvh-124px)] overflow-visible pb-6",
+                  )}
+                >
+                  <TemplatePreviewRenderer
+                    key={`${template.id}-mobile-direct`}
+                    templateId={template.id}
+                    data={demoData}
+                    mode="demo"
+                    contained={!isOpened}
+                    viewport="phone"
+                    experienceMode="card-preview"
+                    isOpened={isOpened}
+                    onOpenedChange={handleMobileOpenedChange}
+                    externalMusicControl
+                    disableAudio={true}
+                    enableAutoScroll={true}
+                  />
+                  {isOpened && (
                     <button
                       type="button"
                       onClick={handleTogglePhoneAutoScroll}
                       aria-pressed={phoneAutoScrolling}
                       className={cn(
-                        "inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium shadow-2xs transition-colors",
+                        "fixed right-3.5 bottom-[74px] z-40 inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium shadow-md transition-colors",
                         phoneAutoScrolling
-                          ? "border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488]"
-                          : "border-border bg-surface text-text hover:bg-surface-alt",
+                          ? "border-[#C8AD7F] bg-[#1F1D1A]/95 text-[#F2D488]"
+                          : "border-border bg-surface/95 text-text",
                       )}
                     >
                       {phoneAutoScrolling ? (
@@ -577,11 +622,11 @@ function FullTemplateDemoViewer({
                       ) : (
                         <ChevronsDown className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      <span>{phoneAutoScrolling ? "Tạm dừng cuộn" : "Cuộn tự động"}</span>
+                      <span>{phoneAutoScrolling ? "Tạm dừng" : "Tự cuộn"}</span>
                     </button>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -610,7 +655,7 @@ function FullTemplateDemoViewer({
                 try {
                   iframeRef.current?.contentWindow?.postMessage(
                     { type: "inviwedd:demo:set-opened", opened: nextOpened },
-                    "*",
+                    window.location.origin,
                   );
                 } catch { }
               }}

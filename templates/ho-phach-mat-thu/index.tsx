@@ -28,6 +28,7 @@ import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import { useWeddingCountdown, padCountdownUnit } from "../shared/useCountdown";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: HỔ PHÁCH MẬT THƯ (ho-phach-mat-thu) — STANDARD EDITION
@@ -80,16 +81,6 @@ const DEFAULT_STORY_MILESTONES: StoryMilestone[] = [
     content: "Khải phong lá mật thư trăm năm, trân trọng đón chào người thân yêu đến chung vui ngày trọng đại.",
   },
 ];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 4) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ============================================================
    HÌNH HỌC PAGE-CURL CANVAS 2D (Sutherland-Hodgman Clipping)
@@ -554,7 +545,7 @@ const AmberEnvelopeHeroStage = React.forwardRef<HTMLDivElement, AmberEnvelopeHer
                     src={heroPhotoUrl}
                     alt="Ảnh cưới Polaroid"
                     onLoad={onHeroPhotoLoad}
-                    className="w-full h-full object-cover rounded-xs"
+                    className="w-full h-full object-cover object-[50%_20%] rounded-xs"
                   />
                 ) : (
                   <div className="w-full h-full bg-[#F3ECE1] border border-[#DFCBB5] rounded-xs flex flex-col items-center justify-center p-4 text-center">
@@ -587,7 +578,7 @@ const AmberEnvelopeHeroStage = React.forwardRef<HTMLDivElement, AmberEnvelopeHer
                     src={heroPhotoUrl}
                     alt="Ảnh cưới Polaroid"
                     onLoad={onHeroPhotoLoad}
-                    className="w-full h-full object-cover rounded-xs"
+                    className="w-full h-full object-cover object-[50%_20%] rounded-xs"
                   />
                 ) : (
                   <div className="w-full h-full bg-[#F3ECE1] border border-[#DFCBB5] rounded-xs flex flex-col items-center justify-center p-4 text-center">
@@ -1956,8 +1947,8 @@ export function HoPhachMatThuTemplate({
   const albumPhotos = rawAlbum.slice(0, galleryLimit);
   const [activePhotoIdx, setActivePhotoIdx] = React.useState<number>(0);
 
-  const timelineItems = getTimeline(data);
-  const dressColors = getDressColors(data);
+  const timelineItems = resolveTimeline(data, DEFAULT_TIMELINE);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS, 4);
 
   const splitParents = React.useCallback((text?: string | null) => {
     if (!text) return [];
@@ -2643,7 +2634,7 @@ export function HoPhachMatThuTemplate({
                           Lịch Ngày Vui &amp; Đếm Ngược
                         </h2>
 
-                        <AmberReveal delay={0.14} distance={26} duration={1.08} className="w-full flex justify-center">
+                        <div className="w-full flex justify-center">
                           <AmberTearOffCalendar
                             monthText={calendarData.monthText}
                             yearText={calendarData.yearText}
@@ -2652,7 +2643,7 @@ export function HoPhachMatThuTemplate({
                             muted={sfxMuted}
                             reducedMotion={reduce}
                           />
-                        </AmberReveal>
+                        </div>
 
                         <div className="w-full max-w-[420px] grid grid-cols-4 gap-2 sm:gap-3 text-center mb-6">
                           {[
@@ -2661,39 +2652,32 @@ export function HoPhachMatThuTemplate({
                             { label: "Phút", val: padCountdownUnit(countdown.minutes) },
                             { label: "Giây", val: padCountdownUnit(countdown.seconds) },
                           ].map((item, idx) => (
-                            <AmberReveal
+                            <div
                               key={idx}
-                              delay={0.12 + idx * 0.12}
-                              distance={20}
-                              duration={0.95}
-                              className="h-full"
+                              className="min-h-[76px] flex flex-col items-center justify-center p-3 rounded-xl bg-[#FBF8F3] border border-[#DFCBB5] shadow-xs"
                             >
-                              <div className="h-full flex flex-col items-center justify-center p-3 rounded-xl bg-[#FBF8F3] border border-[#DFCBB5] shadow-xs">
-                                <span
-                                  className="text-xl sm:text-2xl font-bold text-[#4E382C]"
-                                  style={{ fontFamily: TITLE_FONT }}
-                                >
-                                  {item.val}
-                                </span>
-                                <span className="text-[10px] sm:text-xs text-[#7D695C] uppercase tracking-wider mt-1">
-                                  {item.label}
-                                </span>
-                              </div>
-                            </AmberReveal>
+                              <span
+                                className="text-xl sm:text-2xl font-bold text-[#4E382C]"
+                                style={{ fontFamily: TITLE_FONT }}
+                              >
+                                {item.val}
+                              </span>
+                              <span className="text-[10px] sm:text-xs text-[#7D695C] uppercase tracking-wider mt-1">
+                                {item.label}
+                              </span>
+                            </div>
                           ))}
                         </div>
 
-                        <AmberReveal delay={0.22} distance={18} duration={0.95}>
-                          <a
-                            href={calendarHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-6 py-2.5 rounded-full bg-[#FAF6F0] hover:bg-[#FFFFFF] border border-[#B68B59] text-xs font-serif tracking-widest text-[#4E382C] uppercase shadow-xs transition-all hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
-                          >
-                            <Calendar className="w-3.5 h-3.5 text-[#B68B59]" />
-                            <span>Thêm Vào Lịch Của Bạn</span>
-                          </a>
-                        </AmberReveal>
+                        <a
+                          href={calendarHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-6 py-2.5 rounded-full bg-[#FAF6F0] hover:bg-[#FFFFFF] border border-[#B68B59] text-xs font-serif tracking-widest text-[#4E382C] uppercase shadow-xs transition-all hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer"
+                        >
+                          <Calendar className="w-3.5 h-3.5 text-[#B68B59]" />
+                          <span>Thêm Vào Lịch Của Bạn</span>
+                        </a>
                       </section>
                     </AmberReveal>
                   </div>
@@ -2803,7 +2787,7 @@ export function HoPhachMatThuTemplate({
                               decoding="async"
                               src={albumPhotos[activePhotoIdx]?.url}
                               alt="Ảnh kỷ niệm"
-                              className="w-full h-full object-cover transition-all duration-500 hover:scale-105 cursor-pointer"
+                              className="w-full h-full object-cover object-[50%_20%] transition-all duration-500 hover:scale-105 cursor-pointer"
                               onClick={() => setLightboxIndex(activePhotoIdx)}
                             />
 
@@ -2845,7 +2829,7 @@ export function HoPhachMatThuTemplate({
                                     : "border-transparent opacity-60 hover:opacity-100",
                                 )}
                               >
-                                <img loading="lazy" decoding="async" src={p.url} alt="" className="w-full h-full object-cover" />
+                                <img loading="lazy" decoding="async" src={p.url} alt="" className="w-full h-full object-cover object-[50%_20%]" />
                               </button>
                             ))}
                           </div>

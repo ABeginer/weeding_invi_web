@@ -4,7 +4,7 @@ import { resolveOpsRole } from "@/lib/server/ops";
 
 export async function GET(req: Request) {
   const user = await getUser(req);
-  if (!user || !user.email) {
+  if (!user || !user.email || user.emailVerified !== true) {
     return json({ email: "", isAdmin: false, role: null });
   }
 

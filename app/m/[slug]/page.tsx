@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { toAbsoluteSiteUrl } from "@/config/site";
-import { DesignerInvitation } from "@/components/designer/designer-invitation";
-import type { DesignerCanvasContent } from "@/components/ops/designer-types";
 import { FreeInviteLimit } from "@/components/invitation/FreeInviteLimit";
 import { GuestViewTracker } from "@/components/invitation/GuestViewTracker";
-import { InvitationDesktopStage } from "@/components/invitation/InvitationDesktopStage";
 import { InvitePageClient } from "@/components/invitation/InvitePageClient";
-import { buildDesignerInviteValues } from "@/lib/designer-invite";
+import { TrialBadgePill } from "@/components/invitation/TrialBadgePill";
+import { TrialSoftLockScreen } from "@/components/invitation/TrialSoftLockScreen";
 import { FREE_INVITE_VIEW_LIMIT } from "@/lib/server/invite-limits";
+import { signOgInviteParams } from "@/lib/share-pin";
 import { getPublicWeddingByGuestSlug } from "@/lib/server/public-wedding";
-import { buildSalutation } from "@/lib/salutation-engine";
+import {
+  getWeddingTrialState,
+  TRIAL_EXPIRED_PERSONAL_VIEW_LIMIT,
+} from "@/lib/server/trial";
 import { formatWeddingDateParts } from "@/lib/utils";
 import { createDefaultWeddingContent, toTemplateData } from "@/lib/wedding-data";
 import { getTemplateMeta } from "@/templates/registry";
@@ -77,9 +79,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     templateData.photos.heroUrl ??
     getTemplateMeta(templateId)?.coverImage;
   const ogImageUrl = showGuestName && wedding?.guestName
-    ? toAbsoluteSiteUrl(
-        `/api/og/invite?couple=${encodeURIComponent(coupleLabel)}&guest=${encodeURIComponent(wedding.guestName)}&date=${encodeURIComponent(dateLabel)}&style=olive`,
-      )
+    ? await (async () => {
+        const cleanCouple = coupleLabel.trim().slice(0, 80) || "Thiệp cưới online";
+        const cleanGuest = wedding.guestName.trim().slice(0, 60);
+        const cleanDate = dateLabel.trim().slice(0, 20);
+        const sig = await signOgInviteParams({
+          couple: cleanCouple,
+          guest: cleanGuest,
+          date: cleanDate,
+          style: "olive",
+        });
+        return toAbsoluteSiteUrl(
+          `/api/og/invite?couple=${encodeURIComponent(cleanCouple)}&guest=${encodeURIComponent(cleanGuest)}&date=${encodeURIComponent(cleanDate)}&style=olive&sig=${encodeURIComponent(sig)}`,
+        );
+      })()
     : rawOgImage
       ? toAbsoluteSiteUrl(rawOgImage)
       : undefined;
@@ -123,18 +136,36 @@ export default async function PersonalInvitePage({ params }: PageProps) {
   const { slug } = await params;
   const wedding = await getWeddingByGuestSlug(slug).catch(() => null);
   const content = wedding?.content ?? createDefaultWeddingContent();
+  const trialState = wedding ? getWeddingTrialState(wedding) : null;
 
-  // Gói Free: mỗi link cá nhân chỉ được mở 30 lượt.
-  // Kiểm tra ngưỡng trực tiếp từ viewCount mà không block SSR trên câu lệnh write RPC.
+  // Thiệp thứ 2 (tách từ thiệp chính) chưa thanh toán phụ phí +39.000đ: khóa mềm cả link cá nhân
+  if (wedding?.parentWeddingId && wedding.plan === "free") {
+    return (
+      <TrialSoftLockScreen
+        reason="time"
+        groomName={content.couple.groomName}
+        brideName={content.couple.brideName}
+      />
+    );
+  }
+
+  // Gói Standard dùng thử đã hết hạn: mỗi link khách mời chỉ được mở tối đa 10 lượt
+  // (chống lợi dụng link riêng gắn tên chung thay link công khai).
+  // Gói Free thường (không phải Standard dùng thử): mỗi link cá nhân tối đa 30 lượt.
+  const isExpiredTrial = Boolean(wedding && trialState?.isLocked);
+  const personalViewLimit = isExpiredTrial
+    ? TRIAL_EXPIRED_PERSONAL_VIEW_LIMIT
+    : FREE_INVITE_VIEW_LIMIT;
+
   if (
     wedding &&
-    wedding.plan === "free" &&
+    (isExpiredTrial || (!trialState?.isTrial && wedding.plan === "free")) &&
     typeof wedding.viewCount === "number" &&
-    wedding.viewCount > FREE_INVITE_VIEW_LIMIT
+    wedding.viewCount > personalViewLimit
   ) {
     const limitedData = toTemplateData({
       templateId: wedding.templateId,
-      plan: wedding.plan,
+      plan: "free",
       weddingSlug: wedding.slug,
       content,
       events: wedding.events,
@@ -155,102 +186,56 @@ export default async function PersonalInvitePage({ params }: PageProps) {
     );
   }
 
-  // Thiệp đã ghim mẫu designer: render đúng layout của version đó với dữ liệu thật.
-  if (wedding?.designerTemplate) {
-    const salutation = buildSalutation({
-      guestName: wedding.guestName,
-      relationshipGroup: wedding.guestSalutation.relationshipGroup,
-      customPronounHost: wedding.guestSalutation.customPronounHost,
-      customPronounGuest: wedding.guestSalutation.customPronounGuest,
-    });
-    const values = buildDesignerInviteValues({
-      groomName: content.couple.groomName,
-      brideName: content.couple.brideName,
-      dateLabel: formatWeddingDateParts(content.date).dotDate,
-      dateIso: content.date,
-      events: wedding.events,
-      guestName: wedding.guestName,
-      salutation: salutation.invitePrefix,
-      designerFields: content.designerFields,
-      hasGifts: Boolean(
-        content.gift?.groomAccountNumber ||
-        content.gift?.brideAccountNumber,
-      ),
-      hasPhotos: Boolean(wedding.photos?.length),
-      photoCount: wedding.photos?.length ?? 0,
-      hasMusic: true,
-      musicTitle: "Nhạc nền",
-      musicUrl: "/media/wedding.mp3",
-    });
-    const designerData = toTemplateData({
-      templateId: wedding.templateId,
-      plan: wedding.plan,
-      weddingSlug: wedding.slug,
-      content,
-      events: wedding.events,
-      photos: wedding.photos,
-    });
+  const effectivePlan = trialState?.effectivePlan ?? wedding?.plan ?? "free";
+  const shouldTrackFreePersonalViews = Boolean(
+    wedding && (isExpiredTrial || (!trialState?.isTrial && wedding.plan === "free")),
+  );
+  const trialPill =
+    trialState?.mode === "trial_active" ? (
+      <TrialBadgePill daysRemaining={trialState.daysRemaining} />
+    ) : null;
 
-    const coverPhoto =
-      wedding.photos.find((p) => p.kind === "og")?.url ??
-      designerData.photos.heroUrl ??
-      designerData.photos.gallery[0]?.url ??
-      null;
-    const coupleLabel = `${content.couple.groomName} & ${content.couple.brideName}`;
-
-    return (
-      <InvitationDesktopStage
-        coverPhotoUrl={coverPhoto}
-        coupleLabel={coupleLabel}
-        hasMusic={true}
-        musicTitle="Nhạc nền"
-      >
-        {wedding.plan === "free" && <GuestViewTracker slug={slug} />}
-        <DesignerInvitation
-          canvas={
-            wedding.designerTemplate.canvas as unknown as DesignerCanvasContent
-          }
-          values={values}
-          coupleLabel={coupleLabel}
-          data={designerData}
-          weddingSlug={wedding.slug}
-          guestName={wedding.guestName}
-          invitationMode="personal"
-          plan={wedding.plan}
-          overrides={content.designerOverrides}
-          initialStatus={wedding.rsvpStatus}
-          initialPlusOnes={wedding.plusOnes}
-          initialDiet={wedding.diet}
-          initialSongRequest={wedding.songRequest}
-          initialRideNeeded={wedding.rideNeeded}
-        />
-      </InvitationDesktopStage>
-    );
-  }
-
-  const plan = wedding?.plan ?? "free";
   const initialData = toTemplateData({
     templateId: wedding?.templateId ?? "vuon-o-liu",
-    plan,
+    plan: effectivePlan,
     weddingSlug: wedding?.slug,
     content,
     events: wedding?.events ?? [],
     photos: wedding?.photos ?? [],
   });
 
+  const initialInvite = wedding
+    ? {
+        name: wedding.guestName,
+        status: wedding.rsvpStatus,
+        plusOnes: wedding.plusOnes,
+        diet: wedding.diet,
+        songRequest: wedding.songRequest,
+        rideNeeded: wedding.rideNeeded,
+        tableNumber: wedding.tableNumber,
+        relationshipGroup: wedding.guestSalutation.relationshipGroup,
+        customPronounHost: wedding.guestSalutation.customPronounHost,
+        customPronounGuest: wedding.guestSalutation.customPronounGuest,
+        dietaryPreference: wedding.dietaryPreference,
+        events: wedding.events,
+      }
+    : null;
+
   return (
     <>
-      {plan === "free" && <GuestViewTracker slug={slug} />}
+      {trialPill}
+      {shouldTrackFreePersonalViews && <GuestViewTracker slug={slug} />}
       <InvitePageClient
         slug={slug}
         weddingSlug={wedding?.slug}
         templateId={wedding?.templateId}
-        plan={plan}
+        plan={effectivePlan}
         initialData={initialData}
         rawContent={content}
         rawPhotos={wedding?.photos ?? []}
         guestExists={Boolean(wedding)}
         initialGuestName={wedding?.guestName ?? null}
+        initialInvite={initialInvite}
       />
     </>
   );

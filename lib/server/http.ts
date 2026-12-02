@@ -15,9 +15,57 @@ export function fail(message: string, status = 400): Response {
   return json({ error: message }, status);
 }
 
-export async function readBody(req: Request): Promise<Record<string, unknown> | null> {
+const DEFAULT_MAX_JSON_BODY_BYTES = 256 * 1024; // 256 KB
+
+export async function readBody(
+  req: Request,
+  maxBytes = DEFAULT_MAX_JSON_BODY_BYTES,
+): Promise<Record<string, unknown> | null> {
   try {
-    const body: unknown = await req.json();
+    const contentLengthHeader = req.headers.get("content-length");
+    if (contentLengthHeader) {
+      const declared = Number(contentLengthHeader);
+      if (Number.isFinite(declared) && declared > maxBytes) {
+        return null;
+      }
+    }
+
+    let rawText = "";
+    if (req.body && typeof req.body.getReader === "function") {
+      const reader = req.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value) continue;
+          total += value.byteLength;
+          if (total > maxBytes) {
+            await reader.cancel().catch(() => {});
+            return null;
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const merged = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      rawText = new TextDecoder().decode(merged);
+    } else {
+      rawText = await req.text();
+      if (new TextEncoder().encode(rawText).byteLength > maxBytes) {
+        return null;
+      }
+    }
+
+    if (!rawText) return null;
+    const body: unknown = JSON.parse(rawText);
     return body && typeof body === "object" && !Array.isArray(body)
       ? (body as Record<string, unknown>)
       : null;

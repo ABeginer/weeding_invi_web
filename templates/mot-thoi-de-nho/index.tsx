@@ -1374,7 +1374,7 @@ const VintageHeroCard = React.forwardRef<HTMLDivElement, VintageHeroCardProps>(
                   src={heroPhotoUrl}
                   alt={`${groomName} & ${brideName}`}
                   onLoad={onHeroImageLoad}
-                  className="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-105"
+                  className="h-full w-full object-cover object-[50%_18%] transition-transform duration-500 hover:scale-105"
                 />
               </div>
               <p
@@ -2903,7 +2903,7 @@ export default function MotThoiDeNhoTemplate({
                             decoding="async"
                             src={galleryPhotos[0].url}
                             alt={galleryPhotos[0].alt || "Kỷ niệm"}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="h-full w-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-105"
                           />
                         </div>
                         <p
@@ -2936,7 +2936,7 @@ export default function MotThoiDeNhoTemplate({
                             decoding="async"
                             src={galleryPhotos[1].url}
                             alt={galleryPhotos[1].alt || "Kỷ niệm"}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="h-full w-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-105"
                           />
                         </div>
                         <p
@@ -2972,7 +2972,7 @@ export default function MotThoiDeNhoTemplate({
                             decoding="async"
                             src={galleryPhotos[2].url}
                             alt={galleryPhotos[2].alt || "Kỷ niệm"}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="h-full w-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-105"
                           />
                         </div>
                         <div className="mt-2.5 flex items-center justify-between px-1 text-xs text-[#8C6D53]">
@@ -3002,7 +3002,7 @@ export default function MotThoiDeNhoTemplate({
                             decoding="async"
                             src={galleryPhotos[3].url}
                             alt={galleryPhotos[3].alt || "Kỷ niệm"}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="h-full w-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-105"
                           />
                         </div>
                         <p
@@ -3040,7 +3040,7 @@ export default function MotThoiDeNhoTemplate({
                               decoding="async"
                               src={photo.url}
                               alt={photo.alt || "Cuộn phim cổ"}
-                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-90 group-hover:opacity-100"
+                              className="h-full w-full object-cover object-[50%_18%] transition-transform duration-500 group-hover:scale-105 opacity-90 group-hover:opacity-100"
                             />
                             <span className="absolute bottom-1 right-1.5 px-1 rounded bg-black/70 text-[9px] font-mono text-[#E4D1A7]">
                               0{4 + pIdx + 1}

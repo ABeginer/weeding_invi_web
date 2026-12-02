@@ -1,5 +1,5 @@
 import { authRoute, fail, json } from "@/lib/server/http";
-import { chunkIds, fetchAllRows } from "@/lib/server/pagination";
+import { fetchAllRows } from "@/lib/server/pagination";
 import { db } from "@/lib/server/supabase";
 import { getOwnedWedding, listWeddingEvents } from "@/lib/server/weddings";
 
@@ -26,39 +26,43 @@ function isMissingV4GuestColumns(error: unknown): boolean {
 
 export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getOwnedWedding(id, user.id, user.email, {
+    emailVerified: user.emailVerified,
+  });
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const client = db();
-  const [wishes, events] = await Promise.all([
+  const loadGuestsForStats = async (): Promise<GuestStatRow[]> => {
+    try {
+      return await fetchAllRows<GuestStatRow>((from, to) =>
+        client
+          .from("guests")
+          .select("id, status, plus_ones, diet")
+          .eq("wedding_id", wedding.id)
+          .range(from, to),
+      );
+    } catch (error) {
+      if (!isMissingV4GuestColumns(error)) throw error;
+      return await fetchAllRows<GuestStatRow>((from, to) =>
+        client
+          .from("guests")
+          .select("id, status")
+          .eq("wedding_id", wedding.id)
+          .range(from, to),
+      );
+    }
+  };
+
+  const [wishes, events, guestRows] = await Promise.all([
     client
       .from("wishes")
       .select("id", { count: "exact", head: true })
       .eq("wedding_id", wedding.id),
     listWeddingEvents(wedding.id),
+    loadGuestsForStats(),
   ]);
 
   if (wishes.error) throw wishes.error;
-
-  let guestRows: GuestStatRow[] = [];
-  try {
-    guestRows = await fetchAllRows<GuestStatRow>((from, to) =>
-      client
-        .from("guests")
-        .select("id, status, plus_ones, diet")
-        .eq("wedding_id", wedding.id)
-        .range(from, to),
-    );
-  } catch (error) {
-    if (!isMissingV4GuestColumns(error)) throw error;
-    guestRows = await fetchAllRows<GuestStatRow>((from, to) =>
-      client
-        .from("guests")
-        .select("id, status")
-        .eq("wedding_id", wedding.id)
-        .range(from, to),
-    );
-  }
 
   const count = (status: string) =>
     guestRows.filter((row) => row.status === status).length;
@@ -83,20 +87,21 @@ export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const assignedPerEvent = new Map<string, number>();
 
   if (guestIds.length > 0 && events.length > 0) {
-    for (const chunk of chunkIds(guestIds, 200)) {
-      const { data: links, error: linkError } = await client
-        .from("guest_events")
-        .select("guest_id, event_id")
-        .in("guest_id", chunk);
+    // Truy vấn 1 lần theo event_id (dùng index guest_events_event_idx) thay vì lặp chunk 200 khách
+    const eventIds = events.map((e) => e.id);
+    const { data: links, error: linkError } = await client
+      .from("guest_events")
+      .select("guest_id, event_id")
+      .in("event_id", eventIds);
 
-      if (linkError) throw linkError;
-
-      for (const row of links ?? []) {
-        const gId = String(row.guest_id);
-        const eId = String(row.event_id);
-        assignedGuestIds.add(gId);
-        assignedPerEvent.set(eId, (assignedPerEvent.get(eId) ?? 0) + 1);
-      }
+    if (linkError) throw linkError;
+    const guestIdSet = new Set(guestIds);
+    for (const row of links ?? []) {
+      const gId = String(row.guest_id);
+      if (!guestIdSet.has(gId)) continue;
+      const eId = String(row.event_id);
+      assignedGuestIds.add(gId);
+      assignedPerEvent.set(eId, (assignedPerEvent.get(eId) ?? 0) + 1);
     }
   }
 

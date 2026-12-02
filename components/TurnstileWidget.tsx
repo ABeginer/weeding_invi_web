@@ -9,6 +9,7 @@ declare global {
         container: HTMLElement,
         options: {
           sitekey: string;
+          action?: string;
           theme?: "light" | "dark" | "auto";
           callback?: (token: string) => void;
           "expired-callback"?: () => void;
@@ -83,6 +84,7 @@ interface TurnstileWidgetProps {
   onTokenChange: (token: string | null) => void;
   resetSignal?: number;
   theme?: "light" | "dark" | "auto";
+  action?: string;
   className?: string;
 }
 
@@ -92,6 +94,7 @@ export function TurnstileWidget({
   onTokenChange,
   resetSignal = 0,
   theme = "auto",
+  action,
   className,
 }: TurnstileWidgetProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
@@ -127,6 +130,7 @@ export function TurnstileWidget({
         if (widgetIdRef.current !== null) return;
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: SITE_KEY,
+          ...(action ? { action } : {}),
           theme,
           callback: (token) => callbackRef.current(token),
           "expired-callback": () => callbackRef.current(null),
@@ -153,7 +157,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [theme, retryKey]);
+  }, [theme, action, retryKey]);
 
   React.useEffect(() => {
     if (!SITE_KEY || resetSignal === 0) return;

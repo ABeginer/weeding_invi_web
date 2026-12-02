@@ -24,13 +24,13 @@ export interface LegalInfo {
 
 export const LEGAL_INFO: LegalInfo = {
   brandName: "Inviwedd",
-  ownerName: "Tôn Long Thuận",
+  ownerName: process.env.NEXT_PUBLIC_COMPANY_NAME?.trim() || "Tôn Long Thuận",
   email: "support@inviwedd.date",
   hotline: "0902 955 594",
   hotlineHref: "tel:0902955594",
-  address: "TP. Hồ Chí Minh, Việt Nam",
-  taxId: "", // Điền mã số thuế khi có Giấy phép / MST chính thức
-  businessLicense: "", // Điền số đăng ký kinh doanh khi có
+  address: process.env.NEXT_PUBLIC_COMPANY_ADDRESS?.trim() || "TP. Hồ Chí Minh, Việt Nam",
+  taxId: process.env.NEXT_PUBLIC_TAX_CODE?.trim() || "", // Điền mã số thuế qua env khi có Giấy phép / MST chính thức
+  businessLicense: process.env.NEXT_PUBLIC_BUSINESS_LICENSE?.trim() || "", // Điền số đăng ký kinh doanh qua env khi có
   moitBadgeUrl: "", // Logo "Đã thông báo Bộ Công Thương" khi hoàn tất duyệt
   moitRegistrationUrl: "", // Link xác nhận trên online.gov.vn
   effectiveDate: "01/04/2026",

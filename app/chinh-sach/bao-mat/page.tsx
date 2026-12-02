@@ -45,7 +45,7 @@ export default function PrivacyPolicyPage() {
               khoản ngân hàng mừng cưới theo sự chủ động cài đặt của cô dâu chú rể.
             </li>
             <li>
-              <strong>Màn hình LED sảnh tiệc (Gói VIP):</strong> Tiếp nhận ảnh
+              <strong>Màn hình LED sảnh tiệc (Gói Pro):</strong> Tiếp nhận ảnh
               kỷ niệm do khách mời quét mã QR gửi lên để trình chiếu tại tiệc cưới.
             </li>
             <li>
@@ -129,12 +129,12 @@ export default function PrivacyPolicyPage() {
               <strong>06 tháng</strong> kể từ ngày khởi tạo thiệp cưới.
             </li>
             <li>
-              <strong>Gói Nâng cao (Pro):</strong> Lưu trữ trong vòng{" "}
-              <strong>01 năm (12 tháng)</strong> kể từ ngày tổ chức hôn lễ.
+              <strong>Gói Standard:</strong> Lưu trữ trong vòng{" "}
+              <strong>02 năm (24 tháng)</strong> kể từ ngày tổ chức hôn lễ.
             </li>
             <li>
-              <strong>Gói Đặc quyền (VIP):</strong> Lưu trữ trong vòng{" "}
-              <strong>02 năm (24 tháng)</strong> kể từ ngày tổ chức hôn lễ.
+              <strong>Gói Pro:</strong> Lưu trữ trong vòng{" "}
+              <strong>03 năm (36 tháng)</strong> kể từ ngày tổ chức hôn lễ.
             </li>
             <li>
               Thông tin sẽ được xóa vĩnh viễn khỏi cơ sở dữ liệu khi hết thời hạn

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { GuestAlbumGallery } from "@/components/album/GuestAlbumGallery";
 import { GuestUploadPortal } from "@/components/album/GuestUploadPortal";
 import { getPublicWeddingBySlug } from "@/lib/server/public-wedding";
 
 export const dynamic = "force-dynamic";
+
+const getCachedWeddingBySlug = cache((slug: string) => getPublicWeddingBySlug(slug));
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -13,31 +16,36 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const wedding = await getPublicWeddingBySlug(slug);
+  const wedding = await getCachedWeddingBySlug(slug);
+  const canUpload = Boolean(wedding && wedding.plan !== "free");
   const isVip = wedding?.plan === "vip";
   const couple = wedding
     ? [wedding.content.couple.groomName, wedding.content.couple.brideName]
-        .filter(Boolean)
-        .join(" & ")
+      .filter(Boolean)
+      .join(" & ")
     : "Album ảnh cưới";
 
   return {
-    title: isVip ? `Gửi ảnh cưới & Album — ${couple}` : `Album ảnh cưới — ${couple}`,
+    title: canUpload ? `Gửi ảnh cưới & Album — ${couple}` : `Album ảnh cưới — ${couple}`,
     description: isVip
       ? "Gửi ảnh chụp tại tiệc cưới để cùng lưu giữ kỷ niệm và trình chiếu trực tiếp lên màn hình LED sân khấu."
-      : "Xem album ảnh cưới kỷ niệm của cô dâu và chú rể.",
+      : canUpload
+        ? "Gửi ảnh chụp tại tiệc cưới để cùng lưu giữ vào Album kỷ niệm của cô dâu và chú rể (tối đa 30 ảnh)."
+        : "Xem album ảnh cưới kỷ niệm của cô dâu và chú rể.",
     robots: { index: false, follow: false },
   };
 }
 
 export default async function GuestAlbumPage({ params }: PageProps) {
   const { slug } = await params;
-  const wedding = await getPublicWeddingBySlug(slug);
+  const wedding = await getCachedWeddingBySlug(slug);
 
   if (!wedding) notFound();
 
   // Ảnh album đã được lọc theo trạng thái duyệt ngay trên server (getPublicWeddingBySlug)
-  const isAutoApprove = wedding.content.photoApprovalMode === "auto";
+  const isVip = wedding.plan === "vip";
+  const canUpload = wedding.plan !== "free";
+  const isAutoApprove = isVip ? wedding.content.photoApprovalMode === "auto" : true;
   const approvedAlbum = wedding.photos
     .filter((photo) => photo.kind === "album")
     .sort((a, b) => a.position - b.position);
@@ -48,12 +56,13 @@ export default async function GuestAlbumPage({ params }: PageProps) {
   return (
     <main className="min-h-screen-dvh bg-[#FAF8F5] px-4 py-8 text-[#1F1D1A] sm:px-6 sm:py-12">
       <div className="mx-auto max-w-2xl space-y-10">
-        {/* Guest Photo Upload Portal: Chỉ hiển thị cho gói VIP */}
-        {wedding.plan === "vip" ? (
+        {/* Guest Photo Upload Portal: Mở cho cả gói Standard (30 ảnh) và gói Pro (300 ảnh) */}
+        {canUpload ? (
           <GuestUploadPortal
             weddingSlug={wedding.slug}
             coupleTitle={couple}
             isAutoApprove={isAutoApprove}
+            supportsLed={isVip}
           />
         ) : (
           <header className="text-center">

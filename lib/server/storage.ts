@@ -18,11 +18,21 @@ interface R2HttpMetadata {
 interface R2ObjectBodyLike {
   httpMetadata?: R2HttpMetadata;
   size?: number;
+  body?: ReadableStream<Uint8Array>;
   arrayBuffer: () => Promise<ArrayBuffer>;
 }
 
+interface R2ListResultLike {
+  objects: Array<{ key: string }>;
+}
+
 interface R2BucketLike {
-  get: (key: string) => Promise<R2ObjectBodyLike | null>;
+  get: (
+    key: string,
+    options?: { range?: { offset: number; length?: number } },
+  ) => Promise<R2ObjectBodyLike | null>;
+  head?: (key: string) => Promise<{ httpMetadata?: R2HttpMetadata; size?: number } | null>;
+  list?: (options?: { prefix?: string; limit?: number }) => Promise<R2ListResultLike>;
   put: (
     key: string,
     value: ArrayBuffer | Uint8Array,
@@ -137,6 +147,76 @@ export async function putPhotoObject(
   await bucket.put(storageKey, bytes, {
     httpMetadata: { contentType },
   });
+}
+
+export async function getMediaStream(
+  storageKey: string,
+  range?: { offset: number; length: number },
+): Promise<{
+  body: ReadableStream<Uint8Array> | Uint8Array;
+  size: number;
+  contentType: string;
+} | null> {
+  if (!isValidMediaStorageKey(storageKey)) {
+    return null;
+  }
+
+  const bucket = await getPhotosBucket();
+  const obj = await bucket.get(storageKey, range ? { range } : undefined);
+  if (!obj) return null;
+
+  const rawContentType = obj.httpMetadata?.contentType;
+  const safeStoredType =
+    rawContentType && ALLOWED_MEDIA_CONTENT_TYPES.has(rawContentType)
+      ? rawContentType
+      : null;
+  const contentType =
+    safeStoredType ||
+    (MUSIC_MEDIA_KEY_RE.test(storageKey) ? "audio/mpeg" : "image/webp");
+
+  if (obj.body && typeof obj.size === "number") {
+    return { body: obj.body, size: obj.size, contentType };
+  }
+
+  // Fallback cho mock/local không có ReadableStream
+  const bytes = new Uint8Array(await obj.arrayBuffer());
+  return {
+    body: range ? bytes.subarray(range.offset, range.offset + range.length) : bytes,
+    size: typeof obj.size === "number" ? obj.size : bytes.byteLength,
+    contentType,
+  };
+}
+
+export async function getMediaMetadata(storageKey: string): Promise<{
+  size: number;
+  contentType: string;
+} | null> {
+  if (!isValidMediaStorageKey(storageKey)) return null;
+  const bucket = await getPhotosBucket();
+  if (!bucket.head) return null;
+  const head = await bucket.head(storageKey);
+  if (!head || typeof head.size !== "number") return null;
+  const rawContentType = head.httpMetadata?.contentType;
+  const safeStoredType =
+    rawContentType && ALLOWED_MEDIA_CONTENT_TYPES.has(rawContentType)
+      ? rawContentType
+      : null;
+  return {
+    size: head.size,
+    contentType:
+      safeStoredType ||
+      (MUSIC_MEDIA_KEY_RE.test(storageKey) ? "audio/mpeg" : "image/webp"),
+  };
+}
+
+export async function listStorageKeysByPrefix(
+  prefix: string,
+  limit = 100,
+): Promise<string[]> {
+  const bucket = await getPhotosBucket();
+  if (!bucket.list) return [];
+  const res = await bucket.list({ prefix, limit });
+  return (res.objects ?? []).map((item) => item.key);
 }
 
 export async function getPhotoObject(storageKey: string): Promise<{

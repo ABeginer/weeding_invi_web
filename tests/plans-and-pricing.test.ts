@@ -48,8 +48,8 @@ describe("3-Tier Entitlement (Free / Pro / VIP) & Pricing Logic", () => {
     assert.equal(limits.originalPrice, "199.000đ");
     assert.equal(limits.originalPriceNumber, 199000);
     assert.equal(limits.maxGuests, Infinity);
-    assert.equal(limits.maxPhotos, 30);
-    assert.equal(limits.storageMonths, 12);
+    assert.equal(limits.maxPhotos, 50);
+    assert.equal(limits.storageMonths, 24);
 
     // Tính năng Pro được bật
     assert.equal(canUseFeature("pro", "customMusicUpload"), true);
@@ -84,8 +84,8 @@ describe("3-Tier Entitlement (Free / Pro / VIP) & Pricing Logic", () => {
     assert.equal(limits.originalPrice, "499.000đ");
     assert.equal(limits.originalPriceNumber, 499000);
     assert.equal(limits.maxGuests, Infinity);
-    assert.equal(limits.maxPhotos, 50);
-    assert.equal(limits.storageMonths, 24);
+    assert.equal(limits.maxPhotos, 100);
+    assert.equal(limits.storageMonths, 36);
 
     // Tất cả tính năng đều được mở trên VIP
     const allFeatures: PlanFeature[] = [

@@ -22,6 +22,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: PHỈ THÚY ĐÔNG DƯƠNG (phi-thuy-dong-duong)
@@ -66,16 +67,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#6D825D", "#E9ECEB", "#DFD3BE"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Bụi Vàng Đồng Thau & Ánh Ngọc Phỉ Thúy
@@ -1099,8 +1090,8 @@ function CalendarCountdownSection({ data }: { data: TemplateData }) {
    - 3 ô màu Dress Code động viền đồng thau
    ============================================================ */
 function TimelineSection({ data }: { data: TemplateData }) {
-  const timeline = getTimeline(data);
-  const dressColors = getDressColors(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   return (
     <section className="relative overflow-hidden px-4 py-16 md:py-24">

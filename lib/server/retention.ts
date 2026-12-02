@@ -1,45 +1,61 @@
+import {
+  collectRetentionStorageKeys,
+  filterDeletableStorageKeys,
+  RETENTION_DAYS,
+  RETENTION_DAYS_BY_PLAN,
+} from "./storage-cleanup";
 import { db } from "./supabase";
 
-/** Gói free được lưu 180 ngày kể từ ngày tạo thiệp trước khi tự động dọn dẹp. */
-export const RETENTION_DAYS = 180;
+export {
+  collectRetentionStorageKeys,
+  RETENTION_DAYS,
+  RETENTION_DAYS_BY_PLAN,
+};
+
 const MAX_BATCH = 50;
 
 export interface RetentionCandidate {
   id: string;
   slug: string;
+  plan: "free" | "pro" | "vip";
   createdAt: string;
 }
 
 export interface RetentionResult {
+  plan: "free" | "pro" | "vip";
   cutoff: string;
   dryRun: boolean;
   candidates: RetentionCandidate[];
+  r2Deleted: number;
   deleted: number;
   failed: number;
 }
 
 interface RetentionOptions {
+  plan?: "free" | "pro" | "vip";
   dryRun?: boolean;
   /** Xoá object R2 tương ứng; bỏ trống thì chỉ xoá dữ liệu DB. */
   deleteObject?: (storageKey: string) => Promise<void>;
 }
 
 /**
- * Xoá các thiệp gói free đã quá hạn lưu trữ. Chạy theo lô 50 thiệp/lần để
- * tránh một lần chạy quá lâu; gọi lặp lại cho tới khi `deleted === 0`.
+ * Xóa các thiệp đã quá hạn lưu trữ theo từng gói (`free` = 180 ngày,
+ * `pro` = 760 ngày, `vip` = 1125 ngày). Chạy theo lô 50 thiệp/lần (không N+1).
  */
-export async function purgeExpiredFreeWeddings(
+export async function purgeExpiredWeddings(
   options: RetentionOptions = {},
 ): Promise<RetentionResult> {
+  const plan = options.plan ?? "free";
+  const retentionDays = RETENTION_DAYS_BY_PLAN[plan] ?? RETENTION_DAYS;
   const cutoff = new Date(
-    Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000,
+    Date.now() - retentionDays * 24 * 60 * 60 * 1000,
   ).toISOString();
 
   const client = db();
   const { data, error } = await client
     .from("weddings")
-    .select("id, slug, created_at")
-    .eq("plan", "free")
+    .select("id, slug, plan, content, created_at")
+    .eq("plan", plan)
     .lt("created_at", cutoff)
     .order("created_at", { ascending: true })
     .limit(MAX_BATCH);
@@ -49,42 +65,58 @@ export async function purgeExpiredFreeWeddings(
   const rows = (data ?? []) as Array<{
     id: string;
     slug: string;
+    plan: "free" | "pro" | "vip";
+    content: unknown;
     created_at: string;
   }>;
-  const candidates = rows.map((row) => ({
+  const candidates: RetentionCandidate[] = rows.map((row) => ({
     id: row.id,
     slug: row.slug,
+    plan: row.plan ?? plan,
     createdAt: row.created_at,
   }));
 
   if (options.dryRun) {
-    return { cutoff, dryRun: true, candidates, deleted: 0, failed: 0 };
+    return {
+      plan,
+      cutoff,
+      dryRun: true,
+      candidates,
+      r2Deleted: 0,
+      deleted: 0,
+      failed: 0,
+    };
   }
 
   let deleted = 0;
   let failed = 0;
+  let r2Deleted = 0;
 
   if (rows.length === 0) {
-    return { cutoff, dryRun: false, candidates, deleted, failed };
+    return { plan, cutoff, dryRun: false, candidates, r2Deleted, deleted, failed };
   }
 
   const weddingIds = rows.map((row) => row.id);
 
-  // Tải toàn bộ storage_key của lô trong 1 truy vấn duy nhất (tránh N+1 query)
+  // Bước 1: Snapshot toàn bộ photos (phân trang tránh cắt 1000 dòng PostgREST) TRƯỚC khi xóa DB (vì photos ON DELETE CASCADE)
+  const snapshottedPhotos: Array<{ wedding_id?: string | null; storage_key?: string | null }> = [];
   if (options.deleteObject) {
-    const { data: photos } = await client
-      .from("photos")
-      .select("storage_key")
-      .in("wedding_id", weddingIds);
-
-    const keys = (photos ?? [])
-      .map((p) => (p.storage_key ? String(p.storage_key) : ""))
-      .filter(Boolean);
-
-    await Promise.allSettled(keys.map((key) => options.deleteObject!(key)));
+    const PAGE_SIZE = 500;
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const { data: photoPage, error: photoErr } = await client
+        .from("photos")
+        .select("wedding_id, storage_key")
+        .in("wedding_id", weddingIds)
+        .range(offset, offset + PAGE_SIZE - 1);
+      if (photoErr) throw photoErr;
+      const batch = photoPage ?? [];
+      snapshottedPhotos.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+    }
   }
 
-  // Xóa theo lô 1 lần; chỉ fallback từng dòng nếu lô gặp lỗi ràng buộc
+  // Bước 2: Xóa bản ghi weddings trong DB TRƯỚC — chỉ xóa R2 cho những thiệp đã xóa DB thành công
+  const deletedRows: typeof rows = [];
   const { error: batchDeleteError } = await client
     .from("weddings")
     .delete()
@@ -92,6 +124,7 @@ export async function purgeExpiredFreeWeddings(
 
   if (!batchDeleteError) {
     deleted = weddingIds.length;
+    deletedRows.push(...rows);
   } else {
     for (const row of rows) {
       const { error: deleteError } = await client
@@ -103,9 +136,68 @@ export async function purgeExpiredFreeWeddings(
         failed += 1;
       } else {
         deleted += 1;
+        deletedRows.push(row);
       }
     }
   }
 
-  return { cutoff, dryRun: false, candidates, deleted, failed };
+  // Bước 3: Chỉ dọn R2 cho các thiệp đã xóa thành công và không còn bị thiệp khác tham chiếu
+  if (options.deleteObject && deletedRows.length > 0) {
+    const deletedIdSet = new Set(deletedRows.map((r) => r.id));
+    const deletedPhotos = snapshottedPhotos.filter(
+      (p) => p.wedding_id && deletedIdSet.has(String(p.wedding_id)),
+    );
+    const candidateKeys = collectRetentionStorageKeys(deletedRows, deletedPhotos);
+    let keysToDelete = candidateKeys;
+
+    if (candidateKeys.length > 0) {
+      const stillReferencedElsewhere: string[] = [];
+
+      // Kiểm tra mọi bản ghi photos còn sống đang tham chiếu chung storage_key
+      const KEY_CHUNK = 200;
+      for (let i = 0; i < candidateKeys.length; i += KEY_CHUNK) {
+        const chunk = candidateKeys.slice(i, i + KEY_CHUNK);
+        const { data: sharedRefs } = await client
+          .from("photos")
+          .select("wedding_id, storage_key")
+          .in("storage_key", chunk);
+
+        for (const ref of sharedRefs ?? []) {
+          if (ref.storage_key) {
+            stillReferencedElsewhere.push(String(ref.storage_key));
+          }
+        }
+      }
+
+      // Kiểm tra các thiệp phụ còn sống (từng tách từ thiệp vừa xóa) có đang dùng chung media trong content không
+      const deletedIds = Array.from(deletedIdSet);
+      const { data: survivingChildren } = await client
+        .from("weddings")
+        .select("id, content")
+        .in("parent_wedding_id", deletedIds);
+      if (survivingChildren && survivingChildren.length > 0) {
+        const childContentKeys = collectRetentionStorageKeys(
+          survivingChildren as Array<{ id: string; content: unknown }>,
+          [],
+        );
+        stillReferencedElsewhere.push(...childContentKeys);
+      }
+
+      keysToDelete = filterDeletableStorageKeys(candidateKeys, stillReferencedElsewhere);
+    }
+
+    const settled = await Promise.allSettled(
+      keysToDelete.map((key) => options.deleteObject!(key)),
+    );
+    r2Deleted = settled.filter((r) => r.status === "fulfilled").length;
+  }
+
+  return { plan, cutoff, dryRun: false, candidates, r2Deleted, deleted, failed };
+}
+
+/** Giữ alias tương thích cho caller cũ. */
+export async function purgeExpiredFreeWeddings(
+  options: Omit<RetentionOptions, "plan"> = {},
+): Promise<RetentionResult> {
+  return purgeExpiredWeddings({ ...options, plan: "free" });
 }

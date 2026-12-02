@@ -17,7 +17,14 @@ export type StandardCoverFoleyId =
   | "crane-fan-harp"
   | "vintage-wax-letter"
   | "amber-secret-letter"
-  | "diary-tape-peel-fall";
+  | "diary-tape-peel-fall"
+  | "dawn-silk-curtain"
+  | "sunlit-torn-matte"
+  | "clear-day-stationery"
+  | "archive-folder-unfold"
+  | "memory-journal-unfold"
+  | "diary-polaroid-cover"
+  | "harvest-linen-cover";
 
 export type StandardGiftFoleyId =
   | "briefcase-vip"
@@ -27,7 +34,14 @@ export type StandardGiftFoleyId =
   | "enamel-crane-casket"
   | "vintage-kraft-gift"
   | "amber-parcel-gift"
-  | "diary-kraft-parcel";
+  | "diary-kraft-parcel"
+  | "dawn-linen-gift"
+  | "sunlit-linen-gift"
+  | "clear-day-gift"
+  | "archive-memory-box"
+  | "memory-envelope-gift"
+  | "diary-cotton-gift"
+  | "harvest-pouch-gift";
 
 export type InteractionSfxId =
   | "scratch-tick"
@@ -56,7 +70,7 @@ function getAudioContext(): AudioContext | null {
       sharedCtx = new AudioCtxClass();
     }
     if (sharedCtx.state === "suspended") {
-      sharedCtx.resume().catch(() => {});
+      sharedCtx.resume().catch(() => { });
     }
     return sharedCtx;
   } catch {
@@ -1205,6 +1219,451 @@ export function playStandardCoverFoley(id: StandardCoverFoleyId, volume = 0.45):
         });
         break;
       }
+
+      case "dawn-silk-curtain": {
+        const bus = getHandcraftBus(ctx);
+
+        // 0.00s: Tách dấu sáp ngọc trai nhẹ nhàng & ấm áp
+        playCraftPaperBrush(ctx, bus, now, 0.042, {
+          freqStart: 1550,
+          freqEnd: 780,
+          q: 2.0,
+          lowpassHz: 2800,
+          peak: v * 0.38,
+          attack: 0.002,
+          pan: -0.04,
+        });
+        playBusWoodTone(ctx, bus, now + 0.004, 0.075, {
+          type: "triangle",
+          freqStart: 145,
+          freqEnd: 68,
+          gainPeak: v * 0.24,
+          attack: 0.003,
+        });
+
+        // 0.06s → 0.34s: Dải ruy-băng lụa giãn nhẹ lướt êm hai bên
+        playCraftPaperBrush(ctx, bus, now + 0.06, 0.28, {
+          freqStart: 1100,
+          freqEnd: 2200,
+          q: 1.35,
+          lowpassHz: 3400,
+          peak: v * 0.16,
+          midPeak: v * 0.11,
+          attack: 0.035,
+        });
+
+        // 0.25s → 0.92s: Hai cánh rèm giấy can trượt tách stereo trái / phải
+        playCraftPaperBrush(ctx, bus, now + 0.25, 0.66, {
+          freqStart: 420,
+          freqEnd: 1080,
+          q: 1.15,
+          lowpassHz: 2600,
+          peak: v * 0.18,
+          midPeak: v * 0.12,
+          attack: 0.09,
+          pan: -0.34,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.26, 0.66, {
+          freqStart: 460,
+          freqEnd: 1160,
+          q: 1.15,
+          lowpassHz: 2700,
+          peak: v * 0.18,
+          midPeak: v * 0.12,
+          attack: 0.09,
+          pan: 0.34,
+        });
+
+        // 0.28s → 0.95s: Hợp âm Piano / Harp ban mai thanh khiết (Cmaj9: C5 - E5 - G5 - B5 - D6)
+        const dawnNotes = [
+          { freq: 523.25, offset: 0, pan: -0.22 },
+          { freq: 659.25, offset: 0.11, pan: -0.1 },
+          { freq: 783.99, offset: 0.22, pan: 0.02 },
+          { freq: 987.77, offset: 0.34, pan: 0.14 },
+          { freq: 1174.66, offset: 0.47, pan: 0.24 },
+        ];
+        dawnNotes.forEach(({ freq, offset, pan }, idx) => {
+          const noteAt = now + 0.28 + offset;
+          playHandcraftPluck(ctx, bus, noteAt, freq, {
+            duration: 0.92,
+            gainPeak: v * (0.18 - idx * 0.012),
+            pan,
+          });
+          playKalimbaNote(ctx, bus, noteAt + 0.014, freq, {
+            duration: 0.72,
+            gainPeak: v * 0.065,
+            pan: -pan * 0.4,
+          });
+        });
+
+        // Đệm ánh nắng ban mai dịu (C4 - G4)
+        [261.63, 392.0].forEach((freq, idx) => {
+          playBusWoodTone(ctx, bus, now + 0.32, 0.95, {
+            type: "sine",
+            freqStart: freq,
+            gainPeak: v * 0.06,
+            attack: 0.18,
+            pan: idx === 0 ? -0.12 : 0.12,
+          });
+        });
+        break;
+      }
+
+      case "sunlit-torn-matte": {
+        const bus = getHandcraftBus(ctx);
+
+        // 0.00s → 0.28s: Tiếng xé dải giấy mỹ thuật matte làm đôi (stereo trái/phải tự nhiên)
+        playCraftPaperBrush(ctx, bus, now, 0.26, {
+          freqStart: 1850,
+          freqEnd: 740,
+          q: 1.55,
+          lowpassHz: 3800,
+          peak: v * 0.32,
+          midPeak: v * 0.19,
+          attack: 0.008,
+          pan: -0.22,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.04, 0.24, {
+          freqStart: 1620,
+          freqEnd: 680,
+          q: 1.45,
+          lowpassHz: 3500,
+          peak: v * 0.26,
+          midPeak: v * 0.16,
+          attack: 0.012,
+          pan: 0.22,
+        });
+
+        // 0.24s → 0.92s: Hai cánh cửa nắng trượt mở êm qua hai bên
+        playCraftPaperBrush(ctx, bus, now + 0.24, 0.64, {
+          freqStart: 380,
+          freqEnd: 980,
+          q: 1.15,
+          lowpassHz: 2400,
+          peak: v * 0.15,
+          midPeak: v * 0.1,
+          attack: 0.08,
+          pan: -0.32,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.25, 0.64, {
+          freqStart: 420,
+          freqEnd: 1050,
+          q: 1.15,
+          lowpassHz: 2500,
+          peak: v * 0.15,
+          midPeak: v * 0.1,
+          attack: 0.08,
+          pan: 0.32,
+        });
+
+        // 0.28s → 1.00s: Hợp âm Piano mộc chiều nắng vàng ấm (Dmaj9: D5 - F#5 - A5 - C#6 - E6)
+        const sunlitNotes = [
+          { freq: 587.33, offset: 0, pan: -0.2 },
+          { freq: 739.99, offset: 0.11, pan: -0.08 },
+          { freq: 880.0, offset: 0.22, pan: 0.04 },
+          { freq: 1108.73, offset: 0.34, pan: 0.14 },
+          { freq: 1318.51, offset: 0.46, pan: 0.24 },
+        ];
+        sunlitNotes.forEach(({ freq, offset, pan }, idx) => {
+          const t = now + 0.28 + offset;
+          playHandcraftPluck(ctx, bus, t, freq, {
+            duration: 0.9,
+            gainPeak: v * (0.17 - idx * 0.012),
+            pan,
+          });
+          playKalimbaNote(ctx, bus, t + 0.016, freq, {
+            duration: 0.72,
+            gainPeak: v * 0.06,
+            pan: -pan * 0.35,
+          });
+        });
+
+        // Nền trầm ấm nhẹ (D4 - A4)
+        [293.66, 440.0].forEach((freq, idx) => {
+          playBusWoodTone(ctx, bus, now + 0.3, 0.92, {
+            type: "sine",
+            freqStart: freq,
+            gainPeak: v * 0.055,
+            attack: 0.16,
+            pan: idx === 0 ? -0.1 : 0.1,
+          });
+        });
+        break;
+      }
+
+      case "clear-day-stationery": {
+        const bus = getHandcraftBus(ctx);
+
+        // 0.00s: Nhấn nhẹ dấu sáp olive & rút dây nơ lụa champagne
+        playBusWoodTone(ctx, bus, now + 0.006, 0.07, {
+          type: "triangle",
+          freqStart: 152,
+          freqEnd: 74,
+          gainPeak: v * 0.22,
+          attack: 0.003,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.08, 0.3, {
+          freqStart: 1040,
+          freqEnd: 2100,
+          q: 1.35,
+          lowpassHz: 3300,
+          peak: v * 0.17,
+          midPeak: v * 0.11,
+          attack: 0.03,
+          pan: -0.06,
+        });
+
+        // 0.36s → 0.88s: Lật nắp phong bì cotton & kéo tấm thư photobooth trồi lên
+        playCraftPaperBrush(ctx, bus, now + 0.36, 0.28, {
+          freqStart: 480,
+          freqEnd: 1220,
+          q: 1.2,
+          lowpassHz: 2700,
+          peak: v * 0.2,
+          attack: 0.04,
+          pan: -0.14,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.56, 0.44, {
+          freqStart: 640,
+          freqEnd: 1580,
+          q: 1.25,
+          lowpassHz: 2900,
+          peak: v * 0.19,
+          midPeak: v * 0.12,
+          attack: 0.05,
+          pan: 0.12,
+        });
+
+        // 0.58s → 1.25s: Hợp âm Acoustic Harp & Upright Piano trong trẻo (Fmaj9: F5 - A5 - C6 - E6 - G6)
+        const clearNotes = [
+          { freq: 698.46, offset: 0, pan: -0.22 },
+          { freq: 880.0, offset: 0.11, pan: -0.1 },
+          { freq: 1046.5, offset: 0.22, pan: 0.04 },
+          { freq: 1318.51, offset: 0.33, pan: 0.15 },
+          { freq: 1567.98, offset: 0.45, pan: 0.24 },
+        ];
+        clearNotes.forEach(({ freq, offset, pan }, idx) => {
+          const t = now + 0.58 + offset;
+          playKalimbaNote(ctx, bus, t, freq, {
+            duration: 0.88,
+            gainPeak: v * (0.17 - idx * 0.012),
+            pan,
+          });
+          playHandcraftPluck(ctx, bus, t + 0.014, freq * 0.5, {
+            duration: 0.86,
+            gainPeak: v * 0.085,
+            pan: -pan * 0.3,
+          });
+        });
+        break;
+      }
+
+      case "archive-folder-unfold": {
+        const bus = getHandcraftBus(ctx);
+
+        // 0.00s: Đóng dấu cao su êm (#895E5A) & nâng hồ sơ kraft
+        playBusWoodTone(ctx, bus, now + 0.01, 0.075, {
+          type: "triangle",
+          freqStart: 138,
+          freqEnd: 66,
+          gainPeak: v * 0.24,
+          attack: 0.004,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.06, 0.22, {
+          freqStart: 420,
+          freqEnd: 980,
+          q: 1.25,
+          lowpassHz: 2500,
+          peak: v * 0.2,
+          attack: 0.025,
+          pan: -0.1,
+        });
+
+        // 0.26s → 0.86s: Mở bìa hồ sơ kraft sang trái & lật tờ giấy can sang phải
+        playCraftPaperBrush(ctx, bus, now + 0.26, 0.42, {
+          freqStart: 560,
+          freqEnd: 1380,
+          q: 1.3,
+          lowpassHz: 2800,
+          peak: v * 0.2,
+          midPeak: v * 0.12,
+          attack: 0.04,
+          pan: -0.22,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.56, 0.46, {
+          freqStart: 920,
+          freqEnd: 2150,
+          q: 1.35,
+          lowpassHz: 3400,
+          peak: v * 0.18,
+          midPeak: v * 0.11,
+          attack: 0.045,
+          pan: 0.2,
+        });
+
+        // 0.52s → 1.15s: 3 nốt Piano bảo tàng tối giản (Eb5 - G5 - Bb5 - D6)
+        [622.25, 783.99, 932.33, 1174.66].forEach((freq, idx) => {
+          const t = now + 0.52 + idx * 0.135;
+          playHandcraftPluck(ctx, bus, t, freq, {
+            duration: 0.92,
+            gainPeak: v * (0.17 - idx * 0.014),
+            pan: -0.16 + idx * 0.11,
+          });
+        });
+        break;
+      }
+
+      case "memory-journal-unfold": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Chạm gáy sổ & tháo nút dây gai
+        playBusWoodTone(ctx, bus, now, 0.055, {
+          type: "triangle",
+          freqStart: 145,
+          freqEnd: 72,
+          gainPeak: v * 0.18,
+          attack: 0.004,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.02, 0.22, {
+          freqStart: 420,
+          freqEnd: 960,
+          q: 1.2,
+          lowpassHz: 2400,
+          peak: v * 0.21,
+          attack: 0.02,
+          pan: -0.1,
+        });
+        // 0.26s: Miết giấy bìa cứng kraft dựng lên tới 90°
+        playCraftPaperBrush(ctx, bus, now + 0.26, 0.4, {
+          freqStart: 580,
+          freqEnd: 1480,
+          q: 1.3,
+          lowpassHz: 2850,
+          peak: v * 0.22,
+          midPeak: v * 0.13,
+          attack: 0.032,
+          pan: -0.18,
+        });
+        // 0.68s: Tiếng "phạch" êm khi bìa nặng lật qua điểm 90° mở toang 165°
+        playBusWoodTone(ctx, bus, now + 0.68, 0.075, {
+          type: "triangle",
+          freqStart: 122,
+          freqEnd: 56,
+          gainPeak: v * 0.22,
+          attack: 0.005,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.69, 0.28, {
+          freqStart: 460,
+          freqEnd: 1120,
+          q: 1.25,
+          lowpassHz: 2500,
+          peak: v * 0.2,
+          attack: 0.018,
+          pan: -0.28,
+        });
+        // 0.72s: Hợp âm Guitar/Piano acoustic mộc mạc (C5 - E5 - G5 - B5)
+        [523.25, 659.25, 783.99, 987.77].forEach((freq, idx) => {
+          const t = now + 0.72 + idx * 0.12;
+          playHandcraftPluck(ctx, bus, t, freq, {
+            duration: 0.98,
+            gainPeak: v * (0.17 - idx * 0.014),
+            pan: -0.15 + idx * 0.1,
+          });
+        });
+        break;
+      }
+
+      case "diary-polaroid-cover": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Tiếng màn trập máy ảnh film "tách!" sắc gọn
+        playBusWoodTone(ctx, bus, now, 0.048, {
+          type: "triangle",
+          freqStart: 250,
+          freqEnd: 88,
+          gainPeak: v * 0.26,
+          attack: 0.002,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.012, 0.045, {
+          freqStart: 1650,
+          freqEnd: 3200,
+          q: 2.0,
+          lowpassHz: 3900,
+          peak: v * 0.22,
+          attack: 0.003,
+        });
+        // 0.04s: Tiếng bóc băng keo washi sột soạt khỏi góc Polaroid
+        playCraftPaperBrush(ctx, bus, now + 0.04, 0.2, {
+          freqStart: 1100,
+          freqEnd: 2450,
+          q: 1.45,
+          lowpassHz: 3300,
+          peak: v * 0.2,
+          attack: 0.016,
+          pan: 0.16,
+        });
+        // 0.52s: Tiếng lật trang giấy nhật ký dài qua hàng lỗ còng bên trái
+        playCraftPaperBrush(ctx, bus, now + 0.52, 0.48, {
+          freqStart: 540,
+          freqEnd: 1580,
+          q: 1.25,
+          lowpassHz: 2800,
+          peak: v * 0.22,
+          midPeak: v * 0.13,
+          attack: 0.036,
+          pan: -0.22,
+        });
+        // 0.78s: Hợp âm Kalimba trong trẻo vang lên khi Trang 01 hạ cánh (F5 - A5 - C6 - E6)
+        [698.46, 880.0, 1046.5, 1318.51].forEach((freq, idx) => {
+          playKalimbaNote(ctx, bus, now + 0.78 + idx * 0.115, freq, {
+            duration: 0.92,
+            gainPeak: v * (0.17 - idx * 0.014),
+            pan: -0.14 + idx * 0.1,
+          });
+        });
+        break;
+      }
+
+      case "harvest-linen-cover": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Tháo dây gai & vén hai dải ren cotton + vải linen mềm
+        playCraftPaperBrush(ctx, bus, now, 0.22, {
+          freqStart: 380,
+          freqEnd: 920,
+          q: 1.15,
+          lowpassHz: 2200,
+          peak: v * 0.21,
+          attack: 0.022,
+          pan: -0.08,
+        });
+        // 0.24s: Giấy báo, vải caro & bông lúa khô sột soạt đa lớp stereo trái-phải
+        playCraftPaperBrush(ctx, bus, now + 0.24, 0.3, {
+          freqStart: 620,
+          freqEnd: 1460,
+          q: 1.25,
+          lowpassHz: 2700,
+          peak: v * 0.19,
+          midPeak: v * 0.11,
+          attack: 0.028,
+          pan: -0.24,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.34, 0.32, {
+          freqStart: 780,
+          freqEnd: 1680,
+          q: 1.3,
+          lowpassHz: 2900,
+          peak: v * 0.18,
+          attack: 0.03,
+          pan: 0.24,
+        });
+        // 0.68s: Hợp âm đàn dây acoustic ấm áp đúng lúc ảnh kẹp gỗ đung đưa (G4 - B4 - D5 - F#5)
+        [392.0, 493.88, 587.33, 739.99].forEach((freq, idx) => {
+          playHandcraftPluck(ctx, bus, now + 0.68 + idx * 0.12, freq, {
+            duration: 0.98,
+            gainPeak: v * (0.175 - idx * 0.012),
+            pan: -0.14 + idx * 0.1,
+          });
+        });
+        break;
+      }
     }
   } catch {
     // An toàn tuyệt đối nếu thiết bị chặn AudioContext
@@ -1505,6 +1964,256 @@ export function playStandardGiftFoley(id: StandardGiftFoleyId, volume = 0.46): v
             duration: 0.76,
             gainPeak: v * (0.2 - idx * 0.012),
             pan: -0.18 + idx * 0.12,
+          });
+        });
+        break;
+      }
+
+      case "dawn-linen-gift": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Rút dải ruy-băng lụa kem mềm mại
+        playCraftPaperBrush(ctx, bus, now, 0.17, {
+          freqStart: 920,
+          freqEnd: 1950,
+          q: 1.35,
+          lowpassHz: 3200,
+          peak: v * 0.17,
+          attack: 0.025,
+          pan: -0.08,
+        });
+        // 0.13s: Nhấc nắp hộp giấy linen bông thanh thoát
+        playCraftPaperBrush(ctx, bus, now + 0.13, 0.18, {
+          freqStart: 360,
+          freqEnd: 880,
+          q: 1.25,
+          lowpassHz: 2500,
+          peak: v * 0.21,
+          attack: 0.022,
+          pan: 0.08,
+        });
+        playBusWoodTone(ctx, bus, now + 0.135, 0.085, {
+          type: "triangle",
+          freqStart: 155,
+          freqEnd: 84,
+          gainPeak: v * 0.15,
+          attack: 0.005,
+        });
+        // 0.21s: Hợp âm Celesta / Harp ban mai (F5 - A5 - C6 - E6)
+        [698.46, 880.0, 1046.5, 1318.51].forEach((freq, idx) => {
+          playKalimbaNote(ctx, bus, now + 0.21 + idx * 0.08, freq, {
+            duration: 0.78,
+            gainPeak: v * (0.18 - idx * 0.012),
+            pan: -0.18 + idx * 0.12,
+          });
+          playHandcraftPluck(ctx, bus, now + 0.215 + idx * 0.08, freq * 0.5, {
+            duration: 0.74,
+            gainPeak: v * 0.09,
+            pan: 0.14 - idx * 0.09,
+          });
+        });
+        break;
+      }
+
+      case "sunlit-linen-gift": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Tháo nơ vải lanh màu be tự nhiên
+        playCraftPaperBrush(ctx, bus, now, 0.18, {
+          freqStart: 880,
+          freqEnd: 1780,
+          q: 1.3,
+          lowpassHz: 3000,
+          peak: v * 0.18,
+          attack: 0.024,
+          pan: -0.06,
+        });
+        // 0.14s: Mở nắp hộp giấy mỹ thuật Ivory
+        playCraftPaperBrush(ctx, bus, now + 0.14, 0.19, {
+          freqStart: 390,
+          freqEnd: 920,
+          q: 1.2,
+          lowpassHz: 2600,
+          peak: v * 0.22,
+          attack: 0.02,
+          pan: 0.08,
+        });
+        playBusWoodTone(ctx, bus, now + 0.145, 0.085, {
+          type: "triangle",
+          freqStart: 162,
+          freqEnd: 88,
+          gainPeak: v * 0.14,
+          attack: 0.005,
+        });
+        // 0.22s: Hợp âm nắng ấm Gmaj7 (G5 - B5 - D6 - F#6)
+        [783.99, 987.77, 1174.66, 1479.98].forEach((freq, idx) => {
+          playKalimbaNote(ctx, bus, now + 0.22 + idx * 0.08, freq, {
+            duration: 0.76,
+            gainPeak: v * (0.17 - idx * 0.012),
+            pan: -0.16 + idx * 0.11,
+          });
+          playHandcraftPluck(ctx, bus, now + 0.225 + idx * 0.08, freq * 0.5, {
+            duration: 0.72,
+            gainPeak: v * 0.085,
+            pan: 0.12 - idx * 0.08,
+          });
+        });
+        break;
+      }
+
+      case "clear-day-gift": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Tháo nơ lụa & nhấc nắp hộp cotton đính cành olive
+        playCraftPaperBrush(ctx, bus, now, 0.17, {
+          freqStart: 940,
+          freqEnd: 1890,
+          q: 1.35,
+          lowpassHz: 3100,
+          peak: v * 0.17,
+          attack: 0.02,
+          pan: -0.06,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.14, 0.18, {
+          freqStart: 410,
+          freqEnd: 950,
+          q: 1.2,
+          lowpassHz: 2500,
+          peak: v * 0.2,
+          attack: 0.02,
+          pan: 0.08,
+        });
+        [587.33, 739.99, 880.0, 1174.66].forEach((freq, idx) => {
+          playKalimbaNote(ctx, bus, now + 0.22 + idx * 0.08, freq, {
+            duration: 0.78,
+            gainPeak: v * (0.18 - idx * 0.012),
+            pan: -0.16 + idx * 0.11,
+          });
+        });
+        break;
+      }
+
+      case "archive-memory-box": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Tháo dây cotton & mở nắp hộp lưu trữ Memory Box
+        playCraftPaperBrush(ctx, bus, now, 0.19, {
+          freqStart: 780,
+          freqEnd: 1620,
+          q: 1.3,
+          lowpassHz: 2900,
+          peak: v * 0.18,
+          attack: 0.024,
+          pan: -0.07,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.14, 0.22, {
+          freqStart: 360,
+          freqEnd: 880,
+          q: 1.22,
+          lowpassHz: 2450,
+          peak: v * 0.22,
+          attack: 0.022,
+          pan: 0.08,
+        });
+        playBusWoodTone(ctx, bus, now + 0.145, 0.08, {
+          type: "triangle",
+          freqStart: 148,
+          freqEnd: 76,
+          gainPeak: v * 0.16,
+          attack: 0.005,
+        });
+        [523.25, 659.25, 783.99, 987.77].forEach((freq, idx) => {
+          playHandcraftPluck(ctx, bus, now + 0.22 + idx * 0.085, freq, {
+            duration: 0.8,
+            gainPeak: v * (0.18 - idx * 0.012),
+            pan: -0.16 + idx * 0.11,
+          });
+        });
+        break;
+      }
+
+      case "memory-envelope-gift": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Tách dấu sáp trái tim & kéo mở nắp phong bì giấy kraft
+        playBusWoodTone(ctx, bus, now, 0.065, {
+          type: "triangle",
+          freqStart: 156,
+          freqEnd: 74,
+          gainPeak: v * 0.2,
+          attack: 0.004,
+        });
+        playCraftPaperBrush(ctx, bus, now + 0.08, 0.26, {
+          freqStart: 620,
+          freqEnd: 1580,
+          q: 1.28,
+          lowpassHz: 2900,
+          peak: v * 0.22,
+          attack: 0.022,
+          pan: 0.06,
+        });
+        [587.33, 739.99, 880.0, 1174.66].forEach((freq, idx) => {
+          playHandcraftPluck(ctx, bus, now + 0.2 + idx * 0.085, freq, {
+            duration: 0.82,
+            gainPeak: v * (0.17 - idx * 0.012),
+            pan: -0.14 + idx * 0.1,
+          });
+        });
+        break;
+      }
+
+      case "diary-cotton-gift": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Tháo dây cotton thắt nơ trên hộp Kraft
+        playCraftPaperBrush(ctx, bus, now, 0.18, {
+          freqStart: 760,
+          freqEnd: 1580,
+          q: 1.25,
+          lowpassHz: 2800,
+          peak: v * 0.18,
+          attack: 0.02,
+          pan: -0.06,
+        });
+        // 0.15s: Nhấc nắp hộp giấy bìa cứng
+        playCraftPaperBrush(ctx, bus, now + 0.15, 0.22, {
+          freqStart: 390,
+          freqEnd: 920,
+          q: 1.2,
+          lowpassHz: 2450,
+          peak: v * 0.22,
+          attack: 0.02,
+          pan: 0.08,
+        });
+        [698.46, 880.0, 1046.5, 1396.91].forEach((freq, idx) => {
+          playKalimbaNote(ctx, bus, now + 0.22 + idx * 0.085, freq, {
+            duration: 0.82,
+            gainPeak: v * (0.17 - idx * 0.012),
+            pan: -0.15 + idx * 0.1,
+          });
+        });
+        break;
+      }
+
+      case "harvest-pouch-gift": {
+        const bus = getHandcraftBus(ctx);
+        // 0.00s: Tháo nút dây gai & bật dấu sáp đỏ gạch
+        playBusWoodTone(ctx, bus, now, 0.06, {
+          type: "triangle",
+          freqStart: 162,
+          freqEnd: 78,
+          gainPeak: v * 0.19,
+          attack: 0.004,
+        });
+        // 0.09s: Túi giấy Kraft mở nhẹ
+        playCraftPaperBrush(ctx, bus, now + 0.09, 0.26, {
+          freqStart: 540,
+          freqEnd: 1420,
+          q: 1.22,
+          lowpassHz: 2650,
+          peak: v * 0.22,
+          attack: 0.022,
+          pan: 0.05,
+        });
+        [392.0, 493.88, 587.33, 783.99].forEach((freq, idx) => {
+          playHandcraftPluck(ctx, bus, now + 0.21 + idx * 0.085, freq, {
+            duration: 0.86,
+            gainPeak: v * (0.17 - idx * 0.012),
+            pan: -0.14 + idx * 0.1,
           });
         });
         break;

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { getInvite } from "@/lib/api";
 import { invitationThemeCssVars } from "@/lib/theme";
@@ -14,9 +15,13 @@ import type {
 import { toTemplateData } from "@/lib/wedding-data";
 import { buildSalutation } from "@/lib/salutation-engine";
 import { formatWeddingDateParts } from "@/lib/utils";
-import { GuestBoardingPass } from "./GuestBoardingPass";
 import { InvitationDesktopStage } from "./InvitationDesktopStage";
 import { LiveTemplateRenderer } from "@/templates/LiveTemplateRenderer";
+
+const GuestBoardingPass = dynamic(
+  () => import("./GuestBoardingPass").then((mod) => mod.GuestBoardingPass),
+  { ssr: false },
+);
 
 interface InvitePageClientProps {
   slug: string;
@@ -28,6 +33,7 @@ interface InvitePageClientProps {
   rawPhotos: WeddingPhoto[];
   guestExists: boolean;
   initialGuestName?: string | null;
+  initialInvite?: InviteResponse | null;
 }
 
 export function InvitePageClient({
@@ -40,12 +46,13 @@ export function InvitePageClient({
   rawPhotos,
   guestExists,
   initialGuestName = null,
+  initialInvite = null,
 }: InvitePageClientProps) {
-  // The invitation itself is server-rendered; this is only the per-guest
-  // state (RSVP status, plus-ones, diet). It must never block first paint.
-  const [invite, setInvite] = React.useState<InviteResponse | null>(null);
+  // Dữ liệu khách đã được SSR truyền sẵn qua `initialInvite`; chỉ fetch khi thiếu.
+  const [invite, setInvite] = React.useState<InviteResponse | null>(initialInvite);
 
   React.useEffect(() => {
+    if (initialInvite) return;
     let cancelled = false;
 
     getInvite(slug)
@@ -59,7 +66,7 @@ export function InvitePageClient({
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [initialInvite, slug]);
 
   const resolvedData = React.useMemo(() => {
     if (!invite) return initialData;

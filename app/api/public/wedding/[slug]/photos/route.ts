@@ -42,9 +42,15 @@ export const POST = route(async (req: Request, { params }: Ctx) => {
     return fail("Thiệp cưới hiện đang tạm ngưng.", 403);
   }
 
-  // Khóa tính năng gửi ảnh khách: chỉ khả dụng riêng cho gói VIP (Live Photo Wall)
-  if (wedding.plan !== "vip") {
-    return fail("Tính năng gửi ảnh lên Live Photo Wall chỉ dành riêng cho gói VIP.", 403);
+  // Khóa tính năng gửi ảnh khách với gói Miễn phí; Standard tối đa 30 ảnh, Pro tối đa 300 ảnh
+  if (wedding.plan === "free") {
+    return fail("Tính năng gửi ảnh vào Album QR chỉ dành cho gói Standard và gói Pro.", 403);
+  }
+
+  const MAX_MULTIPART_BYTES = 55 * 1024 * 1024; // 55 MB (5 ảnh x 10 MB + overhead)
+  const declaredLen = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLen) && declaredLen > MAX_MULTIPART_BYTES) {
+    return fail("Tổng dung lượng tải lên vượt quá giới hạn cho phép.", 413);
   }
 
   let formData: FormData;
@@ -54,7 +60,9 @@ export const POST = route(async (req: Request, { params }: Ctx) => {
     return fail("Dữ liệu gửi lên không hợp lệ.", 400);
   }
 
-  const captcha = await verifyTurnstileToken(req, formData.get("turnstileToken"));
+  const captcha = await verifyTurnstileToken(req, formData.get("turnstileToken"), {
+    expectedAction: "guest-photo",
+  });
   if (!captcha.ok) {
     return fail(
       captcha.error ?? "Xác thực chống spam không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.",
@@ -112,44 +120,55 @@ export const POST = route(async (req: Request, { params }: Ctx) => {
     );
   }
 
-  let nextPosition =
+  const startPosition =
     currentRows.reduce(
       (max, row) => Math.max(max, Number(row.position ?? 0)),
       -1,
     ) + 1;
 
-  const uploadedPhotos: WeddingPhoto[] = [];
+  // Song song hóa upload R2 + 1 lệnh bulk insert thay vì vòng lặp nối tiếp
+  const prepared = validatedFiles.map((item, idx) => ({
+    item,
+    storageKey: buildPhotoStorageKey(wedding.id, "album"),
+    position: startPosition + idx,
+  }));
 
-  for (const item of validatedFiles) {
-    const storageKey = buildPhotoStorageKey(wedding.id, "album");
-    await putPhotoObject(storageKey, item.bytes, item.mime);
+  await Promise.all(
+    prepared.map(({ item, storageKey }) =>
+      putPhotoObject(storageKey, item.bytes, item.mime),
+    ),
+  );
 
-    const { data: inserted, error: insertError } = await client
-      .from("photos")
-      .insert({
+  const { data: insertedRows, error: insertError } = await client
+    .from("photos")
+    .insert(
+      prepared.map(({ storageKey, position }) => ({
         wedding_id: wedding.id,
         kind: "album",
         storage_key: storageKey,
-        position: nextPosition,
-      })
-      .select("*")
-      .single();
+        position,
+      })),
+    )
+    .select("*");
 
-    if (insertError) {
-      await deletePhotoObject(storageKey).catch(() => undefined);
-      throw insertError;
-    }
-
-    uploadedPhotos.push(toPhoto(inserted as PhotoRow));
-    nextPosition += 1;
+  if (insertError) {
+    await Promise.all(
+      prepared.map(({ storageKey }) =>
+        deletePhotoObject(storageKey).catch(() => undefined),
+      ),
+    );
+    throw insertError;
   }
+
+  const uploadedPhotos: WeddingPhoto[] = ((insertedRows ?? []) as PhotoRow[]).map(toPhoto);
 
   const rawPrevContent =
     wedding.content && typeof wedding.content === "object"
       ? (wedding.content as Record<string, unknown>)
       : {};
   const content = normalizeWeddingContent(wedding.content);
-  const isAutoApprove = content.photoApprovalMode === "auto";
+  const isVip = wedding.plan === "vip";
+  const isAutoApprove = isVip ? content.photoApprovalMode === "auto" : true;
   const wishAutoApprove =
     content.wishApprovalMode === "auto" &&
     !(content.hiddenSections ?? []).includes("rsvp");
@@ -162,50 +181,62 @@ export const POST = route(async (req: Request, { params }: Ctx) => {
     nextModeration[photo.id] = isAutoApprove ? "approved" : "pending";
   }
 
-  await client
-    .from("weddings")
-    .update({
-      content: {
-        ...content,
-        photoModeration: nextModeration,
-        ...(typeof rawPrevContent.suspended === "boolean"
-          ? { suspended: rawPrevContent.suspended }
-          : {}),
-        ...(typeof rawPrevContent.sharePinFailCount === "number"
-          ? { sharePinFailCount: rawPrevContent.sharePinFailCount }
-          : {}),
-        ...(typeof rawPrevContent.sharePinLockedUntil === "string"
-          ? { sharePinLockedUntil: rawPrevContent.sharePinLockedUntil }
-          : {}),
-      },
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", wedding.id);
+  await Promise.all([
+    client
+      .from("weddings")
+      .update({
+        content: {
+          ...content,
+          photoModeration: nextModeration,
+          ...(typeof rawPrevContent.suspended === "boolean"
+            ? { suspended: rawPrevContent.suspended }
+            : {}),
+          ...(typeof rawPrevContent.sharePinFailCount === "number"
+            ? { sharePinFailCount: rawPrevContent.sharePinFailCount }
+            : {}),
+          ...(typeof rawPrevContent.sharePinLockedUntil === "string"
+            ? { sharePinLockedUntil: rawPrevContent.sharePinLockedUntil }
+            : {}),
+          ...(typeof rawPrevContent.trialReminder1dSentAt === "string"
+            ? { trialReminder1dSentAt: rawPrevContent.trialReminder1dSentAt }
+            : {}),
+          ...(typeof rawPrevContent.trialExpiredEmailSentAt === "string"
+            ? { trialExpiredEmailSentAt: rawPrevContent.trialExpiredEmailSentAt }
+            : {}),
+        },
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", wedding.id),
+    guestName || wishMessage
+      ? saveWishOnce(client, {
+          weddingId: wedding.id,
+          guestId: null,
+          authorKey: null,
+          name: guestName || "Khách mời tiệc cưới",
+          message:
+            wishMessage || "Chúc hai bạn trăm năm hạnh phúc, đầu bạc răng long!",
+          autoApprove: wishAutoApprove,
+        }).catch((err) => {
+          console.warn("Không thể lưu kèm lời chúc từ khách gửi ảnh:", err);
+        })
+      : Promise.resolve(),
+  ]);
 
-  // Nếu khách có để lại tên hoặc lời chúc, tự động lưu 1 lần vào sổ lời chúc (tôn trọng wishApprovalMode)
-  if (guestName || wishMessage) {
-    try {
-      await saveWishOnce(client, {
-        weddingId: wedding.id,
-        guestId: null,
-        authorKey: null,
-        name: guestName || "Khách mời tiệc cưới",
-        message: wishMessage || "Chúc hai bạn trăm năm hạnh phúc, đầu bạc răng long!",
-        autoApprove: wishAutoApprove,
-      });
-    } catch (err) {
-      console.warn("Không thể lưu kèm lời chúc từ khách gửi ảnh:", err);
-    }
-  }
+  // Không trả trực tiếp URL /media/... khi ảnh đang ở trạng thái chờ duyệt (pending)
+  const responsePhotos = isAutoApprove
+    ? uploadedPhotos
+    : uploadedPhotos.map((p) => ({ ...p, url: "" }));
 
   return json({
     ok: true,
-    photo: uploadedPhotos[0],
-    photos: uploadedPhotos,
-    count: uploadedPhotos.length,
+    photo: responsePhotos[0],
+    photos: responsePhotos,
+    count: responsePhotos.length,
     autoApproved: isAutoApprove,
-    message: isAutoApprove
-      ? "Đã gửi ảnh thành công! Ảnh sẽ sớm xuất hiện trên màn hình tiệc cưới."
-      : "Đã gửi ảnh thành công! Ảnh của bạn đang chờ duyệt và sẽ xuất hiện trên màn hình tiệc sau khi được duyệt.",
+    message: !isVip
+      ? "Đã gửi ảnh thành công vào Album kỷ niệm tiệc cưới!"
+      : isAutoApprove
+        ? "Đã gửi ảnh thành công! Ảnh sẽ sớm xuất hiện trên màn hình tiệc cưới."
+        : "Đã gửi ảnh thành công! Ảnh của bạn đang chờ duyệt và sẽ xuất hiện trên màn hình tiệc sau khi được duyệt.",
   });
 });

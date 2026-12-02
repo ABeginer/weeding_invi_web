@@ -82,7 +82,7 @@ export function FilmFrame35mm({
             src={src}
             alt={alt}
             className={cn(
-              "h-full w-full object-cover object-center transition-transform duration-500",
+              "h-full w-full object-cover object-[50%_20%] transition-transform duration-500",
               imgClassName
             )}
             loading="eager"

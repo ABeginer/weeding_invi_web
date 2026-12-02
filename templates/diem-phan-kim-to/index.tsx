@@ -22,6 +22,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: DIỄM PHẤN KIM TƠ (diem-phan-kim-to)
@@ -67,16 +68,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#54121B", "#8B3A42", "#F3BFC4"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Cánh Hoa Hồng Phấn Bay Nhẹ Nhàng
@@ -1066,8 +1057,8 @@ function CalendarCountdownSection({ data }: { data: TemplateData }) {
    - 3 vòng tròn Dress Code động có viền trắng ngọc trai & bóng dịu
    ============================================================ */
 function TimelineSection({ data }: { data: TemplateData }) {
-  const timeline = getTimeline(data);
-  const dressColors = getDressColors(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   return (
     <section className="relative overflow-hidden px-4 py-16 md:py-24">

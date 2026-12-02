@@ -50,15 +50,27 @@ export default function RefundPolicyPage() {
               <p className="mt-1 text-emerald-800">
                 Máy chủ Inviwedd gặp sự cố tê liệt hoặc lỗi phần mềm nghiêm
                 trọng khiến thiệp cưới của bạn hoàn toàn không thể truy cập được
-                trong ngày diễn ra hôn lễ, và đội ngũ kỹ thuật không thể khắc
-                phục trong vòng <strong>24 giờ</strong> kể từ thời điểm tiếp
-                nhận thông báo khẩn cấp từ bạn.
+                trước hoặc trong ngày diễn ra hôn lễ, và đội ngũ kỹ thuật không
+                thể khắc phục trong vòng <strong>2 giờ</strong> kể từ thời điểm
+                tiếp nhận thông báo khẩn cấp từ bạn.
               </p>
             </div>
 
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-xs sm:text-sm">
               <h3 className="font-semibold text-emerald-900">
-                2. Thanh toán trùng lặp đơn hàng
+                2. Hoàn tiền trong 24 giờ khi chưa phát hành thiệp
+              </h3>
+              <p className="mt-1 text-emerald-800">
+                Trong vòng <strong>24 giờ</strong> kể từ lúc thanh toán nâng cấp,
+                nếu bạn chưa gửi link thiệp cho khách mời và chưa sử dụng các
+                tính năng xuất file / sự kiện trả phí, bạn có thể nhắn Zalo hỗ
+                trợ để yêu cầu hoàn 100% chi phí.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-xs sm:text-sm">
+              <h3 className="font-semibold text-emerald-900">
+                3. Thanh toán trùng lặp đơn hàng
               </h3>
               <p className="mt-1 text-emerald-800">
                 Khách hàng vô tình thao tác chuyển khoản hai lần hoặc ngân hàng xử

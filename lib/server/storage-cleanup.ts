@@ -104,6 +104,101 @@ export function extractStoragePath(
  * Luôn bọc trong try/catch và log cảnh báo ra console.warn.
  * Tuyệt đối không bao giờ làm gián đoạn hay throw lỗi làm sập thao tác lưu/xóa của người dùng.
  */
+export function filterDeletableStorageKeys(
+  candidateKeys: Iterable<string>,
+  stillReferencedKeys: Iterable<string>,
+): string[] {
+  const blocked = new Set(stillReferencedKeys);
+  const deletable: string[] = [];
+  const seen = new Set<string>();
+
+  for (const key of candidateKeys) {
+    if (!key || seen.has(key) || blocked.has(key)) continue;
+    seen.add(key);
+    deletable.push(key);
+  }
+
+  return deletable;
+}
+
+/**
+ * Xóa R2 storage object chỉ khi KHÔNG còn bản ghi `photos` (hoặc content liên kết)
+ * của thiệp cưới khác đang tham chiếu cùng `storage_key` (dùng chung giữa thiệp gốc & thiệp thứ 2).
+ */
+export async function safeDeleteUnreferencedStorageKeys(
+  paths: (string | null | undefined)[],
+  options?: { excludeWeddingId?: string; linkedWeddingIds?: string[] },
+): Promise<{ deleted: number; skippedShared: number; errors: number }> {
+  const validPaths = Array.from(new Set(paths.filter((p): p is string => Boolean(p))));
+  if (validPaths.length === 0) return { deleted: 0, skippedShared: 0, errors: 0 };
+
+  const stillReferenced = new Set<string>();
+
+  try {
+    const { db } = await import("./supabase");
+    const client = db();
+
+    let photosQuery = client
+      .from("photos")
+      .select("storage_key, wedding_id")
+      .in("storage_key", validPaths);
+
+    if (options?.excludeWeddingId) {
+      photosQuery = photosQuery.neq("wedding_id", options.excludeWeddingId);
+    }
+
+    const { data: photoRefs, error: photoRefsError } = await photosQuery;
+    if (photoRefsError) {
+      console.warn(
+        "[Storage Cleanup Warning] Lỗi truy vấn bảng photos khi kiểm tra R2 dùng chung:",
+        photoRefsError,
+      );
+      return { deleted: 0, skippedShared: validPaths.length, errors: 0 };
+    }
+    for (const row of photoRefs ?? []) {
+      if (row.storage_key) {
+        stillReferenced.add(String(row.storage_key));
+      }
+    }
+
+    if (options?.excludeWeddingId) {
+      const filters = [`parent_wedding_id.eq.${options.excludeWeddingId}`];
+      for (const linkedId of options.linkedWeddingIds ?? []) {
+        if (linkedId && linkedId !== options.excludeWeddingId) {
+          filters.push(`id.eq.${linkedId}`);
+        }
+      }
+      const { data: linkedWeddings } = await client
+        .from("weddings")
+        .select("id, content")
+        .or(filters.join(","));
+
+      for (const linked of linkedWeddings ?? []) {
+        if (String(linked.id) === options.excludeWeddingId) continue;
+        const urls = collectMediaUrlsFromContent(linked.content as Record<string, unknown>);
+        for (const url of urls) {
+          const key = extractStoragePath(url);
+          if (key) stillReferenced.add(key);
+        }
+      }
+    }
+  } catch (err) {
+    // Nếu kiểm tra DB thất bại khi đang dùng chung key, tránh xóa nhầm trên R2
+    console.warn("[Storage Cleanup Warning] Không thể kiểm tra tham chiếu chéo R2:", err);
+    return { deleted: 0, skippedShared: validPaths.length, errors: 0 };
+  }
+
+  const keysToDelete = filterDeletableStorageKeys(validPaths, stillReferenced);
+  const skippedShared = validPaths.length - keysToDelete.length;
+
+  if (keysToDelete.length === 0) {
+    return { deleted: 0, skippedShared, errors: 0 };
+  }
+
+  const res = await safeRemoveStorageObjects(keysToDelete);
+  return { ...res, skippedShared };
+}
+
 export async function safeRemoveStorageObjects(
   paths: (string | null | undefined)[],
 ): Promise<{ deleted: number; errors: number }> {
@@ -224,4 +319,45 @@ export function diffOrphanedStorageKeys(
   }
 
   return orphanedKeys;
+}
+
+/** Gói free được lưu 180 ngày kể từ ngày tạo thiệp trước khi tự động dọn dẹp. */
+export const RETENTION_DAYS = 180;
+
+/** Thời hạn lưu trữ + ân hạn 30 ngày cho gói trả phí trước khi xóa cứng. */
+export const RETENTION_DAYS_BY_PLAN: Record<"free" | "pro" | "vip", number> = {
+  free: RETENTION_DAYS, // 180 ngày (6 tháng)
+  pro: 730 + 30, // 760 ngày (2 năm + 30 ngày ân hạn)
+  vip: 1095 + 30, // 1125 ngày (3 năm + 30 ngày ân hạn)
+};
+
+/**
+ * Thu thập toàn bộ R2 storage key thuộc về 1 danh sách thiệp (cả bảng `photos`
+ * lẫn nhạc MP3 custom / ảnh story / ảnh designer nằm trong JSONB `content`).
+ * Áp dụng IDOR guard theo `weddingId` cho cả bảng `photos` lẫn URL trong `content`.
+ */
+export function collectRetentionStorageKeys(
+  rows: Array<{ id: string; content?: unknown }>,
+  photoRows: Array<{ wedding_id?: string | null; storage_key?: string | null }>,
+): string[] {
+  const keys = new Set<string>();
+  const allowedWeddingIds = new Set(rows.map((r) => r.id));
+
+  for (const photo of photoRows) {
+    const wid = photo.wedding_id ? String(photo.wedding_id).trim() : "";
+    if (!wid || !allowedWeddingIds.has(wid)) continue;
+    const validKey = extractStoragePath(photo.storage_key, wid);
+    if (validKey) keys.add(validKey);
+  }
+
+  for (const row of rows) {
+    if (!row.content || typeof row.content !== "object") continue;
+    const urls = collectMediaUrlsFromContent(row.content as Record<string, unknown>);
+    for (const url of urls) {
+      const extracted = extractStoragePath(url, row.id);
+      if (extracted) keys.add(extracted);
+    }
+  }
+
+  return Array.from(keys);
 }

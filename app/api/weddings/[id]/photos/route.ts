@@ -13,8 +13,11 @@ import {
   detectImageMimeFromBytes,
   putPhotoObject,
 } from "@/lib/server/storage";
+import { safeDeleteUnreferencedStorageKeys } from "@/lib/server/storage-cleanup";
+import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/supabase";
 import { getOwnedWedding, listWeddingPhotos } from "@/lib/server/weddings";
+import { getWeddingTrialState } from "@/lib/server/trial";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 import {
   reorderPositionsSchema,
@@ -55,6 +58,9 @@ export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
 });
 
 export const POST = authRoute<Ctx>(async (req, user, { params }) => {
+  const limited = rateLimit(req, "owner-photo-upload", 30, 60_000);
+  if (!limited.ok) return tooManyRequests(limited);
+
   const { id } = await params;
   const wedding = await getOwnedWedding(id, user.id);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
@@ -116,11 +122,13 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
 
   if (listError) throw listError;
 
-  const maxForKind = getPlanLimits(wedding.plan).photos[kind];
+  const effectivePlan = getWeddingTrialState(wedding).effectivePlan;
+  const planForPhotoLimit = kind === "gift" ? effectivePlan : wedding.plan;
+  const maxForKind = getPlanLimits(planForPhotoLimit).photos[kind];
   const currentRows = existingRows ?? [];
 
   if (maxForKind <= 0) {
-    return fail(getPhotoLimitMessage(wedding.plan, kind), 403);
+    return fail(getPhotoLimitMessage(planForPhotoLimit, kind), 403);
   }
 
   const replaceTargetIds = new Set<string>();
@@ -233,9 +241,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
       .delete()
       .eq("wedding_id", wedding.id)
       .in("id", Array.from(replaceTargetIds));
-    await Promise.allSettled(
-      replaceStorageKeys.map((key) => deletePhotoObject(key)),
-    );
+    await safeDeleteUnreferencedStorageKeys(replaceStorageKeys);
   }
 
   const photo = toPhoto(inserted as PhotoRow);
@@ -257,10 +263,33 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
       [fieldKey]: photo.id,
     };
 
+    const rawPrevContent =
+      wedding.content && typeof wedding.content === "object"
+        ? (wedding.content as Record<string, unknown>)
+        : {};
+    const mergedContent: Record<string, unknown> = {
+      ...updatedContent,
+      ...(typeof rawPrevContent.suspended === "boolean"
+        ? { suspended: rawPrevContent.suspended }
+        : {}),
+      ...(typeof rawPrevContent.sharePinFailCount === "number"
+        ? { sharePinFailCount: rawPrevContent.sharePinFailCount }
+        : {}),
+      ...(typeof rawPrevContent.sharePinLockedUntil === "string"
+        ? { sharePinLockedUntil: rawPrevContent.sharePinLockedUntil }
+        : {}),
+      ...(typeof rawPrevContent.trialReminder1dSentAt === "string"
+        ? { trialReminder1dSentAt: rawPrevContent.trialReminder1dSentAt }
+        : {}),
+      ...(typeof rawPrevContent.trialExpiredEmailSentAt === "string"
+        ? { trialExpiredEmailSentAt: rawPrevContent.trialExpiredEmailSentAt }
+        : {}),
+    };
+
     const { error: contentError } = await client
       .from("weddings")
       .update({
-        content: updatedContent,
+        content: mergedContent,
         updated_at: new Date().toISOString(),
       })
       .eq("id", wedding.id)

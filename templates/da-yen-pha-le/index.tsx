@@ -19,6 +19,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: DẠ YẾN PHA LÊ (da-yen-pha-le)
@@ -53,16 +54,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#0A0A0D", "#E6C98C", "#DCE3EE"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Hạt Pha Lê Tán Sắc & Bụi Vàng Champagne
@@ -268,8 +259,8 @@ export function DaYenPhaLeTemplate({
   const [activePhotoIdx, setActivePhotoIdx] = React.useState<number>(0);
 
   // Timeline & Dress code
-  const timelineItems = getTimeline(data);
-  const dressColors = getDressColors(data);
+  const timelineItems = resolveTimeline(data, DEFAULT_TIMELINE);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   // Countdown timer an toàn hydration
   const [countdown, setCountdown] = React.useState({

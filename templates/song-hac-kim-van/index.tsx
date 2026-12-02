@@ -26,6 +26,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: SONG HẠC KIM VÂN
@@ -51,16 +52,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#F6F2EB", "#F2DCA6", "#12233B"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Bụi Vàng Cung Đình & Ánh Sóng Thủy Ba
@@ -552,7 +543,7 @@ function FamilySection({ data }: { data: TemplateData }) {
         {/* Lưới 2 nhà: Nhà Trai & Nhà Gái (Cao bằng nhau) */}
         <div className="mt-8 grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2">
           {/* Nhà Trai */}
-          <ImperialReveal direction="left" delay={0.08} className="h-full">
+          <ImperialReveal direction="left" delay={0.08} className="sm:h-full">
             <div
               className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#D4AF6A]/60 bg-[#FAF5EC] p-6 text-center shadow-md"
             >
@@ -596,7 +587,7 @@ function FamilySection({ data }: { data: TemplateData }) {
           </ImperialReveal>
 
           {/* Nhà Gái */}
-          <ImperialReveal direction="right" delay={0.14} className="h-full">
+          <ImperialReveal direction="right" delay={0.14} className="sm:h-full">
             <div
               className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#D4AF6A]/60 bg-[#FAF5EC] p-6 text-center shadow-md"
             >
@@ -676,7 +667,7 @@ function EventsSection({ data }: { data: TemplateData }) {
             const directionsUrl = getEventDirectionsUrl(evt);
 
             return (
-              <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.12} className="h-full">
+              <ImperialReveal key={evt.id || idx} direction="up" delay={idx * 0.12} className="sm:h-full">
                 <div
                   className="relative h-full overflow-hidden rounded-2xl border border-[#D4AF6A]/60 bg-[#FAF5EC] p-6 text-center shadow-md md:p-8"
                 >
@@ -1042,8 +1033,8 @@ function CalendarCountdownSection({ data }: { data: TemplateData }) {
    - KHÔNG dùng emoji lòe loẹt
    ============================================================ */
 function TimelineSection({ data }: { data: TemplateData }) {
-  const timeline = getTimeline(data);
-  const dressColors = getDressColors(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   return (
     <section className="relative overflow-hidden px-4 py-16 md:py-24">

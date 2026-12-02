@@ -62,13 +62,30 @@ export const POST = opsRoute(async (req, admin, { params }: { params: Promise<{ 
   const currentPlan = (currentWedding?.plan as "free" | "pro" | "vip" | undefined) ?? "free";
   const targetPlan = order.plan as "pro" | "vip";
   if ((PLAN_RANK[targetPlan] ?? 0) > (PLAN_RANK[currentPlan] ?? 0)) {
-    await client
+    let { error: planErr } = await client
       .from("weddings")
       .update({
         plan: targetPlan,
+        trial_plan: null,
+        trial_expires_at: null,
         updated_at: nowIso,
       })
       .eq("id", order.wedding_id);
+
+    if (
+      planErr &&
+      (planErr.code === "42703" ||
+        planErr.code === "PGRST204" ||
+        /\btrial_plan\b|\btrial_expires_at\b/i.test(planErr.message ?? ""))
+    ) {
+      const retry = await client
+        .from("weddings")
+        .update({ plan: targetPlan, updated_at: nowIso })
+        .eq("id", order.wedding_id);
+      planErr = retry.error;
+    }
+
+    if (planErr) throw planErr;
   }
 
   await recordAuditLog({

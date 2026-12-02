@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -27,6 +28,11 @@ import {
 } from "lucide-react";
 import { getPlanLabel, getPlanLimits } from "@/config/plans";
 import { buildInviteShareMessage } from "@/config/share-templates";
+import {
+  TRIAL_EXPIRED_GUEST_ADD_MESSAGE,
+  TRIAL_GUEST_LIMIT_MESSAGE,
+  TRIAL_MAX_GUESTS,
+} from "@/lib/server/trial";
 import {
   ApiError,
   buildGuestLink,
@@ -58,10 +64,20 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { AddGuestDialog } from "./AddGuestDialog";
-import { BulkImportDialog } from "./BulkImportDialog";
 import { SentBadge, StatusBadge } from "./StatusBadge";
-import { VipFeatureModal } from "./VipFeatureModal";
+
+const AddGuestDialog = dynamic(
+  () => import("./AddGuestDialog").then((m) => m.AddGuestDialog),
+  { ssr: false },
+);
+const BulkImportDialog = dynamic(
+  () => import("./BulkImportDialog").then((m) => m.BulkImportDialog),
+  { ssr: false },
+);
+const VipFeatureModal = dynamic(
+  () => import("./VipFeatureModal").then((m) => m.VipFeatureModal),
+  { ssr: false },
+);
 
 export type QuickFilter =
   | "all"
@@ -77,6 +93,9 @@ export type QuickFilter =
 interface GuestTableProps {
   weddingId: string;
   plan: WeddingPlan;
+  isTrial?: boolean;
+  isTrialExpired?: boolean;
+  onRequestUpgrade?: () => void;
   events: WeddingEvent[];
   mealMode?: "meat" | "veg" | "both";
   onMealModeChange?: (mode: "meat" | "veg" | "both") => void;
@@ -110,17 +129,21 @@ function saveSentGuestIds(weddingId: string, ids: Set<string>): void {
   } catch { }
 }
 
-function getRelationshipLabel(group?: Guest["relationshipGroup"]): string | null {
+function getRelationshipLabel(
+  group?: Guest["relationshipGroup"],
+  groupLabel?: string | null,
+): string | null {
+  if (groupLabel && groupLabel.trim()) return groupLabel.trim();
   if (!group) return null;
   switch (group) {
     case "elder":
-      return "Họ hàng";
+      return "Khách quý / Người lớn";
     case "family":
       return "Gia đình";
     case "close_friend":
       return "Bạn thân";
     case "peer_formal":
-      return "Đồng nghiệp";
+      return "Anh/Chị · Đồng nghiệp";
     default:
       return null;
   }
@@ -129,6 +152,9 @@ function getRelationshipLabel(group?: Guest["relationshipGroup"]): string | null
 export function GuestTable({
   weddingId,
   plan,
+  isTrial = false,
+  isTrialExpired = false,
+  onRequestUpgrade,
   events,
   mealMode = "meat",
   onMealModeChange,
@@ -154,6 +180,21 @@ export function GuestTable({
   const [selectedEventId, setSelectedEventId] = React.useState<string>(
     initialEventId ?? "all",
   );
+  const [sideFilter, setSideFilter] = React.useState<"all" | "groom" | "bride" | "both">("all");
+  const [viewMode, setViewMode] = React.useState<"list" | "tables">("list");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = React.useState(false);
+  const [serverSummary, setServerSummary] = React.useState<{
+    total: number;
+    accepted: number;
+    declined: number;
+    pending: number;
+    sent: number;
+    unsent: number;
+    veg: number;
+    unassigned: number;
+    checkedIn: number;
+    byEvent: Record<string, number>;
+  } | null>(null);
 
   React.useEffect(() => {
     if (initialFilter !== undefined) {
@@ -244,18 +285,14 @@ export function GuestTable({
     setLoading(true);
     setError(null);
     try {
-      // Map API status for accepted/declined/pending
-      const apiStatus =
-        filterTab === "accepted" || filterTab === "declined" || filterTab === "pending"
-          ? filterTab
-          : "all";
-
       const [paged, statsData] = await Promise.all([
         listGuestsPage(weddingId, {
           page,
           pageSize: 50,
           q: debouncedSearch,
-          status: apiStatus,
+          filter: filterTab,
+          eventId: selectedEventId,
+          side: sideFilter,
         }),
         getStats(weddingId).catch(() => null),
       ]);
@@ -263,6 +300,16 @@ export function GuestTable({
       setGuests(paged.items);
       setTotal(paged.total);
       setTotalPages(paged.totalPages);
+      if (paged.summary) setServerSummary(paged.summary);
+      // Hợp nhất trạng thái Đã gửi từ DB với localStorage
+      const dbSentIds = paged.items.filter((g) => g.isSent).map((g) => g.id);
+      if (dbSentIds.length > 0) {
+        setSentGuestIds((prev) => {
+          const merged = new Set(prev);
+          for (const id of dbSentIds) merged.add(id);
+          return merged;
+        });
+      }
       if (statsData) setStats(statsData);
       if (page > paged.totalPages) setPage(paged.totalPages);
     } catch (err) {
@@ -276,7 +323,7 @@ export function GuestTable({
     } finally {
       setLoading(false);
     }
-  }, [weddingId, page, debouncedSearch, filterTab]);
+  }, [weddingId, page, debouncedSearch, filterTab, selectedEventId, sideFilter]);
 
   React.useEffect(() => {
     loadGuests();
@@ -302,17 +349,19 @@ export function GuestTable({
   );
 
   const limits = getPlanLimits(plan);
-  const guestLimit = limits.guests;
+  const guestLimit = isTrial && plan === "free" ? TRIAL_MAX_GUESTS : limits.guests;
   const reachedGuestLimit =
-    guestLimit !== null && !loading && total >= guestLimit;
+    isTrialExpired || (guestLimit !== null && !loading && total >= guestLimit);
 
-  // Toggle Sent Status manually
+  // Toggle Sent Status manually & persist directly to Supabase
   const toggleSentStatus = React.useCallback(
     (guestId: string, guestName?: string) => {
+      let nextSent = false;
       setSentGuestIds((prev) => {
         const next = new Set(prev);
-        const isSent = next.has(guestId);
-        if (isSent) {
+        const wasSent = next.has(guestId);
+        nextSent = !wasSent;
+        if (wasSent) {
           next.delete(guestId);
           showToast(
             `Đã chuyển ${guestName ? `"${guestName}"` : "khách"} về "Chưa gửi"`,
@@ -327,6 +376,12 @@ export function GuestTable({
         }
         saveSentGuestIds(weddingId, next);
         return next;
+      });
+      setGuests((prev) =>
+        prev.map((g) => (g.id === guestId ? { ...g, isSent: nextSent } : g)),
+      );
+      void updateGuest(weddingId, guestId, { isSent: nextSent }).catch(() => {
+        // Đã lưu dự phòng trong localStorage nếu DB chưa chạy migration
       });
     },
     [showToast, weddingId],
@@ -351,7 +406,7 @@ export function GuestTable({
       document.body.removeChild(textarea);
     }
 
-    const wasSent = sentGuestIds.has(guest.id);
+    const wasSent = guest.isSent || sentGuestIds.has(guest.id);
     if (!wasSent) {
       setSentGuestIds((prev) => {
         const next = new Set(prev);
@@ -359,6 +414,10 @@ export function GuestTable({
         saveSentGuestIds(weddingId, next);
         return next;
       });
+      setGuests((prev) =>
+        prev.map((g) => (g.id === guest.id ? { ...g, isSent: true } : g)),
+      );
+      void updateGuest(weddingId, guest.id, { isSent: true }).catch(() => {});
     }
 
     setCopiedInviteId(guest.id);
@@ -543,6 +602,23 @@ export function GuestTable({
   }, [selectedEventId, eventMap]);
 
   const pillCounts = React.useMemo(() => {
+    if (serverSummary && selectedEventId === "all" && sideFilter === "all") {
+      return {
+        total: serverSummary.total,
+        sent: Math.max(serverSummary.sent, Math.min(sentGuestIds.size, serverSummary.total)),
+        unsent: Math.max(
+          0,
+          serverSummary.total -
+            Math.max(serverSummary.sent, Math.min(sentGuestIds.size, serverSummary.total)),
+        ),
+        accepted: serverSummary.accepted,
+        pending: serverSummary.pending,
+        declined: serverSummary.declined,
+        veg: serverSummary.veg,
+        unassigned: serverSummary.unassigned,
+        checkedIn: serverSummary.checkedIn,
+      };
+    }
     if (selectedEventId === "all") {
       const tot = stats?.total ?? filterCounts.total;
       const s = Math.min(sentGuestIds.size, tot);
@@ -559,14 +635,22 @@ export function GuestTable({
       };
     }
     return filterCounts;
-  }, [selectedEventId, stats, filterCounts, sentGuestIds.size]);
+  }, [serverSummary, selectedEventId, sideFilter, stats, filterCounts, sentGuestIds.size]);
 
   const handleExportCsv = async () => {
     setExporting(true);
     try {
       let exportSourceGuests: Guest[];
-      if (isFiltered) {
-        exportSourceGuests = filteredGuests;
+      if (isFiltered || sideFilter !== "all") {
+        const allFiltered = await listGuestsPage(weddingId, {
+          page: 1,
+          q: debouncedSearch,
+          filter: filterTab,
+          eventId: selectedEventId,
+          side: sideFilter,
+          exportAll: true,
+        });
+        exportSourceGuests = allFiltered.items;
       } else {
         exportSourceGuests = await listGuests(weddingId);
       }
@@ -965,7 +1049,9 @@ export function GuestTable({
           </h2>
           <p className="mt-1 text-xs text-[#6B655E] sm:text-sm">
             {guestLimit !== null
-              ? `Đang sử dụng ${total}/${guestLimit} khách mời (Gói ${getPlanLabel(plan)}).`
+              ? isTrial && plan === "free"
+                ? `Đang sử dụng ${total}/${guestLimit} khách mời (Bản dùng thử Standard).`
+                : `Đang sử dụng ${total}/${guestLimit} khách mời (Gói ${getPlanLabel(plan)}).`
               : `Tổng cộng ${total} khách mời trên hệ thống.`}
           </p>
         </div>
@@ -1008,6 +1094,30 @@ export function GuestTable({
           </button>
         </div>
       </div>
+
+      {reachedGuestLimit && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2.5 rounded-2xl border border-[#C8AD7F]/60 bg-[#FAF3E3] px-4 py-3 text-xs text-[#4A3720] sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="leading-relaxed">
+            {isTrialExpired
+              ? TRIAL_EXPIRED_GUEST_ADD_MESSAGE
+              : isTrial
+                ? TRIAL_GUEST_LIMIT_MESSAGE
+                : `Gói Miễn phí hỗ trợ tối đa ${guestLimit} khách mời. Nâng cấp gói Standard (159.000đ) để tạo không giới hạn khách mời.`}
+          </p>
+          {onRequestUpgrade && (
+            <button
+              type="button"
+              onClick={onRequestUpgrade}
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#7A1C24] px-3.5 text-[11px] font-semibold text-white transition hover:bg-[#5E141B]"
+            >
+              Nâng cấp Standard ngay
+            </button>
+          )}
+        </div>
+      )}
 
       {/* 4-Card KPI Strip */}
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4 sm:gap-4">
@@ -1118,11 +1228,16 @@ export function GuestTable({
         </div>
       </div>
 
-      {/* B. Sticky Quick Filter & Search Bar */}
-      <div className="sticky top-14 z-20 rounded-2xl border border-[#E8E2D9] bg-white p-3 sm:p-4 shadow-xs backdrop-blur-md space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* B. Sticky Quick Filter & Search Bar (bỏ sticky trên Mobile khi bung bộ lọc tránh che nửa màn hình) */}
+      <div
+        className={cn(
+          "z-20 rounded-2xl border border-[#E8E2D9] bg-white p-3 sm:p-4 shadow-xs sm:backdrop-blur-md space-y-2.5 sm:space-y-3",
+          mobileFiltersOpen ? "relative sm:sticky sm:top-14" : "sticky top-14",
+        )}
+      >
+        <div className="flex items-center gap-2 sm:justify-between">
           {/* Search input */}
-          <div className="relative w-full sm:w-80">
+          <div className="relative flex-1 sm:w-80 sm:flex-none">
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B655E]"
               aria-hidden="true"
@@ -1131,23 +1246,75 @@ export function GuestTable({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo tên khách, số bàn (vd: Bàn 08)..."
-              className="h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] pr-8 pl-10 text-xs text-[#1F1D1A] placeholder:text-[#6B655E]/70 outline-none transition-colors focus:border-[#7A1C24] focus:bg-white focus:ring-1 focus:ring-[#7A1C24]"
+              placeholder="Tìm tên khách, SĐT, số bàn..."
+              className="h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] pr-10 pl-10 text-base text-[#1F1D1A] placeholder:text-[#6B655E]/70 outline-none transition-colors focus:border-[#7A1C24] focus:bg-white focus:ring-1 focus:ring-[#7A1C24] sm:text-xs"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#6B655E] hover:text-[#1F1D1A]"
+                aria-label="Xóa từ khóa tìm kiếm"
+                className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#6B655E] hover:bg-[#E8E2D9]/50 hover:text-[#1F1D1A]"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
 
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((v) => !v)}
+            className={cn(
+              "inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors sm:hidden",
+              mobileFiltersOpen || filterTab !== "all" || selectedEventId !== "all" || sideFilter !== "all"
+                ? "border-[#7A1C24] bg-[#7A1C24] text-white"
+                : "border-[#E8E2D9] bg-[#FAF8F5] text-[#1F1D1A]",
+            )}
+          >
+            <span>Bộ lọc</span>
+            {(filterTab !== "all" || selectedEventId !== "all" || sideFilter !== "all") && (
+              <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px]">
+                {[filterTab !== "all", selectedEventId !== "all", sideFilter !== "all"].filter(Boolean).length}
+              </span>
+            )}
+          </button>
+
           <div className="text-xs text-[#6B655E] hidden sm:block">
             Hiển thị <strong className="text-[#1F1D1A]">{filteredGuests.length}</strong> / {totalCount} khách
           </div>
+        </div>
+
+        <div className={cn("space-y-2.5", mobileFiltersOpen ? "block" : "hidden sm:block")}>
+        {/* Bộ lọc Bên mời (Nhà trai / Nhà gái) */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold text-[#8C827A] uppercase tracking-wider mr-1">
+            Bên mời:
+          </span>
+          {(
+            [
+              { id: "all", label: "Tất cả" },
+              { id: "groom", label: "Nhà trai" },
+              { id: "bride", label: "Nhà gái" },
+              { id: "both", label: "Chung" },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setSideFilter(opt.id);
+                setPage(1);
+              }}
+              className={cn(
+                "inline-flex cursor-pointer items-center rounded-full px-2.5 py-1 text-[11px] font-medium transition-all",
+                sideFilter === opt.id
+                  ? "bg-[#7A1C24] text-white font-semibold"
+                  : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#7A1C24]/30",
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
 
         {/* Tier 1: Ceremony / Event Filter (Shown when wedding has > 1 event) */}
@@ -1361,6 +1528,7 @@ export function GuestTable({
             </span>
           </button>
         </div>
+        </div>
 
         {/* Tier 3: Active Filter Summary & Reset Bar */}
         {isFiltered && (
@@ -1490,8 +1658,130 @@ export function GuestTable({
         </div>
       )}
 
-      {/* Main Guest List Content */}
-      {loading ? (
+      {/* Chuyển chế độ xem Danh sách / Sơ đồ bàn tiệc */}
+      {!loading && !error && filteredGuests.length > 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={cn(
+                "cursor-pointer rounded-lg px-3 py-1 font-medium transition-colors",
+                viewMode === "list"
+                  ? "bg-white text-[#1F1D1A] shadow-2xs font-semibold"
+                  : "text-[#6B655E] hover:text-[#1F1D1A]",
+              )}
+            >
+              Danh sách
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("tables")}
+              className={cn(
+                "cursor-pointer rounded-lg px-3 py-1 font-medium transition-colors",
+                viewMode === "tables"
+                  ? "bg-white text-[#7A1C24] shadow-2xs font-semibold"
+                  : "text-[#6B655E] hover:text-[#1F1D1A]",
+              )}
+            >
+              Theo bàn tiệc
+            </button>
+          </div>
+          {viewMode === "tables" && (
+            <span className="text-[11px] text-[#6B655E]">
+              Mặc định 10 ghế/bàn (đã tính cả người đi cùng)
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Chế độ xem gom theo Bàn tiệc */}
+      {!loading && !error && filteredGuests.length > 0 && viewMode === "tables" ? (
+        (() => {
+          const map = new Map<string, Guest[]>();
+          for (const g of filteredGuests) {
+            const key = g.tableNumber?.trim() || "__unassigned__";
+            const arr = map.get(key) ?? [];
+            arr.push(g);
+            map.set(key, arr);
+          }
+          const entries = Array.from(map.entries()).sort(([a], [b]) => {
+            if (a === "__unassigned__") return 1;
+            if (b === "__unassigned__") return -1;
+            return a.localeCompare(b, "vi", { numeric: true });
+          });
+          return (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {entries.map(([tableKey, tableGuests]) => {
+                const isUnassigned = tableKey === "__unassigned__";
+                const seats = tableGuests.reduce(
+                  (sum, g) => sum + 1 + Math.max(0, g.plusOnes ?? 0),
+                  0,
+                );
+                const overCapacity = !isUnassigned && seats > 10;
+                return (
+                  <div
+                    key={tableKey}
+                    className={cn(
+                      "rounded-2xl border bg-white p-4 shadow-2xs space-y-2.5",
+                      overCapacity
+                        ? "border-rose-300 bg-rose-50/30"
+                        : "border-[#E8E2D9]",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-[#E8E2D9] pb-2">
+                      <h4 className="text-sm font-semibold text-[#1F1D1A]">
+                        {isUnassigned ? "Chưa xếp bàn" : tableKey}
+                      </h4>
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums",
+                          overCapacity
+                            ? "bg-rose-100 text-rose-800"
+                            : isUnassigned
+                              ? "bg-[#FAF3E3] text-[#8A6D3B]"
+                              : "bg-[#ECF5F0] text-[#2F6F4E]",
+                        )}
+                      >
+                        {isUnassigned ? `${seats} người` : `${seats}/10 ghế`}
+                      </span>
+                    </div>
+                    {overCapacity && (
+                      <p className="text-[11px] font-medium text-rose-700">
+                        Vượt quá 10 ghế tiêu chuẩn ({seats - 10} người).
+                      </p>
+                    )}
+                    <ul className="space-y-1.5 text-xs">
+                      {tableGuests.map((g) => (
+                        <li
+                          key={g.id}
+                          className="flex items-center justify-between gap-2 rounded-lg bg-[#FAF8F5] px-2.5 py-1.5"
+                        >
+                          <span className="truncate font-medium text-[#1F1D1A]">
+                            {g.name}
+                            {(g.plusOnes ?? 0) > 0 && (
+                              <span className="ml-1 text-[10px] text-[#6B655E]">
+                                (+{g.plusOnes})
+                              </span>
+                            )}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openEditDialog(g)}
+                            className="shrink-0 cursor-pointer text-[11px] font-medium text-[#7A1C24] hover:underline"
+                          >
+                            Đổi bàn
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()
+      ) : loading ? (
         <div className="space-y-3 rounded-2xl border border-[#E8E2D9] bg-white p-6 shadow-2xs">
           {Array.from({ length: 5 }).map((_, idx) => (
             <Skeleton key={idx} className="h-14 w-full rounded-xl" />
@@ -1587,7 +1877,7 @@ export function GuestTable({
                     const isSent = sentGuestIds.has(guest.id);
                     const isInviteCopied = copiedInviteId === guest.id;
                     const isCopied = copiedId === guest.id;
-                    const relLabel = getRelationshipLabel(guest.relationshipGroup);
+                    const relLabel = getRelationshipLabel(guest.relationshipGroup, guest.groupLabel);
                     const plusOnes = typeof guest.plusOnes === "number" ? guest.plusOnes : 0;
                     const isVeg =
                       guest.diet === "veg" ||
@@ -1807,12 +2097,13 @@ export function GuestTable({
                               type="button"
                               onClick={() => handleCopyLink(guest)}
                               title={isCopied ? "Đã chép link thiệp" : "Chỉ sao chép liên kết"}
+                              aria-label={isCopied ? "Đã chép link thiệp" : `Sao chép đường dẫn thiệp của ${guest.name}`}
                               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#E8E2D9] bg-white text-[#6B655E] transition-colors hover:border-[#B89B72] hover:bg-[#FAF8F5] hover:text-[#1F1D1A]"
                             >
                               {isCopied ? (
-                                <Check className="h-3.5 w-3.5 text-[#2F6F4E]" />
+                                <Check className="h-3.5 w-3.5 text-[#2F6F4E]" aria-hidden="true" />
                               ) : (
-                                <Copy className="h-3.5 w-3.5" />
+                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                               )}
                             </button>
 
@@ -1822,9 +2113,10 @@ export function GuestTable({
                               target="_blank"
                               rel="noopener noreferrer"
                               title="Xem thiệp riêng của khách này"
+                              aria-label={`Xem thiệp riêng của ${guest.name}`}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8E2D9] bg-white text-[#6B655E] transition-colors hover:border-[#7A1C24] hover:bg-[#FAF8F5] hover:text-[#7A1C24]"
                             >
-                              <ExternalLink className="h-3.5 w-3.5" />
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                             </a>
 
                             {/* Sửa thông tin */}
@@ -1832,9 +2124,10 @@ export function GuestTable({
                               type="button"
                               onClick={() => openEditDialog(guest)}
                               title="Sửa tên / vai vế / số bàn"
+                              aria-label={`Sửa thông tin khách ${guest.name}`}
                               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#E8E2D9] bg-white text-[#6B655E] transition-colors hover:border-[#B89B72] hover:bg-[#FAF8F5] hover:text-[#1F1D1A]"
                             >
-                              <Pencil className="h-3.5 w-3.5" />
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
 
                             {/* Xóa khách */}
@@ -1842,9 +2135,10 @@ export function GuestTable({
                               type="button"
                               onClick={() => setDeletingGuest(guest)}
                               title="Xóa khách mời"
+                              aria-label={`Xóa khách mời ${guest.name}`}
                               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#ECCFCF] bg-white text-[#9E3B3B] transition-colors hover:bg-[#FBEFEF]"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -1862,7 +2156,7 @@ export function GuestTable({
               const isSent = sentGuestIds.has(guest.id);
               const isInviteCopied = copiedInviteId === guest.id;
               const isCopied = copiedId === guest.id;
-              const relLabel = getRelationshipLabel(guest.relationshipGroup);
+              const relLabel = getRelationshipLabel(guest.relationshipGroup, guest.groupLabel);
               const plusOnes = typeof guest.plusOnes === "number" ? guest.plusOnes : 0;
               const isVeg =
                 guest.diet === "veg" ||
@@ -2001,9 +2295,9 @@ export function GuestTable({
                     {showCopyInviteHint && guest.id === firstUnsentGuestId && (
                       <div
                         role="tooltip"
-                        className="absolute -top-11 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1F1D1A] px-3.5 py-1.5 text-xs text-[#FAF8F5] shadow-lg backdrop-blur-xs"
+                        className="absolute -top-12 left-1/2 z-50 flex w-max max-w-[calc(100vw-2.5rem)] -translate-x-1/2 items-center gap-1.5 whitespace-normal rounded-2xl bg-[#1F1D1A] px-3.5 py-1.5 text-center text-xs text-[#FAF8F5] shadow-lg"
                       >
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#B89B72]" aria-hidden="true" />
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B89B72]" aria-hidden="true" />
                         <span>Bấm để copy sẵn lời mời đúng vai vế + link Zalo</span>
                         <button
                           type="button"
@@ -2011,10 +2305,10 @@ export function GuestTable({
                             e.stopPropagation();
                             dismissCopyInviteHint();
                           }}
-                          className="ml-1 cursor-pointer rounded-full p-0.5 text-[#FAF8F5]/60 hover:text-white"
+                          className="ml-1 shrink-0 cursor-pointer rounded-full p-1 text-[#FAF8F5]/70 hover:text-white"
                           aria-label="Đóng gợi ý"
                         >
-                          <X className="h-3 w-3" />
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <span
                           aria-hidden="true"
@@ -2049,13 +2343,13 @@ export function GuestTable({
                     </button>
 
                     {/* Secondary icon buttons below */}
-                    <div className="mt-2 flex items-center justify-end gap-2 text-xs">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2 text-xs">
                       <button
                         type="button"
                         onClick={() => handleCopyLink(guest)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E8E2D9] bg-white px-2.5 py-1 text-[11px] text-[#6B655E] hover:bg-[#FAF8F5]"
+                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E8E2D9] bg-white px-3 py-1.5 text-xs text-[#6B655E] hover:bg-[#FAF8F5]"
                       >
-                        <Copy className="h-3 w-3" />
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{isCopied ? "Đã copy link" : "Chỉ copy link"}</span>
                       </button>
 
@@ -2063,27 +2357,27 @@ export function GuestTable({
                         href={buildGuestLink(guest.slug)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E8E2D9] bg-white px-2.5 py-1 text-[11px] text-[#6B655E] hover:text-[#7A1C24]"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E8E2D9] bg-white px-3 py-1.5 text-xs text-[#6B655E] hover:text-[#7A1C24]"
                       >
-                        <ExternalLink className="h-3 w-3" />
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Xem thiệp</span>
                       </a>
 
                       <button
                         type="button"
                         onClick={() => openEditDialog(guest)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#E8E2D9] bg-white px-2.5 py-1 text-[11px] text-[#6B655E]"
+                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E8E2D9] bg-white px-3 py-1.5 text-xs text-[#6B655E]"
                       >
-                        <Pencil className="h-3 w-3" />
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Sửa</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setDeletingGuest(guest)}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#ECCFCF] bg-white px-2.5 py-1 text-[11px] text-[#9E3B3B]"
+                        className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#ECCFCF] bg-white px-3 py-1.5 text-xs text-[#9E3B3B]"
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Xóa</span>
                       </button>
                     </div>
@@ -2122,33 +2416,38 @@ export function GuestTable({
       )}
 
       {/* Add Guest Dialog */}
-      <AddGuestDialog
-        weddingId={weddingId}
-        events={events}
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        onCreated={(created) => {
-          setGuests((prev) => [created, ...prev]);
-          setTotal((prev) => prev + 1);
-          onGuestsChanged?.();
-        }}
-      />
+      {addOpen && (
+        <AddGuestDialog
+          weddingId={weddingId}
+          events={events}
+          open={addOpen}
+          onClose={() => setAddOpen(false)}
+          onCreated={(created) => {
+            setGuests((prev) => [created, ...prev]);
+            setTotal((prev) => prev + 1);
+            onGuestsChanged?.();
+          }}
+        />
+      )}
 
       {/* Bulk Import Dialog */}
-      <BulkImportDialog
-        weddingId={weddingId}
-        plan={plan}
-        currentGuestCount={total}
-        existingGuestNames={guests.map((g) => g.name)}
-        events={events}
-        open={bulkOpen}
-        onClose={() => setBulkOpen(false)}
-        onCreated={(created) => {
-          setGuests((prev) => [...created, ...prev]);
-          setTotal((prev) => prev + created.length);
-          onGuestsChanged?.();
-        }}
-      />
+      {bulkOpen && (
+        <BulkImportDialog
+          weddingId={weddingId}
+          plan={plan}
+          isTrial={isTrial}
+          currentGuestCount={total}
+          existingGuestNames={guests.map((g) => g.name)}
+          events={events}
+          open={bulkOpen}
+          onClose={() => setBulkOpen(false)}
+          onCreated={(created) => {
+            setGuests((prev) => [...created, ...prev]);
+            setTotal((prev) => prev + created.length);
+            onGuestsChanged?.();
+          }}
+        />
+      )}
 
       {/* Edit Guest Dialog */}
       <Dialog
@@ -2223,11 +2522,11 @@ export function GuestTable({
                   e.target.value as NonNullable<Guest["dietaryPreference"]> | "",
                 )
               }
-              className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3 text-xs text-[#1F1D1A] outline-none focus:border-[#7A1C24]"
+              className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] sm:text-xs"
             >
               <option value="">Chưa chọn</option>
-              <option value="standard">Mặn (standard)</option>
-              <option value="vegetarian">Chay (vegetarian)</option>
+              <option value="standard">Tiệc mặn</option>
+              <option value="vegetarian">Tiệc chay</option>
             </select>
           </label>
 
@@ -2468,10 +2767,13 @@ export function GuestTable({
         </div>
       </Dialog>
 
-      <VipFeatureModal
-        open={vipModalOpen}
-        onClose={() => setVipModalOpen(false)}
-      />
+      {vipModalOpen && (
+        <VipFeatureModal
+          open={vipModalOpen}
+          onClose={() => setVipModalOpen(false)}
+          onUpgrade={onRequestUpgrade}
+        />
+      )}
     </div>
   );
 }

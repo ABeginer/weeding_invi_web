@@ -1,6 +1,6 @@
 import { authRoute, fail, json, UUID_RE } from "@/lib/server/http";
 import type { PhotoRow } from "@/lib/server/mappers";
-import { deletePhotoObject } from "@/lib/server/storage";
+import { safeDeleteUnreferencedStorageKeys } from "@/lib/server/storage-cleanup";
 import { db } from "@/lib/server/supabase";
 import { getOwnedWedding } from "@/lib/server/weddings";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
@@ -26,7 +26,7 @@ export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
   if (!photoRow) return fail("Không tìm thấy ảnh.", 404);
 
   const deletedPhoto = photoRow as PhotoRow;
-  await deletePhotoObject(deletedPhoto.storage_key);
+  const keysToClean: string[] = [deletedPhoto.storage_key];
 
   if (deletedPhoto.kind === "banner") {
     const { data: ogRows } = await client
@@ -37,14 +37,13 @@ export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
       .select("storage_key");
 
     if (ogRows && ogRows.length > 0) {
-      await Promise.allSettled(
-        ogRows
-          .map((row) => (row.storage_key ? String(row.storage_key) : ""))
-          .filter(Boolean)
-          .map((key) => deletePhotoObject(key)),
-      );
+      for (const row of ogRows) {
+        if (row.storage_key) keysToClean.push(String(row.storage_key));
+      }
     }
   }
+
+  await safeDeleteUnreferencedStorageKeys(keysToClean);
 
   const currentContent = normalizeWeddingContent(wedding.content);
   const nextModeration = { ...(currentContent.photoModeration || {}) };
@@ -70,10 +69,33 @@ export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
     nextContent.groomPhotoId !== currentContent.groomPhotoId ||
     nextContent.bridePhotoId !== currentContent.bridePhotoId
   ) {
+    const rawPrevContent =
+      wedding.content && typeof wedding.content === "object"
+        ? (wedding.content as Record<string, unknown>)
+        : {};
+    const mergedContent: Record<string, unknown> = {
+      ...nextContent,
+      ...(typeof rawPrevContent.suspended === "boolean"
+        ? { suspended: rawPrevContent.suspended }
+        : {}),
+      ...(typeof rawPrevContent.sharePinFailCount === "number"
+        ? { sharePinFailCount: rawPrevContent.sharePinFailCount }
+        : {}),
+      ...(typeof rawPrevContent.sharePinLockedUntil === "string"
+        ? { sharePinLockedUntil: rawPrevContent.sharePinLockedUntil }
+        : {}),
+      ...(typeof rawPrevContent.trialReminder1dSentAt === "string"
+        ? { trialReminder1dSentAt: rawPrevContent.trialReminder1dSentAt }
+        : {}),
+      ...(typeof rawPrevContent.trialExpiredEmailSentAt === "string"
+        ? { trialExpiredEmailSentAt: rawPrevContent.trialExpiredEmailSentAt }
+        : {}),
+    };
+
     const { error: updateError } = await client
       .from("weddings")
       .update({
-        content: nextContent,
+        content: mergedContent,
         updated_at: new Date().toISOString(),
       })
       .eq("id", wedding.id)

@@ -32,6 +32,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { splitParentNames } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: PHƯỢNG LOAN GẤM ĐỎ (phuong-loan-gam-do)
@@ -50,18 +51,6 @@ const DEFAULT_DRESS = [
   { name: "Vàng 24K", color: "#E5C173" },
   { name: "Kem Ngà Hoàng Gia", color: "#FBF5E8" },
 ];
-
-function cleanParentLine(line: string): string {
-  return line.replace(/^(thân sinh|cha mẹ|song thân)\s*[:：]\s*/i, "").trim();
-}
-
-function splitParentNames(raw?: string): string[] {
-  if (!raw) return [];
-  return raw
-    .split(/\s*&\s*|\r?\n/)
-    .map((s) => cleanParentLine(s))
-    .filter(Boolean);
-}
 
 /**
  * Hiệu ứng bụi vàng hoàng kim sa trôi nhẹ trên bìa thiệp (pointer-events-none, tuyệt đối không dùng emoji)
@@ -791,7 +780,7 @@ export default function PhuongLoanGamDoTemplate({
                         <img loading="lazy" decoding="async"
                           src={groomPhotoUrl}
                           alt={groomDisplayName}
-                          className="w-full h-full object-cover rounded-full"
+                          className="w-full h-full object-cover object-[50%_20%] rounded-full"
                         />
                       ) : (
                         <div className="w-full h-full rounded-full flex items-center justify-center bg-[#4A0B12] text-[#E5C173] font-serif text-2xl">
@@ -836,7 +825,7 @@ export default function PhuongLoanGamDoTemplate({
                         <img loading="lazy" decoding="async"
                           src={bridePhotoUrl}
                           alt={brideDisplayName}
-                          className="w-full h-full object-cover rounded-full"
+                          className="w-full h-full object-cover object-[50%_20%] rounded-full"
                         />
                       ) : (
                         <div className="w-full h-full rounded-full flex items-center justify-center bg-[#4A0B12] text-[#E5C173] font-serif text-2xl">

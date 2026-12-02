@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -13,8 +14,10 @@ import {
   Lock,
   Pencil,
   Plus,
+  Search,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import { getPlanLabel } from "@/config/plans";
 import {
@@ -34,6 +37,11 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
+
+const UpgradeModal = dynamic(
+  () => import("./UpgradeModal").then((m) => m.UpgradeModal),
+  { ssr: false },
+);
 
 const METHOD_LABELS: Record<GiftMethod, string> = {
   cash: "Tiền mặt",
@@ -88,6 +96,9 @@ export function GiftBookView() {
   const [loadingData, setLoadingData] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [isPlanLocked, setIsPlanLocked] = React.useState(false);
+  const [upgradeModalOpen, setUpgradeModalOpen] = React.useState(false);
+  const [giftSearch, setGiftSearch] = React.useState("");
+  const [giftFilter, setGiftFilter] = React.useState<"all" | "unthanked" | "cash" | "bank">("all");
 
   // Form & modal states
   const [modalOpen, setModalOpen] = React.useState(false);
@@ -113,7 +124,12 @@ export function GiftBookView() {
         if (cancelled) return;
         setWeddings(data);
         if (data.length > 0) {
-          setSelectedWeddingId(data[0].id);
+          const requestedId =
+            typeof window !== "undefined"
+              ? new URLSearchParams(window.location.search).get("weddingId")
+              : null;
+          const matched = requestedId ? data.find((w) => w.id === requestedId) : null;
+          setSelectedWeddingId(matched ? matched.id : data[0].id);
         }
       })
       .catch((err) => {
@@ -378,6 +394,20 @@ export function GiftBookView() {
     }
   };
 
+  const filteredGifts = React.useMemo(() => {
+    const q = giftSearch.trim().toLowerCase();
+    return gifts.filter((g) => {
+      if (giftFilter === "unthanked" && g.thankedAt) return false;
+      if (giftFilter === "cash" && g.method !== "cash") return false;
+      if (giftFilter === "bank" && g.method !== "bank") return false;
+      if (q) {
+        const hay = `${g.giverName} ${g.note ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [gifts, giftFilter, giftSearch]);
+
   // Loading initial weddings
   if (loadingWeddings) {
     return (
@@ -458,13 +488,41 @@ export function GiftBookView() {
             loại tiền mặt hoặc chuyển khoản và đánh dấu trạng thái đã cảm ơn.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/#bang-gia">
-              <Button variant="primary" size="lg">
-                Nâng cấp Standard
+            {activeWedding ? (
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => setUpgradeModalOpen(true)}
+              >
+                Nâng cấp Standard ngay
               </Button>
-            </Link>
+            ) : (
+              <Link href="/#bang-gia">
+                <Button variant="primary" size="lg">
+                  Nâng cấp Standard
+                </Button>
+              </Link>
+            )}
           </div>
         </Card>
+
+        {activeWedding && (
+          <UpgradeModal
+            open={upgradeModalOpen}
+            onClose={() => setUpgradeModalOpen(false)}
+            weddingId={activeWedding.id}
+            currentPlan={activeWedding.plan}
+            initialTargetPlan="pro"
+            onSuccess={() => {
+              setWeddings((prev) =>
+                prev.map((w) =>
+                  w.id === activeWedding.id ? { ...w, plan: "pro" } : w,
+                ),
+              );
+              setIsPlanLocked(false);
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -502,16 +560,39 @@ export function GiftBookView() {
           <Button
             variant="outline"
             size="sm"
-            disabled
-            title="Tính năng xuất file Excel sắp ra mắt"
-            className="cursor-not-allowed opacity-75"
+            disabled={gifts.length === 0}
+            onClick={() => {
+              const source = filteredGifts.length > 0 ? filteredGifts : gifts;
+              const escapeCsv = (val: string) => {
+                const safe = /^[\s\t\r]*[=+\-@]|^[\t\r]/.test(val) ? `'${val}` : val;
+                return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+              };
+              const header = "Người mừng,Số tiền (VNĐ),Hình thức,Ghi chú,Ngày ghi,Trạng thái cảm ơn";
+              const lines = source.map((g) =>
+                [
+                  escapeCsv(g.giverName),
+                  String(g.amountVnd),
+                  escapeCsv(METHOD_LABELS[g.method]),
+                  escapeCsv(g.note ?? ""),
+                  escapeCsv(formatDateTimeVi(g.createdAt)),
+                  g.thankedAt ? "Đã cảm ơn" : "Chưa cảm ơn",
+                ].join(","),
+              );
+              const csv = `\uFEFF${[header, ...lines].join("\r\n")}`;
+              const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `so-mung-${activeWedding?.slug || "inviwedd"}-${new Date().toISOString().slice(0, 10)}.csv`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+              showToast(`Đã xuất ${source.length} khoản mừng ra file Excel (.csv)`, "success");
+            }}
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Xuất Excel</span>
-            <span className="ml-1 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-fg">
-              Pro
-            </span>
-            <span className="text-[10px] text-fg-muted">(Sắp có)</span>
+            <span>Xuất Excel (.csv)</span>
           </Button>
 
           <Button variant="primary" size="sm" onClick={openAddModal}>
@@ -560,6 +641,59 @@ export function GiftBookView() {
         </Card>
       </div>
 
+      {/* Tìm kiếm & Lọc Sổ mừng */}
+      {gifts.length > 0 && (
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-border bg-surface p-3">
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-fg-muted"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={giftSearch}
+              onChange={(e) => setGiftSearch(e.target.value)}
+              placeholder="Tìm tên người mừng, ghi chú..."
+              className="h-10 w-full rounded-xl border border-border bg-bg pr-10 pl-9 text-base text-fg placeholder:text-fg-muted outline-none focus:border-accent sm:h-9 sm:text-xs"
+            />
+            {giftSearch && (
+              <button
+                type="button"
+                onClick={() => setGiftSearch("")}
+                aria-label="Xóa tìm kiếm"
+                className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-fg-muted hover:bg-surface-muted hover:text-fg"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "all", label: `Tất cả (${gifts.length})` },
+                { id: "unthanked", label: `Chưa cảm ơn (${totals.unthankedCount})` },
+                { id: "cash", label: "Tiền mặt" },
+                { id: "bank", label: "Chuyển khoản" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setGiftFilter(tab.id)}
+                className={cn(
+                  "cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                  giftFilter === tab.id
+                    ? "bg-accent text-accent-fg font-semibold"
+                    : "border border-border bg-bg text-fg-muted hover:text-fg",
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Main Content: Table on desktop, Stacked cards on mobile (<640px) */}
       {loadingData ? (
         <Card className="space-y-3 p-4">
@@ -591,6 +725,23 @@ export function GiftBookView() {
             <span>Thêm khoản mừng</span>
           </Button>
         </Card>
+      ) : filteredGifts.length === 0 ? (
+        <Card className="p-8 text-center sm:p-10">
+          <p className="text-sm font-medium text-fg">
+            Không tìm thấy khoản mừng phù hợp với bộ lọc hiện tại.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={() => {
+              setGiftSearch("");
+              setGiftFilter("all");
+            }}
+          >
+            Xóa bộ lọc
+          </Button>
+        </Card>
       ) : (
         <>
           {/* Desktop Table (hidden below 640px) */}
@@ -609,7 +760,7 @@ export function GiftBookView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/80">
-                  {gifts.map((gift) => {
+                  {filteredGifts.map((gift) => {
                     const isThanked = Boolean(gift.thankedAt);
                     return (
                       <tr key={gift.id} className="hover:bg-surface-muted/45">
@@ -684,7 +835,7 @@ export function GiftBookView() {
 
           {/* Stacked Cards for Mobile (screen < 640px) */}
           <div className="space-y-3 sm:hidden">
-            {gifts.map((gift) => {
+            {filteredGifts.map((gift) => {
               const isThanked = Boolean(gift.thankedAt);
               return (
                 <Card key={gift.id} className="space-y-3 p-4">

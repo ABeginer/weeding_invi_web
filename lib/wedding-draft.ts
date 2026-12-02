@@ -6,8 +6,6 @@ export function getTemplateDraftKey(templateSlug: string): string {
 
 export interface WeddingDraft {
   templateId: string;
-  /** Mẫu designer sẽ gán ngay sau khi tạo thiệp (nếu có). */
-  designerTemplateId?: string;
   groomName: string;
   brideName: string;
   date: string;
@@ -23,6 +21,8 @@ export interface WeddingDraft {
   bank?: string;
   accountNumber?: string;
   accountName?: string;
+  /** Gói khách chọn sẵn từ Bảng giá để mở thẳng UpgradeModal sau khi tạo thiệp. */
+  desiredPlan?: "pro" | "vip";
 }
 
 export function readWeddingDraft(templateSlug?: string): WeddingDraft | null {
@@ -50,10 +50,6 @@ export function readWeddingDraft(templateSlug?: string): WeddingDraft | null {
     }
     return {
       templateId: obj.templateId,
-      designerTemplateId:
-        typeof obj.designerTemplateId === "string" && obj.designerTemplateId
-          ? obj.designerTemplateId
-          : undefined,
       groomName: obj.groomName,
       brideName: obj.brideName,
       date: obj.date,
@@ -69,6 +65,10 @@ export function readWeddingDraft(templateSlug?: string): WeddingDraft | null {
       bank: typeof obj.bank === "string" ? obj.bank : undefined,
       accountNumber: typeof obj.accountNumber === "string" ? obj.accountNumber : undefined,
       accountName: typeof obj.accountName === "string" ? obj.accountName : undefined,
+      desiredPlan:
+        obj.desiredPlan === "pro" || obj.desiredPlan === "vip"
+          ? obj.desiredPlan
+          : undefined,
     };
   } catch {
     return null;

@@ -1,5 +1,23 @@
 import QRCode from "qrcode";
 
+export function isEmbeddedInAppBrowser(customUa?: string): boolean {
+  const ua = (
+    customUa ??
+    (typeof navigator !== "undefined" ? navigator.userAgent || navigator.vendor || "" : "")
+  ).toLowerCase();
+  if (!ua) return false;
+  return /zalo|fbav|fb_iab|fban|messenger|bytedance|tiktok|instagram|\bline\//i.test(ua);
+}
+
+export function isInAppBrowserOrIos(customUa?: string): boolean {
+  const ua = (
+    customUa ??
+    (typeof navigator !== "undefined" ? navigator.userAgent || navigator.vendor || "" : "")
+  ).toLowerCase();
+  if (!ua) return false;
+  return isEmbeddedInAppBrowser(ua) || /iphone|ipad|ipod/.test(ua);
+}
+
 export interface BoardingPassData {
   guestName: string;
   slug: string;
@@ -10,22 +28,6 @@ export interface BoardingPassData {
   weddingDate?: string;
   venueName?: string;
   venueTime?: string;
-}
-
-/**
- * Kiểm tra xem người dùng có đang duyệt trên in-app browser (Zalo, Messenger, Facebook)
- * hoặc iOS Safari nơi thẻ <a download> thường bị chặn tự động tải file hay không.
- */
-export function isInAppBrowserOrIos(customUa?: string): boolean {
-  const ua = (
-    customUa ??
-    (typeof navigator !== "undefined" ? (navigator.userAgent || navigator.vendor || "") : "")
-  ).toLowerCase();
-  if (!ua) return false;
-  const isZalo = ua.includes("zalo");
-  const isMessenger = ua.includes("fbav") || ua.includes("fb_iab") || ua.includes("messenger");
-  const isIos = /iphone|ipad|ipod/.test(ua);
-  return isZalo || isMessenger || isIos;
 }
 
 /**

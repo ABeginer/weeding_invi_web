@@ -15,6 +15,7 @@ import {
 import QRCode from "qrcode";
 import { SITE_CONFIG, ZALO_SUPPORT_URL } from "@/config/site";
 import { createPayosOrder, getOrder } from "@/lib/api";
+import { resolveVietnamBankName } from "@/lib/banks";
 import type { PayosOrderResponse, WeddingPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +51,7 @@ export interface UpgradeModalProps {
   currentPlan: WeddingPlan;
   weddingId: string;
   initialTargetPlan?: "pro" | "vip";
+  isSecondWedding?: boolean;
   onClose: () => void;
   onSuccess: () => void;
 }
@@ -59,11 +61,12 @@ export function UpgradeModal({
   currentPlan,
   weddingId,
   initialTargetPlan,
+  isSecondWedding = false,
   onClose,
   onSuccess,
 }: UpgradeModalProps) {
   const [targetPlan, setTargetPlan] = React.useState<"pro" | "vip">(
-    currentPlan === "pro" ? "vip" : initialTargetPlan || "pro",
+    currentPlan === "pro" ? "vip" : isSecondWedding ? "pro" : initialTargetPlan || "pro",
   );
 
   const [isLoading, setIsLoading] = React.useState(false);
@@ -75,16 +78,46 @@ export function UpgradeModal({
   const [copiedAmount, setCopiedAmount] = React.useState(false);
   const [copiedContent, setCopiedContent] = React.useState(false);
 
+  const [pollTimedOut, setPollTimedOut] = React.useState(false);
+  const [isCheckingStatus, setIsCheckingStatus] = React.useState(false);
+  const [statusCheckNote, setStatusCheckNote] = React.useState<string | null>(null);
+
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+
+  const currentOrderId = order?.orderId;
+  const handleManualCheckStatus = React.useCallback(async () => {
+    if (!currentOrderId || isCheckingStatus) return;
+    setIsCheckingStatus(true);
+    setStatusCheckNote(null);
+    try {
+      const statusRes = await getOrder(currentOrderId);
+      if (statusRes.status === "paid") {
+        setIsPaid(true);
+      } else {
+        setStatusCheckNote(
+          "Hệ thống chưa nhận được giao dịch. Nếu bạn vừa chuyển khoản xong, vui lòng đợi thêm 10–30 giây rồi bấm kiểm tra lại.",
+        );
+      }
+    } catch {
+      setStatusCheckNote("Không thể kiểm tra trạng thái lúc này. Vui lòng thử lại hoặc nhắn Zalo hỗ trợ.");
+    } finally {
+      setIsCheckingStatus(false);
+    }
+  }, [currentOrderId, isCheckingStatus]);
 
   // Cập nhật targetPlan khi prop hoặc currentPlan thay đổi
   React.useEffect(() => {
-    if (currentPlan === "pro") {
-      setTargetPlan("vip");
-    } else if (initialTargetPlan) {
-      setTargetPlan(initialTargetPlan);
-    }
-  }, [currentPlan, initialTargetPlan]);
+    const id = window.setTimeout(() => {
+      if (currentPlan === "pro") {
+        setTargetPlan("vip");
+      } else if (isSecondWedding) {
+        setTargetPlan("pro");
+      } else if (initialTargetPlan) {
+        setTargetPlan(initialTargetPlan);
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [currentPlan, initialTargetPlan, isSecondWedding]);
 
   // Ngăn cuộn trang & đóng khi nhấn Escape
   React.useEffect(() => {
@@ -131,13 +164,17 @@ export function UpgradeModal({
 
   // Tự động gọi payOS khi mở modal hoặc đổi targetPlan
   React.useEffect(() => {
-    if (!open) {
-      setOrder(null);
-      setError(null);
-      setIsPaid(false);
-      return;
-    }
-    fetchOrder(targetPlan);
+    const id = window.setTimeout(() => {
+      if (!open) {
+        setOrder(null);
+        setError(null);
+        setIsPaid(false);
+        setStatusCheckNote(null);
+        return;
+      }
+      void fetchOrder(targetPlan);
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [open, targetPlan, fetchOrder]);
 
   // Vẽ mã VietQR từ chuỗi EMVCo của payOS
@@ -164,16 +201,14 @@ export function UpgradeModal({
     };
   }, [order?.qrCode]);
 
-  const [pollTimedOut, setPollTimedOut] = React.useState(false);
-
   // Polling trạng thái đơn hàng mỗi 3 giây (giới hạn tối đa 100 lần ~ 5 phút, guard document.hidden)
   React.useEffect(() => {
     if (!order?.orderId || isPaid || !open) return;
-    setPollTimedOut(false);
 
     let pollCount = 0;
     const maxPolls = 100;
 
+    const resetId = window.setTimeout(() => setPollTimedOut(false), 0);
     const intervalId = window.setInterval(async () => {
       if (typeof document !== "undefined" && document.hidden) return;
       pollCount += 1;
@@ -194,6 +229,7 @@ export function UpgradeModal({
     }, 3000);
 
     return () => {
+      window.clearTimeout(resetId);
       window.clearInterval(intervalId);
     };
   }, [order?.orderId, isPaid, open]);
@@ -224,13 +260,13 @@ export function UpgradeModal({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#1F1D1A]/65 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#1F1D1A]/65 md:backdrop-blur-xs transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Modal Dialog */}
-      <div className="relative z-10 flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#B89B72]/30 bg-[#FAF8F5] text-[#1F1D1A] shadow-2xl">
+      <div className="relative z-10 flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#B89B72]/30 bg-[#FAF8F5] text-[#1F1D1A] shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E8E2D9] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -249,10 +285,10 @@ export function UpgradeModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 text-[#6B655E] transition-colors hover:bg-[#E8E2D9]/60 hover:text-[#1F1D1A]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#6B655E] transition-colors hover:bg-[#E8E2D9]/60 hover:text-[#1F1D1A]"
             aria-label="Đóng hộp thoại"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -284,8 +320,26 @@ export function UpgradeModal({
             </div>
           ) : (
             <div className="space-y-4">
+              {/* Banner ưu đãi thiệp thứ 2 (39.000đ) */}
+              {currentPlan === "free" && isSecondWedding && (
+                <div className="rounded-xl border border-[#C8AD7F]/60 bg-[#FAF3E3] p-3.5 text-xs text-[#1F1D1A]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#7A1C24] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      Ưu đãi thiệp thứ 2: 39.000đ
+                    </span>
+                    <div className="flex items-baseline gap-1.5 font-sans">
+                      <span className="text-xs text-[#6B655E] line-through">159.000 đ</span>
+                      <strong className="text-base font-bold text-[#7A1C24]">39.000 đ</strong>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 leading-relaxed text-[#57524C]">
+                    Kích hoạt gói Standard cho thiệp Nhà Trai / Nhà Gái với giá ưu đãi, giữ nguyên toàn bộ ảnh cưới đã tải lên.
+                  </p>
+                </div>
+              )}
+
               {/* Lựa chọn gói nâng cấp */}
-              {currentPlan === "free" && (
+              {currentPlan === "free" && !isSecondWedding && (
                 <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#E8E2D9] bg-white p-1.5">
                   <button
                     type="button"
@@ -320,7 +374,12 @@ export function UpgradeModal({
                       <Crown className="h-4 w-4" />
                       <span>Gói Pro</span>
                     </div>
-                    <span className="text-xs font-bold font-sans text-[#D8B15B]">
+                    <span
+                      className={cn(
+                        "text-xs font-bold font-sans",
+                        targetPlan === "vip" ? "text-[#D8B15B]" : "text-[#8A6518]",
+                      )}
+                    >
                       399.000 đ
                     </span>
                   </button>
@@ -361,7 +420,7 @@ export function UpgradeModal({
                       </li>
                       <li className="flex items-center gap-1.5">
                         <Check className="h-3.5 w-3.5 text-[#2F6F4E] shrink-0" />
-                        <span>30 ảnh album cưới HD &amp; 2 ảnh VietQR mừng cưới</span>
+                        <span>50 ảnh album cưới HD &amp; 2 ảnh VietQR mừng cưới</span>
                       </li>
                       <li className="flex items-center gap-1.5">
                         <Check className="h-3.5 w-3.5 text-[#2F6F4E] shrink-0" />
@@ -384,7 +443,7 @@ export function UpgradeModal({
                       </li>
                       <li className="flex items-center gap-1.5">
                         <Check className="h-3.5 w-3.5 text-[#2F6F4E] shrink-0" />
-                        <span>50 ảnh album cưới HD &amp; Lưu trữ kỷ niệm 2 năm</span>
+                        <span>100 ảnh album cưới HD &amp; Lưu trữ kỷ niệm 3 năm</span>
                       </li>
                     </>
                   )}
@@ -431,7 +490,7 @@ export function UpgradeModal({
                     <div className="flex items-center justify-between p-3">
                       <span className="text-[#6B655E]">Ngân hàng:</span>
                       <span className="font-semibold text-[#1F1D1A]">
-                        {order.bin || "VietQR (payOS)"}
+                        {resolveVietnamBankName(order.bin)}
                       </span>
                     </div>
 
@@ -444,12 +503,12 @@ export function UpgradeModal({
                         <button
                           type="button"
                           onClick={() => handleCopy(order.accountNumber, setCopiedAccount)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E8E2D9] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
+                          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E8E2D9] px-3 py-1.5 text-xs font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
                         >
                           {copiedAccount ? (
-                            <Check className="h-3 w-3 text-[#2F6F4E]" />
+                            <Check className="h-3.5 w-3.5 text-[#2F6F4E]" />
                           ) : (
-                            <Copy className="h-3 w-3" />
+                            <Copy className="h-3.5 w-3.5" />
                           )}
                           <span>{copiedAccount ? "Đã chép" : "Chép"}</span>
                         </button>
@@ -472,12 +531,12 @@ export function UpgradeModal({
                         <button
                           type="button"
                           onClick={() => handleCopy(String(order.amount), setCopiedAmount)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E8E2D9] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
+                          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E8E2D9] px-3 py-1.5 text-xs font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
                         >
                           {copiedAmount ? (
-                            <Check className="h-3 w-3 text-[#2F6F4E]" />
+                            <Check className="h-3.5 w-3.5 text-[#2F6F4E]" />
                           ) : (
-                            <Copy className="h-3 w-3" />
+                            <Copy className="h-3.5 w-3.5" />
                           )}
                           <span>{copiedAmount ? "Đã chép" : "Chép"}</span>
                         </button>
@@ -493,12 +552,12 @@ export function UpgradeModal({
                         <button
                           type="button"
                           onClick={() => handleCopy(order.description, setCopiedContent)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#E8E2D9] px-2 py-1 text-[11px] font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
+                          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E8E2D9] px-3 py-1.5 text-xs font-medium text-[#1F1D1A] transition hover:bg-[#FAF8F5]"
                         >
                           {copiedContent ? (
-                            <Check className="h-3 w-3 text-[#2F6F4E]" />
+                            <Check className="h-3.5 w-3.5 text-[#2F6F4E]" />
                           ) : (
-                            <Copy className="h-3 w-3" />
+                            <Copy className="h-3.5 w-3.5" />
                           )}
                           <span>{copiedContent ? "Đã chép" : "Chép"}</span>
                         </button>
@@ -507,20 +566,67 @@ export function UpgradeModal({
                   </div>
 
                   {pollTimedOut && (
-                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-                      Hết thời gian tự động kiểm tra (5 phút). Nếu bạn đã chuyển khoản cho mã đơn{" "}
-                      <strong>{order.description}</strong>, vui lòng tải lại trang hoặc nhắn{" "}
-                      <a
-                        href={ZALO_SUPPORT_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-semibold underline"
-                      >
-                        Zalo hỗ trợ ({SITE_CONFIG.contactPhone})
-                      </a>{" "}
-                      để được kiểm tra ngay.
+                    <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                      <p>
+                        Hết thời gian tự động kiểm tra (5 phút). Nếu bạn đã chuyển khoản cho mã đơn{" "}
+                        <strong>{order.description}</strong>, vui lòng bấm kiểm tra lại hoặc nhắn{" "}
+                        <a
+                          href={ZALO_SUPPORT_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold underline"
+                        >
+                          Zalo hỗ trợ ({SITE_CONFIG.contactPhone})
+                        </a>{" "}
+                        để được kích hoạt ngay.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleManualCheckStatus}
+                          disabled={isCheckingStatus}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-60"
+                        >
+                          {isCheckingStatus && <Loader2 className="h-3 w-3 animate-spin" />}
+                          <span>{isCheckingStatus ? "Đang kiểm tra..." : "Kiểm tra lại trạng thái"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopy(
+                              order.description || String(order.orderCode || order.orderId),
+                              setCopiedContent,
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-amber-900 transition hover:bg-white"
+                        >
+                          {copiedContent ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                          <span>{copiedContent ? "Đã sao chép mã đơn" : "Sao chép mã đơn gửi Zalo"}</span>
+                        </button>
+                      </div>
+                      {statusCheckNote && (
+                        <p className="text-[11px] text-amber-800">{statusCheckNote}</p>
+                      )}
                     </div>
                   )}
+
+                  {/* Hỗ trợ thẻ quốc tế qua Zalo */}
+                  <div className="rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#4A453E]">
+                    <span>Đang ở nước ngoài hoặc dùng thẻ </span>
+                    <strong className="font-semibold text-[#1F1D1A]">
+                      Visa / Mastercard / PayPal
+                    </strong>
+                    <span>? </span>
+                    <a
+                      href={ZALO_SUPPORT_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#7A1C24] underline underline-offset-2 hover:text-[#5E141B]"
+                    >
+                      Nhắn Zalo để thanh toán &amp; mở khóa trong 5 phút
+                    </a>
+                    .
+                  </div>
 
                   {/* Link mở trang thanh toán payOS dự phòng */}
                   {order.checkoutUrl && (
@@ -543,15 +649,26 @@ export function UpgradeModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[#E8E2D9] bg-white px-5 py-3 text-xs text-[#6B655E]">
-          <a
-            href={ZALO_SUPPORT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition hover:text-[#7A1C24] hover:underline"
-          >
-            Cần hỗ trợ? Zalo: {SITE_CONFIG.contactPhone}
-          </a>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E2D9] bg-white px-5 py-3 text-xs text-[#6B655E]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <a
+              href={ZALO_SUPPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition hover:text-[#7A1C24] hover:underline"
+            >
+              Cần hỗ trợ? Zalo: {SITE_CONFIG.contactPhone}
+            </a>
+            <span aria-hidden="true" className="text-[#D9D1C5]">·</span>
+            <a
+              href="/chinh-sach/doi-tra-hoan-tien"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition hover:text-[#7A1C24] hover:underline"
+            >
+              Chính sách hoàn tiền
+            </a>
+          </div>
           <button
             type="button"
             onClick={onClose}

@@ -22,6 +22,7 @@ import { TemplateRsvpSection } from "../shared/TemplateRsvpSection";
 import { LiveMusicFloatingButton } from "../shared/LiveMusicFloatingButton";
 import { TemplateLightboxModal } from "../shared/TemplateOverlays";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: BẠCH TRÀ SƯƠNG MAI
@@ -61,16 +62,6 @@ const DEFAULT_TIMELINE = [
 ];
 
 const DEFAULT_DRESS = ["#FFFFFF", "#D9C3A9", "#9EAD9B"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
-
-function getTimeline(data: TemplateData) {
-  const items = data.timeline?.filter((item) => item.time?.trim() || item.label?.trim());
-  return items && items.length > 0 ? items : DEFAULT_TIMELINE;
-}
 
 /* ------------------------------------------------------------
    Hiệu ứng Bụi Sương Mai & Cánh Hoa Bạch Trà Trôi Nhẹ
@@ -1021,8 +1012,8 @@ function CalendarCountdownSection({ data }: { data: TemplateData }) {
    - Timeline dọc với trục chỉ xanh rêu – vàng mượt
    ============================================================ */
 function TimelineSection({ data }: { data: TemplateData }) {
-  const timeline = getTimeline(data);
-  const dressColors = getDressColors(data);
+  const timeline = resolveTimeline(data, DEFAULT_TIMELINE);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
 
   return (
     <section className="relative overflow-hidden px-4 py-16 text-[#23382B] md:py-24">

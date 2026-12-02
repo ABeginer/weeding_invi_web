@@ -10,12 +10,12 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Dữ liệu được lưu bao lâu?",
     answer:
-      "Gói Miễn phí lưu 6 tháng, gói Standard lưu 1 năm và gói Pro lưu 2 năm. Bạn có thể nâng cấp bất cứ lúc nào để giữ thiệp lâu hơn.",
+      "Gói Miễn phí lưu 6 tháng, gói Standard lưu 2 năm và gói Pro lưu 3 năm. Bạn có thể nâng cấp bất cứ lúc nào để giữ thiệp lâu hơn.",
   },
   {
     question: "Thiệp có giới hạn lượt xem không?",
     answer:
-      "Không. Tất cả các gói (Miễn phí, Standard và Pro) đều cho khách mở thiệp không giới hạn lượt xem, không tính phí theo lượt.",
+      "Gói Miễn phí hỗ trợ tối đa 30 lượt xem cho mỗi link cá nhân (tối đa 20 khách). Gói Standard và Pro mở không giới hạn lượt xem và có thêm link công khai để gửi nhóm Zalo/Facebook.",
   },
   {
     question: "Thanh toán như thế nào?",
@@ -25,7 +25,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Khách có cần tài khoản để xem thiệp không?",
     answer:
-      "Không. Khách mở bằng link riêng.",
+      "Không cần. Khách chỉ cần chạm vào đường link gửi qua Zalo hoặc Messenger để mở thiệp ngay trên điện thoại.",
   },
   {
     question: "Tôi có thể nhập danh sách khách hàng loạt không?",
@@ -45,7 +45,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Hết thời hạn lưu trữ thì thiệp và dữ liệu có bị mất không?",
     answer:
-      "Trước khi hết hạn lưu trữ (6 tháng với gói Miễn phí, 1 năm với gói Standard và 2 năm với gói Pro), bạn có thể xuất toàn bộ danh sách khách mời ra file Excel, tải trọn bộ ảnh kỷ niệm về máy hoặc nâng cấp/gia hạn để tiếp tục lưu giữ thiệp lâu dài.",
+      "Trước khi hết hạn lưu trữ (6 tháng với gói Miễn phí, 2 năm với gói Standard và 3 năm với gói Pro), bạn có thể xuất toàn bộ danh sách khách mời ra file Excel, tải trọn bộ ảnh kỷ niệm về máy hoặc nâng cấp/gia hạn để tiếp tục lưu giữ thiệp lâu dài.",
   },
   {
     question: "Dùng thử gói Miễn phí (20 khách) rồi nâng cấp có phải tạo lại thiệp không?",
@@ -72,9 +72,6 @@ export function LandingFaq() {
           <h2 className="mt-4 font-serif text-3xl font-normal tracking-tight text-[#1F1D1A] sm:text-4xl lg:text-5xl">
             Câu hỏi <span className="italic text-[#7A1C24]">thường gặp</span>
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-[#6B655E]">
-            Giải đáp nhanh những thắc mắc thường gặp khi bắt đầu tạo và gửi thiệp cưới online.
-          </p>
         </div>
 
         <div className="mt-12 space-y-3">

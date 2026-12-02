@@ -11,6 +11,7 @@ interface OrderListRow {
   status: string;
   wedding_id: string;
   user_id: string;
+  referral_code?: string | null;
   paid_at: string | null;
   created_at: string;
 }
@@ -24,18 +25,36 @@ export const GET = opsRoute(async (req: Request) => {
 
   const client = db();
 
-  let query = client
-    .from("orders")
-    .select("id, code, plan, amount_vnd, status, wedding_id, user_id, paid_at, created_at")
-    .order("created_at", { ascending: false });
+  const buildBaseQuery = (withReferral: boolean) => {
+    const query = withReferral
+      ? client
+          .from("orders")
+          .select("id, code, plan, amount_vnd, status, wedding_id, user_id, referral_code, paid_at, created_at")
+          .order("created_at", { ascending: false })
+      : client
+          .from("orders")
+          .select("id, code, plan, amount_vnd, status, wedding_id, user_id, paid_at, created_at")
+          .order("created_at", { ascending: false });
 
-  if (status && (status === "pending" || status === "paid" || status === "cancelled")) {
-    query = query.eq("status", status);
+    if (status && (status === "pending" || status === "paid" || status === "cancelled")) {
+      return query.eq("status", status);
+    }
+
+    return query;
+  };
+
+  let allOrders: OrderListRow[] = [];
+  try {
+    allOrders = await fetchAllRows<OrderListRow>((from, to) =>
+      buildBaseQuery(true).range(from, to),
+    );
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code !== "42703" && code !== "PGRST204") throw err;
+    allOrders = await fetchAllRows<OrderListRow>((from, to) =>
+      buildBaseQuery(false).range(from, to),
+    );
   }
-
-  const allOrders = await fetchAllRows<OrderListRow>((from, to) =>
-    query.range(from, to),
-  );
 
   // Resolve user emails
   const userIds = Array.from(new Set((allOrders || []).map((o) => o.user_id)));
@@ -60,6 +79,7 @@ export const GET = opsRoute(async (req: Request) => {
     status: o.status,
     weddingId: o.wedding_id,
     ownerEmail: emailMap[o.user_id] || "",
+    referralCode: o.referral_code ?? null,
     createdAt: o.created_at,
     paidAt: o.paid_at,
   }));
@@ -68,7 +88,8 @@ export const GET = opsRoute(async (req: Request) => {
     mapped = mapped.filter(
       (o) =>
         o.code.toLowerCase().includes(q) ||
-        o.ownerEmail.toLowerCase().includes(q),
+        o.ownerEmail.toLowerCase().includes(q) ||
+        (o.referralCode && o.referralCode.toLowerCase().includes(q)),
     );
   }
 

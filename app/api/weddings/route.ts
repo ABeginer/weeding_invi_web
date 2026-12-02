@@ -7,7 +7,8 @@ import {
 import { authRoute, fail, json, readBody, text } from "@/lib/server/http";
 import { toWedding, type WeddingRow } from "@/lib/server/mappers";
 import { db } from "@/lib/server/supabase";
-import { ensureUserRecord } from "@/lib/server/weddings";
+import { buildTrialExpirationIso } from "@/lib/server/trial";
+import { ensureUserRecord, listCollaboratorWeddingIds } from "@/lib/server/weddings";
 import { createDefaultWeddingContent } from "@/lib/wedding-data";
 import { validateWeddingSlug } from "@/lib/wedding-slug";
 import {
@@ -86,14 +87,43 @@ function mergeInitialContent(
 }
 
 export const GET = authRoute(async (_req, user) => {
-  const { data, error } = await db()
-    .from("weddings")
-    .select("*")
-    .eq("owner_id", user.id)
-    .order("created_at", { ascending: false });
+  const client = db();
+  const ownerIds =
+    user.linkedOwnerIds && user.linkedOwnerIds.length > 0
+      ? user.linkedOwnerIds
+      : [user.id];
+  const [ownedRes, sharedIds] = await Promise.all([
+    client
+      .from("weddings")
+      .select("*")
+      .in("owner_id", ownerIds)
+      .order("created_at", { ascending: false }),
+    listCollaboratorWeddingIds(user.email, user.emailVerified),
+  ]);
 
-  if (error) throw error;
-  return json(((data ?? []) as WeddingRow[]).map(toWedding));
+  if (ownedRes.error) throw ownedRes.error;
+  const ownedRows = (ownedRes.data ?? []) as WeddingRow[];
+  const ownedIds = new Set(ownedRows.map((w) => w.id));
+  const extraIds = sharedIds.filter((id) => !ownedIds.has(id));
+
+  if (extraIds.length > 0) {
+    const { data: sharedRows, error: sharedError } = await client
+      .from("weddings")
+      .select("*")
+      .in("id", extraIds)
+      .order("created_at", { ascending: false });
+    if (sharedError) throw sharedError;
+    const redactedShared = ((sharedRows ?? []) as WeddingRow[]).map((row) => {
+      const mapped = toWedding(row);
+      return {
+        ...mapped,
+        content: { ...mapped.content, sharePin: undefined },
+      };
+    });
+    return json([...ownedRows.map(toWedding), ...redactedShared]);
+  }
+
+  return json(ownedRows.map(toWedding));
 });
 
 export const POST = authRoute(async (req, user) => {
@@ -104,6 +134,7 @@ export const POST = authRoute(async (req, user) => {
   }
 
   let templateId = "vuon-o-liu";
+  let startStandardTrial = false;
   if (body?.templateId !== undefined) {
     const parsed = text(body.templateId, 40);
     if (!parsed || !TEMPLATE_ID_RE.test(parsed)) {
@@ -113,7 +144,10 @@ export const POST = authRoute(async (req, user) => {
     if (!meta || meta.isPlaceholder) {
       return fail("Mẫu thiệp này chưa sẵn sàng hoặc không tồn tại.");
     }
-    if (!isTemplateAllowedForPlan("free", meta.plan)) {
+    if (meta.plan === "pro") {
+      // Cho phép tạo thẳng mẫu Standard với chế độ dùng thử 5 ngày (tối đa 10 khách, 50 lượt xem link chung)
+      startStandardTrial = true;
+    } else if (!isTemplateAllowedForPlan("free", meta.plan)) {
       return fail(getTemplateLockedMessage("free", meta.plan), 403);
     }
     templateId = meta.id;
@@ -124,13 +158,19 @@ export const POST = authRoute(async (req, user) => {
     return fail(contentResult.error);
   }
 
-  await ensureUserRecord(user);
-
   const client = db();
-  const { data: existing, error: countError } = await client
-    .from("weddings")
-    .select("id, plan")
-    .eq("owner_id", user.id);
+  const ownerIds =
+    user.linkedOwnerIds && user.linkedOwnerIds.length > 0
+      ? user.linkedOwnerIds
+      : [user.id];
+  const [, { data: existing, error: countError }, userTrialRes] = await Promise.all([
+    ensureUserRecord(user),
+    client.from("weddings").select("id, plan, trial_plan").in("owner_id", ownerIds),
+    client
+      .from("users")
+      .select("standard_trial_used_at")
+      .in("id", ownerIds),
+  ]);
 
   if (countError) throw countError;
 
@@ -148,23 +188,83 @@ export const POST = authRoute(async (req, user) => {
     );
   }
 
-  const { data, error } = await client
+  // Mỗi tài khoản chỉ được kích hoạt bản dùng thử Standard 5 ngày tối đa 1 lần (chống xóa thiệp tạo lại để reset 5 ngày)
+  if (startStandardTrial) {
+    const trialUserRows = Array.isArray(userTrialRes.data) ? userTrialRes.data : [];
+    const alreadyUsedTrialOnUser = Boolean(
+      !userTrialRes.error &&
+        trialUserRows.some(
+          (row) =>
+            typeof (row as { standard_trial_used_at?: unknown }).standard_trial_used_at === "string" &&
+            Boolean((row as { standard_trial_used_at?: string }).standard_trial_used_at),
+        ),
+    );
+    const alreadyHasTrialWedding = weddingsList.some(
+      (w) => (w as { trial_plan?: string | null }).trial_plan === "pro",
+    );
+    if (alreadyUsedTrialOnUser || alreadyHasTrialWedding) {
+      return fail(
+        "Tài khoản của bạn đã sử dụng lượt dùng thử 5 ngày gói Standard. Vui lòng chọn mẫu Miễn phí hoặc nâng cấp gói Standard để tiếp tục.",
+        403,
+      );
+    }
+  }
+
+  const insertPayload: Record<string, unknown> = {
+    owner_id: user.id,
+    slug: slugCheck.slug,
+    template_id: templateId,
+    plan: "free",
+    content: contentResult.content,
+    ...(startStandardTrial
+      ? {
+          trial_plan: "pro",
+          trial_expires_at: buildTrialExpirationIso(),
+        }
+      : {}),
+  };
+
+  let { data, error } = await client
     .from("weddings")
-    .insert({
-      owner_id: user.id,
-      slug: slugCheck.slug,
-      template_id: templateId,
-      plan: "free",
-      content: contentResult.content,
-    })
+    .insert(insertPayload)
     .select("*")
     .single();
+
+  if (
+    error &&
+    (error.code === "42703" ||
+      error.code === "PGRST204" ||
+      /\btrial_plan\b|\btrial_expires_at\b/i.test(error.message ?? ""))
+  ) {
+    delete insertPayload.trial_plan;
+    delete insertPayload.trial_expires_at;
+    const retry = await client
+      .from("weddings")
+      .insert(insertPayload)
+      .select("*")
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     if (error.code === "23505") {
       return fail("Đường dẫn thiệp này đã được sử dụng, vui lòng chọn tên khác.", 409);
     }
     throw error;
+  }
+
+  if (startStandardTrial && data) {
+    // Ghi nhận tài khoản đã dùng lượt dùng thử Standard (phải await vì PostgrestBuilder là lazy PromiseLike)
+    try {
+      await client
+        .from("users")
+        .update({ standard_trial_used_at: new Date().toISOString() })
+        .eq("id", user.id)
+        .is("standard_trial_used_at", null);
+    } catch {
+      // Bỏ qua nếu DB chưa chạy migration thêm cột standard_trial_used_at
+    }
   }
 
   return json(toWedding(data as WeddingRow), 201);

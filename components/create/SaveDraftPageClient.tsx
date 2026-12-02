@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Copy, Loader2 } from "lucide-react";
 import { LandingNavbar } from "@/components/landing/navbar";
 import { useBrandTheme } from "@/components/theme/ThemeProvider";
 import { Button } from "@/components/ui/Button";
@@ -12,13 +12,21 @@ import { Input } from "@/components/ui/Input";
 import { getWeddingLimitMessage } from "@/config/plans";
 import { SITE_LINKS } from "@/config/site";
 import {
+  buildAndroidChromeIntentUrl,
+  buildLoginHref,
+  isAndroidUserAgent,
+  isEmailOtpEnabled,
+} from "@/lib/auth-url";
+import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
+import {
   ApiError,
-  assignDesignerTemplate,
   checkWeddingSlugAvailability,
   createEvent,
   createWedding,
   syncMe,
+  uploadPhoto,
 } from "@/lib/api";
+import { clearDraftPhotos, loadDraftPhotos } from "@/lib/draft-photos-idb";
 import { emptyGiftInfo, toIsoPlus07 } from "@/lib/types";
 import {
   clearWeddingDraft,
@@ -48,6 +56,32 @@ export function SaveDraftPageClient({ userEmail }: SaveDraftPageClientProps) {
     null,
   );
   const startedRef = React.useRef(false);
+  const [inAppBrowser, setInAppBrowser] = React.useState(false);
+  const [isAndroidUa, setIsAndroidUa] = React.useState(false);
+  const [androidIntentUrl, setAndroidIntentUrl] = React.useState<string | null>(null);
+  const [copiedPageUrl, setCopiedPageUrl] = React.useState(false);
+  const emailOtpEnabled = isEmailOtpEnabled();
+
+  React.useEffect(() => {
+    const id = window.setTimeout(() => {
+      setInAppBrowser(isEmbeddedInAppBrowser());
+      setIsAndroidUa(isAndroidUserAgent());
+      setAndroidIntentUrl(buildAndroidChromeIntentUrl(window.location.href));
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const handleCopyExternalUrl = React.useCallback(async () => {
+    try {
+      const targetUrl = typeof window !== "undefined" ? window.location.href : "";
+      if (!targetUrl) return;
+      await navigator.clipboard.writeText(targetUrl);
+      setCopiedPageUrl(true);
+      window.setTimeout(() => setCopiedPageUrl(false), 2500);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn clipboard
+    }
+  }, []);
 
   const attemptCreate = React.useCallback(
     async (targetDraft: WeddingDraft) => {
@@ -106,20 +140,39 @@ export function SaveDraftPageClient({ userEmail }: SaveDraftPageClientProps) {
             // Event creation optional on first step
           }
         }
-        if (targetDraft.designerTemplateId) {
-          try {
-            await assignDesignerTemplate(created.id, {
-              designerTemplateId: targetDraft.designerTemplateId,
-            });
-          } catch {
-            // Thiệp vẫn được tạo; dashboard cho phép gán lại mẫu designer.
+        // Tải lên ảnh bìa & ảnh album đã lưu tạm trong IndexedDB trước khi login
+        try {
+          const { coverFile, albumFiles } = await loadDraftPhotos();
+          if (coverFile) {
+            try {
+              await uploadPhoto(created.id, coverFile, "banner", "hero");
+            } catch {
+              // Không chặn tạo thiệp nếu upload ảnh bìa lỗi mạng
+            }
           }
+          for (const albumFile of albumFiles) {
+            try {
+              await uploadPhoto(created.id, albumFile, "gallery");
+            } catch {
+              // Tiếp tục tải các ảnh còn lại
+            }
+          }
+          await clearDraftPhotos();
+        } catch {
+          // Bỏ qua lỗi IndexedDB ở trình duyệt ẩn danh
         }
         clearWeddingDraft();
-        router.replace(`${SITE_LINKS.dashboard}/weddings/${created.id}`);
+        const nextUrl = targetDraft.desiredPlan
+          ? `${SITE_LINKS.dashboard}/weddings/${created.id}?upgrade=${targetDraft.desiredPlan}`
+          : `${SITE_LINKS.dashboard}/weddings/${created.id}`;
+        router.replace(nextUrl);
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
-          window.location.assign("/auth/login?returnTo=/tao-thiep/luu");
+          window.location.assign(
+            buildLoginHref("/tao-thiep/luu", {
+              inAppBrowser: isEmbeddedInAppBrowser(),
+            }),
+          );
           return;
         }
         if (err instanceof ApiError && err.status === 409) {
@@ -237,7 +290,82 @@ export function SaveDraftPageClient({ userEmail }: SaveDraftPageClientProps) {
     <div className="landing-theme min-h-screen-dvh bg-bg text-text">
       <LandingNavbar isAuthenticated userEmail={userEmail} />
 
-      <main className="mx-auto max-w-xl px-4 py-14 sm:px-6">
+      <main className="mx-auto max-w-xl px-4 py-14 sm:px-6 space-y-5">
+        {inAppBrowser && (
+          emailOtpEnabled ? (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-xs text-emerald-950">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              <div className="space-y-2">
+                <p className="leading-relaxed">
+                  Đang mở trong Zalo/Facebook: Bạn có thể đăng nhập nhanh bằng{" "}
+                  <strong>mã xác nhận 6 số qua Email</strong> ngay tại đây mà không cần thoát ứng dụng.
+                </p>
+                {isAndroidUa && androidIntentUrl ? (
+                  <a
+                    href={androidIntentUrl}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-[11px] font-semibold text-emerald-900 transition hover:bg-emerald-100"
+                  >
+                    <span>Mở bằng Chrome (1 chạm)</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCopyExternalUrl}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-[11px] font-semibold text-emerald-900 transition hover:bg-emerald-100"
+                  >
+                    {copiedPageUrl ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                        <span>Đã sao chép link · Dán vào Safari</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Sao chép link mở Safari</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <div className="space-y-2">
+                <p className="font-semibold">Mở bằng Safari / Chrome để tiếp tục đăng nhập</p>
+                <p className="leading-relaxed text-amber-900">
+                  Google chặn đăng nhập trực tiếp trong trình duyệt của Zalo / Facebook. Nếu bị chuyển lại hoặc báo lỗi, hãy sao chép link trang này rồi dán vào Safari hoặc Chrome.
+                </p>
+                {isAndroidUa && androidIntentUrl ? (
+                  <a
+                    href={androidIntentUrl}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 transition hover:bg-amber-100"
+                  >
+                    <span>Mở bằng Chrome (1 chạm)</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCopyExternalUrl}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 transition hover:bg-amber-100"
+                  >
+                    {copiedPageUrl ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                        <span>Đã sao chép link · Dán vào Safari</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Sao chép link mở Safari</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        )}
         {phase === "saving" && (
           <Card className="space-y-4 p-8 text-center">
             <Loader2

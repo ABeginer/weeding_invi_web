@@ -34,6 +34,7 @@ import {
   type HkRevealPhase,
 } from "../shared/HongKongStandardCovers";
 import type { WeddingTemplateProps } from "../types";
+import { resolveDressColors } from "../shared/template-utils";
 
 /* ============================================================
    BẢNG MÀU CHÍNH THỨC: CỬU LONG HỶ YẾN (cuu-long-hy-yen)
@@ -95,11 +96,6 @@ const DEFAULT_STORY: WeddingStoryMilestone[] = [
 ];
 
 const ROMAN_ACTS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
-
-function getDressColors(data: TemplateData): string[] {
-  const source = data.dressCode?.filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color));
-  return source && source.length > 0 ? source.slice(0, 3) : DEFAULT_DRESS;
-}
 
 function getTimelineItems(data: TemplateData): WeddingTimelineItem[] {
   const items = data.timeline?.filter((item) => item.time.trim() || item.label.trim());
@@ -811,7 +807,7 @@ export function CuuLongHyYenTemplate({
   const groomParentsList = parseParents(data.couple.groomParents);
   const brideParentsList = parseParents(data.couple.brideParents);
 
-  const dressColors = getDressColors(data);
+  const dressColors = resolveDressColors(data, DEFAULT_DRESS);
   const timelineItems = getTimelineItems(data);
   const storyItems = getStoryItems(data);
   const hideCouplePhotos = Boolean(data.hideCouplePhotos);

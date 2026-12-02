@@ -7,8 +7,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
   Eye,
+  Heart,
   RotateCcw,
   Search,
+  Share2,
   SlidersHorizontal,
   X,
 } from "lucide-react";
@@ -39,10 +41,12 @@ export interface TemplateGridBrowserProps {
 
 const CATEGORY_TABS: { id: "all" | TemplateCategory; label: string }[] = [
   { id: "all", label: "Tất cả" },
+  { id: "k-minimalist", label: "K-Minimalist" },
+  { id: "scrapbook", label: "Scrapbook" },
+  { id: "hongkong", label: "Hongkong" },
   { id: "traditional", label: "Truyền thống" },
   { id: "romantic", label: "Lãng mạn" },
   { id: "minimal", label: "Tối giản" },
-  { id: "hongkong", label: "Hongkong" },
 ];
 
 type PlanFilter = "all" | "free" | "pro";
@@ -71,6 +75,12 @@ const VALID_CATEGORIES = new Set<string>(
 );
 const VALID_COLORS = new Set<string>(COLOR_SWATCHES.map((s) => s.id));
 const VALID_PLANS = new Set<string>(["free", "pro"]);
+const CEREMONY_QUERY_MAP: Record<string, string> = {
+  "vu-quy": "Vu Quy",
+  "thanh-hon": "Thành Hôn",
+  "bao-hy": "Báo Hỷ",
+};
+const FAVORITES_STORAGE_KEY = "inviwedd_favorite_templates_v1";
 
 function UrlFilterInitializer({
   onParams,
@@ -80,6 +90,7 @@ function UrlFilterInitializer({
     colorParam: string | null,
     planParam: string | null,
     queryParam: string | null,
+    favoriteIdsParam: string[] | null,
   ) => void;
 }) {
   const searchParams = useSearchParams();
@@ -91,7 +102,18 @@ function UrlFilterInitializer({
     const categoryParam = searchParams.get("category");
     const colorParam = searchParams.get("color");
     const planParam = searchParams.get("plan");
-    const queryParam = searchParams.get("q");
+    const ceremonyParam = searchParams.get("ceremony");
+    const queryParam =
+      searchParams.get("q") ||
+      (ceremonyParam ? CEREMONY_QUERY_MAP[ceremonyParam.toLowerCase()] ?? null : null);
+    const favRaw = searchParams.get("favorites");
+    const favoriteIdsParam = favRaw
+      ? favRaw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 30)
+      : null;
     const validCat =
       categoryParam && VALID_CATEGORIES.has(categoryParam) ? categoryParam : null;
     const validCol =
@@ -99,7 +121,7 @@ function UrlFilterInitializer({
     const validPlan =
       planParam && VALID_PLANS.has(planParam) ? planParam : null;
     const validQuery = queryParam ? queryParam : null;
-    onParams(validCat, validCol, validPlan, validQuery);
+    onParams(validCat, validCol, validPlan, validQuery, favoriteIdsParam);
   }, [searchParams, onParams]);
 
   return null;
@@ -126,6 +148,55 @@ export function TemplateGridBrowser({
   const [isMobileFilterOpen, setIsMobileFilterOpen] = React.useState(false);
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [failed, setFailed] = React.useState<Set<string>>(() => new Set());
+  const [favoriteIds, setFavoriteIds] = React.useState<Set<string>>(() => new Set());
+  const [onlyFavorites, setOnlyFavorites] = React.useState(false);
+  const [copiedFavoritesLink, setCopiedFavoritesLink] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const valid = parsed.filter((x): x is string => typeof x === "string");
+        if (valid.length > 0) {
+          setFavoriteIds((prev) => {
+            const merged = new Set(prev);
+            for (const id of valid) merged.add(id);
+            return merged;
+          });
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleFavorite = React.useCallback((templateId: string) => {
+    setFavoriteIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(templateId)) next.delete(templateId);
+      else next.add(templateId);
+      try {
+        window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(Array.from(next)));
+      } catch {
+        // ignore quota
+      }
+      return next;
+    });
+  }, []);
+
+  const handleShareFavorites = React.useCallback(async () => {
+    if (typeof window === "undefined" || favoriteIds.size === 0) return;
+    const shareUrl = `${window.location.origin}${SITE_LINKS.templates}?favorites=${encodeURIComponent(Array.from(favoriteIds).join(","))}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedFavoritesLink(true);
+      window.setTimeout(() => setCopiedFavoritesLink(false), 2500);
+    } catch {
+      // ignore clipboard errors
+    }
+  }, [favoriteIds]);
   const prefetchedDemoUrlsRef = React.useRef<Set<string>>(new Set());
 
   const handleMobileCardPrefetch = React.useCallback(
@@ -149,11 +220,20 @@ export function TemplateGridBrowser({
       colorParam: string | null,
       planParam: string | null,
       queryParam: string | null,
+      favoriteIdsParam: string[] | null,
     ) => {
       if (categoryParam) setCategory(categoryParam as TemplateCategory);
       if (colorParam) setColor(colorParam as TemplateColorGroup);
       if (planParam && VALID_PLANS.has(planParam)) setPlanFilter(planParam as PlanFilter);
       if (queryParam) setQuery(queryParam);
+      if (favoriteIdsParam && favoriteIdsParam.length > 0) {
+        setFavoriteIds((prev) => {
+          const merged = new Set(prev);
+          for (const id of favoriteIdsParam) merged.add(id);
+          return merged;
+        });
+        setOnlyFavorites(true);
+      }
       setUrlReady(true);
     },
     [],
@@ -213,6 +293,7 @@ export function TemplateGridBrowser({
     setColor(null);
     setPlanFilter("all");
     setQuery("");
+    setOnlyFavorites(false);
   };
 
   const filtered = React.useMemo(() => {
@@ -239,6 +320,10 @@ export function TemplateGridBrowser({
           if (category === "minimal" && !haystack.includes("tối giản") && !haystack.includes("mộc"))
             return false;
           if (category === "hongkong" && !haystack.includes("hương cảng") && !haystack.includes("hỷ yến"))
+            return false;
+          if (category === "k-minimalist" && !haystack.includes("k-minimalist"))
+            return false;
+          if (category === "scrapbook" && !haystack.includes("scrapbook"))
             return false;
         }
       }
@@ -275,6 +360,11 @@ export function TemplateGridBrowser({
         return false;
       }
 
+      // 3b. Favorites shortlist filter
+      if (onlyFavorites && !favoriteIds.has(template.id)) {
+        return false;
+      }
+
       // 4. Search query
       if (needle) {
         const searchable = [
@@ -294,7 +384,7 @@ export function TemplateGridBrowser({
     // Ưu tiên mẫu Standard / trả phí (rank 0) lên đầu danh sách, sau đó mới tới Free (rank 1), giữ nguyên thứ tự gốc trong từng nhóm
     const getPlanRank = (plan: CollectionTemplate["plan"]) => (plan === "free" ? 1 : 0);
     return matched.sort((a, b) => getPlanRank(a.plan) - getPlanRank(b.plan));
-  }, [category, color, planFilter, query, templates]);
+  }, [category, color, favoriteIds, onlyFavorites, planFilter, query, templates]);
 
   const active = templates.find((template) => template.id === openId) ?? null;
 
@@ -306,7 +396,7 @@ export function TemplateGridBrowser({
       {/* =========================================================================
           Sticky Discovery & Filter Navigation
       ========================================================================= */}
-      <div className="sticky top-[56px] z-30 -mx-4 border-b border-[#E8E2D9] bg-[#FAF8F5]/95 px-4 py-2.5 backdrop-blur-md transition-all sm:-mx-6 sm:px-6 sm:py-3.5 lg:-mx-8 lg:px-8">
+      <div className="sticky top-[64px] z-30 -mx-4 border-b border-[#E8E2D9] bg-[#FAF8F5]/95 px-4 py-2.5 md:backdrop-blur-md transition-all sm:-mx-6 sm:px-6 sm:py-3.5 lg:-mx-8 lg:px-8">
         <div className="mx-auto max-w-7xl">
           {/* MOBILE CONTROL BAR (< 640px) */}
           <div className="flex items-center gap-2 sm:hidden">
@@ -314,22 +404,17 @@ export function TemplateGridBrowser({
             <button
               type="button"
               onClick={() => setIsMobileFilterOpen((prev) => !prev)}
-              className={`flex-1 inline-flex h-9.5 items-center justify-between rounded-full border px-4 text-xs font-medium transition-all ${activeFilterCount > 0 || isMobileFilterOpen
+              className={`flex-1 inline-flex h-10 items-center justify-between rounded-full border px-4 text-xs font-medium transition-all ${activeFilterCount > 0 || isMobileFilterOpen
                 ? "border-[#7A1C24] bg-[#7A1C24] text-white shadow-xs"
                 : "border-[#E8E2D9] bg-white text-[#1F1D1A] hover:border-[#B89B72]"
                 }`}
             >
               <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Bộ lọc</span>
               </span>
               {activeFilterCount > 0 && (
-                <span
-                  className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold ${isMobileFilterOpen
-                    ? "bg-white text-[#7A1C24]"
-                    : "bg-[#7A1C24] text-white"
-                    }`}
-                >
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-[#7A1C24]">
                   {activeFilterCount}
                 </span>
               )}
@@ -346,15 +431,16 @@ export function TemplateGridBrowser({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Tìm mẫu..."
-                className="h-9.5 w-full rounded-full border border-[#E8E2D9] bg-white pr-3 pl-8 text-xs text-[#1F1D1A] outline-none transition-colors placeholder:text-[#6B655E]/60 focus:border-[#7A1C24]"
+                className="h-10 w-full rounded-full border border-[#E8E2D9] bg-white pr-9 pl-8 text-base text-[#1F1D1A] outline-none transition-colors placeholder:text-[#6B655E]/60 focus:border-[#7A1C24]"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#6B655E] hover:text-[#1F1D1A]"
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute top-1/2 right-1 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#6B655E] hover:bg-[#F4EFEA] hover:text-[#1F1D1A]"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -365,9 +451,10 @@ export function TemplateGridBrowser({
                 type="button"
                 onClick={handleResetFilters}
                 title="Đặt lại bộ lọc"
-                className="flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-full border border-[#E8E2D9] bg-white text-[#7A1C24] hover:bg-[#F4EFEA]"
+                aria-label="Đặt lại bộ lọc"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8E2D9] bg-white text-[#7A1C24] hover:bg-[#F4EFEA]"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -389,7 +476,7 @@ export function TemplateGridBrowser({
                           key={tab.id}
                           type="button"
                           onClick={() => setCategory(tab.id)}
-                          className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all ${isActive
+                          className={`min-h-[40px] rounded-full px-3.5 py-2 text-xs font-medium transition-all ${isActive
                             ? "bg-[#7A1C24] text-white shadow-xs"
                             : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#1F1D1A]/80 hover:bg-[#F4EFEA]"
                             }`}
@@ -453,10 +540,10 @@ export function TemplateGridBrowser({
                             setPlanFilter(isActive && tab.id !== "all" ? "all" : tab.id)
                           }
                           className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${isStandardActive
-                              ? "border border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488] shadow-xs"
-                              : isActive
-                                ? "bg-[#7A1C24] text-white shadow-xs"
-                                : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#1F1D1A]/80 hover:bg-[#F4EFEA]"
+                            ? "border border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488] shadow-xs"
+                            : isActive
+                              ? "bg-[#7A1C24] text-white shadow-xs"
+                              : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#1F1D1A]/80 hover:bg-[#F4EFEA]"
                             }`}
                         >
                           {tab.label}
@@ -527,39 +614,70 @@ export function TemplateGridBrowser({
               </div>
             </div>
 
-            {/* Row 2: Color Swatches & Counter */}
-            <div className="flex items-center justify-between border-t border-[#E8E2D9]/60 pt-2.5">
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-[#6B655E]">Màu chủ đạo:</span>
-                <div className="flex items-center gap-2">
-                  {COLOR_SWATCHES.map((swatch) => {
-                    const isSelected = color === swatch.id;
-                    return (
+            {/* Row 2: Color Swatches + Plan Tier + Counter (merged from 2 rows into 1) */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E2D9]/60 pt-2.5">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs text-[#6B655E]">Màu chủ đạo:</span>
+                  <div className="flex items-center gap-2">
+                    {COLOR_SWATCHES.map((swatch) => {
+                      const isSelected = color === swatch.id;
+                      return (
+                        <button
+                          key={swatch.id}
+                          type="button"
+                          title={swatch.label}
+                          aria-label={`Lọc màu ${swatch.label}`}
+                          onClick={() => setColor(isSelected ? null : swatch.id)}
+                          className={`relative flex h-5.5 w-5.5 cursor-pointer items-center justify-center rounded-full border border-black/15 transition-transform hover:scale-110 ${isSelected ? "ring-2 ring-[#7A1C24] ring-offset-1 scale-110" : ""
+                            }`}
+                          style={{ backgroundColor: swatch.hex }}
+                        >
+                          {isSelected && (
+                            <Check className="h-3 w-3 text-white drop-shadow-xs" />
+                          )}
+                        </button>
+                      );
+                    })}
+                    {color && (
                       <button
-                        key={swatch.id}
                         type="button"
-                        title={swatch.label}
-                        aria-label={`Lọc màu ${swatch.label}`}
-                        onClick={() => setColor(isSelected ? null : swatch.id)}
-                        className={`relative flex h-5.5 w-5.5 cursor-pointer items-center justify-center rounded-full border border-black/15 transition-transform hover:scale-110 ${isSelected ? "ring-2 ring-[#7A1C24] ring-offset-1 scale-110" : ""
-                          }`}
-                        style={{ backgroundColor: swatch.hex }}
+                        onClick={() => setColor(null)}
+                        className="ml-1 text-[11px] text-[#6B655E] hover:text-[#7A1C24] underline"
                       >
-                        {isSelected && (
-                          <Check className="h-3 w-3 text-white drop-shadow-xs" />
-                        )}
+                        Bỏ màu
                       </button>
-                    );
-                  })}
-                  {color && (
-                    <button
-                      type="button"
-                      onClick={() => setColor(null)}
-                      className="ml-1 text-[11px] text-[#6B655E] hover:text-[#7A1C24] underline"
-                    >
-                      Bỏ chọn màu
-                    </button>
-                  )}
+                    )}
+                  </div>
+                </div>
+
+                <span className="hidden h-4 w-px bg-[#E8E2D9] lg:inline-block" aria-hidden="true" />
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[#6B655E]">Hạng:</span>
+                  <div className="flex items-center gap-1.5">
+                    {PLAN_FILTER_TABS.map((tab) => {
+                      const isActive = planFilter === tab.id;
+                      const isStandardActive = isActive && tab.id === "pro";
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() =>
+                            setPlanFilter(isActive && tab.id !== "all" ? "all" : tab.id)
+                          }
+                          className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-all ${isStandardActive
+                            ? "border border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488] shadow-xs"
+                            : isActive
+                              ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
+                              : "border border-[#E8E2D9] bg-white text-[#1F1D1A]/80 hover:border-[#B89B72] hover:bg-[#F4EFEA]"
+                            }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -570,45 +688,6 @@ export function TemplateGridBrowser({
                   {filtered.length}
                 </span>{" "}
                 mẫu thiệp
-              </div>
-            </div>
-
-            {/* Row 3: Plan Tier Filter */}
-            <div className="flex items-center justify-between border-t border-[#E8E2D9]/60 pt-2.5">
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-[#6B655E]">Hạng thiệp:</span>
-                <div className="flex items-center gap-1.5">
-                  {PLAN_FILTER_TABS.map((tab) => {
-                    const isActive = planFilter === tab.id;
-                    const isStandardActive = isActive && tab.id === "pro";
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() =>
-                          setPlanFilter(isActive && tab.id !== "all" ? "all" : tab.id)
-                        }
-                        className={`cursor-pointer whitespace-nowrap rounded-full px-3.5 py-1 text-xs font-medium transition-all ${isStandardActive
-                            ? "border border-[#C8AD7F] bg-[#1F1D1A] text-[#F2D488] shadow-xs"
-                            : isActive
-                              ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
-                              : "border border-[#E8E2D9] bg-white text-[#1F1D1A]/80 hover:border-[#B89B72] hover:bg-[#F4EFEA]"
-                          }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                  {planFilter !== "all" && (
-                    <button
-                      type="button"
-                      onClick={() => setPlanFilter("all")}
-                      className="ml-1 cursor-pointer text-[11px] text-[#6B655E] hover:text-[#7A1C24] underline"
-                    >
-                      Bỏ chọn hạng
-                    </button>
-                  )}
-                </div>
               </div>
             </div>
           </div>
@@ -643,19 +722,52 @@ export function TemplateGridBrowser({
            - Desktop (>= 640px): 2-4 columns lookbook cards
         */
         <div className="py-4 sm:py-8">
-          {/* Mobile Counter */}
-          <div className="mb-2 px-1 text-right text-[11px] text-[#6B655E] sm:hidden">
-            Hiển thị <span className="font-semibold text-[#1F1D1A]">{filtered.length}</span> mẫu
+          {/* Thanh lọc Yêu thích nhanh + Chia sẻ shortlist cho người yêu / bố mẹ */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOnlyFavorites((v) => !v)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${onlyFavorites
+                    ? "border-[#7A1C24] bg-[#7A1C24] text-white font-semibold"
+                    : "border-[#E8E2D9] bg-white text-[#4A453E] hover:border-[#7A1C24]/40"
+                  }`}
+              >
+                <Heart
+                  className={`h-3.5 w-3.5 ${onlyFavorites || favoriteIds.size > 0 ? "fill-current" : ""}`}
+                  aria-hidden="true"
+                />
+                <span>Mẫu yêu thích ({favoriteIds.size})</span>
+              </button>
+              {favoriteIds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleShareFavorites()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-3 py-1.5 text-xs font-medium text-[#7A1C24] transition-colors hover:bg-[#FAF8F5]"
+                >
+                  {copiedFavoritesLink ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                  ) : (
+                    <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {copiedFavoritesLink
+                      ? "Đã chép link gửi người thân"
+                      : "Chia sẻ danh sách yêu thích"}
+                  </span>
+                </button>
+              )}
+            </div>
+            <div className="text-[11px] text-[#6B655E] sm:hidden">
+              Hiển thị <span className="font-semibold text-[#1F1D1A]">{filtered.length}</span> mẫu
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 sm:gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {filtered.map((template, index) => {
               const isEager = index < 2;
               const isHighPriority = index === 0;
-              const coverImg = getCoverImageResponsive(
-                template.previewImage,
-                template.kind,
-              );
+              const coverImg = getCoverImageResponsive(template.previewImage);
               const createUrl = `${SITE_LINKS.createWedding}?template=${encodeURIComponent(
                 template.id,
               )}`;
@@ -664,6 +776,11 @@ export function TemplateGridBrowser({
               return (
                 <div
                   key={template.id}
+                  style={
+                    index >= 8
+                      ? { contentVisibility: "auto", containIntrinsicSize: "auto 320px" }
+                      : undefined
+                  }
                   onPointerDown={() => handleMobileCardPrefetch(demoUrl)}
                   onTouchStart={() => handleMobileCardPrefetch(demoUrl)}
                   onClick={() => {
@@ -714,6 +831,33 @@ export function TemplateGridBrowser({
                         </p>
                       </div>
                     )}
+
+                    {/* Nút Yêu thích (Top-right) */}
+                    <button
+                      type="button"
+                      aria-label={
+                        favoriteIds.has(template.id)
+                          ? `Bỏ lưu mẫu ${template.name}`
+                          : `Lưu mẫu ${template.name} vào danh sách yêu thích`
+                      }
+                      aria-pressed={favoriteIds.has(template.id)}
+                      onTouchStart={(e) => e.stopPropagation()}
+                      onTouchEnd={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFavorite(template.id);
+                      }}
+                      className={`pointer-events-auto absolute top-2 right-2 z-20 flex h-8 w-8 cursor-pointer touch-manipulation select-none items-center justify-center rounded-full border shadow-xs transition-colors sm:top-2.5 sm:right-2.5 ${favoriteIds.has(template.id)
+                          ? "border-[#7A1C24] bg-[#7A1C24] text-white"
+                          : "border-white/70 bg-white/90 text-[#6B655E] hover:text-[#7A1C24]"
+                        }`}
+                    >
+                      <Heart
+                        className={`h-3.5 w-3.5 ${favoriteIds.has(template.id) ? "fill-current" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </button>
 
                     {/* Plan Badge (Top-left) */}
                     {template.plan !== "free" && (

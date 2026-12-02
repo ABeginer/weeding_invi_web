@@ -2,6 +2,7 @@ import { authRoute, fail, json, readBody, text } from "@/lib/server/http";
 import { toGift, type GiftRow } from "@/lib/server/mappers";
 import { isPaid } from "@/lib/server/owner";
 import { fetchAllRows } from "@/lib/server/pagination";
+import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/supabase";
 import { isUuid } from "@/lib/server/validate";
 import { getOwnedWedding } from "@/lib/server/weddings";
@@ -42,11 +43,24 @@ export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   return json({ items, totals });
 });
 
+const MAX_GIFTS_HARD_CAP = 5000;
+
 export const POST = authRoute<Ctx>(async (req, user, { params }) => {
+  const limited = rateLimit(req, "gifts-create", 30, 60_000);
+  if (!limited.ok) return tooManyRequests(limited);
+
   const { id } = await params;
   const wedding = await getOwnedWedding(id, user.id);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!isPaid(wedding.plan)) return fail(PLAN_LOCKED_MESSAGE, 403);
+
+  const { count: currentGiftCount } = await db()
+    .from("gifts")
+    .select("id", { count: "exact", head: true })
+    .eq("wedding_id", wedding.id);
+  if ((currentGiftCount ?? 0) >= MAX_GIFTS_HARD_CAP) {
+    return fail(`Sổ mừng đã đạt giới hạn tối đa ${MAX_GIFTS_HARD_CAP} khoản.`, 403);
+  }
 
   const body = await readBody(req);
   const giverName = text(body?.giverName, 100);

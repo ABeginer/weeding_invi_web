@@ -1,23 +1,28 @@
 import type { Metadata } from "next";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { toAbsoluteSiteUrl } from "@/config/site";
-import { DesignerInvitation } from "@/components/designer/designer-invitation";
-import type { DesignerCanvasContent } from "@/components/ops/designer-types";
 import { InvitationDesktopStage } from "@/components/invitation/InvitationDesktopStage";
-import { buildDesignerInviteValues } from "@/lib/designer-invite";
-import { formatWeddingDateParts } from "@/lib/utils";
+import { TrialBadgePill } from "@/components/invitation/TrialBadgePill";
+import { TrialSoftLockScreen } from "@/components/invitation/TrialSoftLockScreen";
+import { isLikelyCrawler, trackPublicWeddingView } from "@/lib/server/invite-limits";
 import { getPublicWeddingBySlug } from "@/lib/server/public-wedding";
+import {
+  getWeddingTrialState,
+  shouldCountViewForVisitor,
+  TRIAL_PUBLIC_VIEW_LIMIT,
+} from "@/lib/server/trial";
+import { formatWeddingDateParts } from "@/lib/utils";
 import { toTemplateData } from "@/lib/wedding-data";
 import { getTemplateMeta } from "@/templates/registry";
 import { LiveTemplateRenderer } from "@/templates/LiveTemplateRenderer";
 
 export const dynamic = "force-dynamic";
 
-// metadata + page dùng chung một lần đọc DB; /w cũng hỗ trợ mẫu designer.
-const getWeddingBySlug = cache((slug: string) =>
-  getPublicWeddingBySlug(slug, { includeDesignerTemplate: true }),
-);
+// metadata + page dùng chung một lần đọc DB trong cùng request.
+const getWeddingBySlug = cache((slug: string) => getPublicWeddingBySlug(slug));
 
 function inferOgImageType(url: string): string | undefined {
   const lower = url.toLowerCase().split("?")[0];
@@ -35,16 +40,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const wedding = await getWeddingBySlug(slug).catch(() => null);
 
-  if (!wedding || wedding.plan === "free") {
+  if (!wedding) {
     return {
-      title: wedding ? "Thiệp cưới trực tuyến | Inviwedd" : "Không tìm thấy thiệp cưới",
+      title: "Không tìm thấy thiệp cưới",
       robots: { index: false, follow: false },
     };
   }
 
+  const trialState = getWeddingTrialState(wedding);
   const templateData = toTemplateData({
     templateId: wedding.templateId,
-    plan: wedding.plan,
+    plan: trialState.effectivePlan,
     weddingSlug: wedding.slug,
     content: wedding.content,
     events: wedding.events,
@@ -77,14 +83,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: pageUrl,
       images: ogImageUrl
         ? [
-            {
-              url: ogImageUrl,
-              width: 1200,
-              height: 630,
-              type: inferOgImageType(ogImageUrl),
-              alt: title,
-            },
-          ]
+          {
+            url: ogImageUrl,
+            width: 1200,
+            height: 630,
+            type: inferOgImageType(ogImageUrl),
+            alt: title,
+          },
+        ]
         : undefined,
     },
     twitter: {
@@ -104,86 +110,104 @@ export default async function PublicWeddingPage({ params }: PageProps) {
     notFound();
   }
 
-  if (wedding.plan === "free") {
+  let trialState = getWeddingTrialState(wedding);
+
+  // Thiệp thứ 2 (tách từ thiệp chính) chưa thanh toán phụ phí +39.000đ: khóa mềm link công khai
+  if (wedding.parentWeddingId && wedding.plan === "free") {
     return (
-      <main className="flex min-h-screen-dvh items-center justify-center bg-bg px-4 py-10 text-center text-text">
-        <div className="max-w-md rounded-2xl border border-border bg-surface p-6 shadow-sm">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-accent-text">
-            Thiệp mời trực tuyến
-          </p>
-          <h1 className="mt-2 font-display text-2xl font-semibold">
-            Link công khai chỉ dành cho gói Standard &amp; Pro
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-text-muted">
-            Thiệp miễn phí được chia sẻ bằng link riêng cho từng khách mời.
-            Vui lòng mở link riêng mà cô dâu chú rể đã gửi cho bạn.
-          </p>
-        </div>
-      </main>
+      <TrialSoftLockScreen
+        reason="time"
+        groomName={wedding.content.couple.groomName}
+        brideName={wedding.content.couple.brideName}
+      />
     );
   }
 
-  if (wedding.designerTemplate) {
-    const values = buildDesignerInviteValues({
-      groomName: wedding.content.couple.groomName,
-      brideName: wedding.content.couple.brideName,
-      dateLabel: formatWeddingDateParts(wedding.content.date).dotDate,
-      dateIso: wedding.content.date,
-      events: wedding.events,
-      guestName: null,
-      salutation: "Trân trọng kính mời",
-      designerFields: wedding.content.designerFields,
-      hasGifts: Boolean(
-        wedding.content.gift?.groomAccountNumber ||
-        wedding.content.gift?.brideAccountNumber,
-      ),
-      hasPhotos: Boolean(wedding.photos?.length),
-      photoCount: wedding.photos?.length ?? 0,
-      hasMusic: true,
-      musicTitle: "Nhạc nền",
-      musicUrl: "/media/wedding.mp3",
-    });
-    const designerData = toTemplateData({
-      templateId: wedding.templateId,
-      plan: wedding.plan,
-      weddingSlug: wedding.slug,
-      content: wedding.content,
-      events: wedding.events,
-      photos: wedding.photos,
-    });
-    const coverPhoto =
-      wedding.photos.find((p) => p.kind === "og")?.url ??
-      designerData.photos.heroUrl ??
-      designerData.photos.gallery[0]?.url ??
-      null;
-    const coupleLabel = `${wedding.content.couple.groomName} & ${wedding.content.couple.brideName}`;
-
+  if (trialState.mode === "trial_expired_time") {
     return (
-      <InvitationDesktopStage
-        coverPhotoUrl={coverPhoto}
-        coupleLabel={coupleLabel}
-        hasMusic={true}
-        musicTitle="Nhạc nền"
-      >
-        <DesignerInvitation
-          canvas={
-            wedding.designerTemplate.canvas as unknown as DesignerCanvasContent
+      <TrialSoftLockScreen
+        reason="time"
+        groomName={wedding.content.couple.groomName}
+        brideName={wedding.content.couple.brideName}
+      />
+    );
+  }
+
+  if (trialState.mode === "trial_expired_views") {
+    return (
+      <TrialSoftLockScreen
+        reason="views"
+        groomName={wedding.content.couple.groomName}
+        brideName={wedding.content.couple.brideName}
+      />
+    );
+  }
+
+  // Đếm lượt xem link chung cho bản dùng thử Standard (không tính crawler Zalo/Facebook/OG & khử trùng lặp 10 phút/IP)
+  if (trialState.mode === "trial_active") {
+    const reqHeaders = await headers();
+    const userAgent = reqHeaders.get("user-agent");
+    const viewerIp =
+      reqHeaders.get("cf-connecting-ip") ??
+      reqHeaders.get("x-real-ip") ??
+      reqHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+      "unknown";
+    if (!isLikelyCrawler(userAgent) && shouldCountViewForVisitor("public-w", wedding.id, viewerIp)) {
+      if (trialState.publicViewsUsed < TRIAL_PUBLIC_VIEW_LIMIT - 2) {
+        // Còn xa ngưỡng khóa 50 lượt: chạy nền qua ctx.waitUntil để không chặn TTFB SSR
+        const trackPromise = trackPublicWeddingView(
+          wedding.id,
+          TRIAL_PUBLIC_VIEW_LIMIT,
+        ).catch(() => undefined);
+        try {
+          const cf = getCloudflareContext();
+          if (cf?.ctx?.waitUntil) {
+            cf.ctx.waitUntil(trackPromise);
+          } else {
+            void trackPromise;
           }
-          values={values}
-          coupleLabel={coupleLabel}
-          data={designerData}
-          weddingSlug={wedding.slug}
-          invitationMode="public"
-          plan={wedding.plan}
-          overrides={wedding.content.designerOverrides}
-        />
-      </InvitationDesktopStage>
-    );
+        } catch {
+          void trackPromise;
+        }
+        trialState = {
+          ...trialState,
+          publicViewsUsed: trialState.publicViewsUsed + 1,
+        };
+      } else {
+        const viewResult = await trackPublicWeddingView(
+          wedding.id,
+          TRIAL_PUBLIC_VIEW_LIMIT,
+        ).catch(() => ({ allowed: true, viewCount: trialState.publicViewsUsed }));
+
+        if (!viewResult.allowed) {
+          return (
+            <TrialSoftLockScreen
+              reason="views"
+              groomName={wedding.content.couple.groomName}
+              brideName={wedding.content.couple.brideName}
+            />
+          );
+        }
+
+        // Lượt xem thứ 50 (allowed === true) vẫn giữ nguyên trạng thái trial_active
+        // để khách thứ 50 xem trọn vẹn; lượt thứ 51 mới kích hoạt khóa mềm.
+        trialState = {
+          ...trialState,
+          publicViewsUsed: viewResult.viewCount,
+        };
+      }
+    }
   }
+
+  const effectivePlan = trialState.effectivePlan;
+  const trialPill =
+    trialState.mode === "trial_active" ? (
+      <TrialBadgePill daysRemaining={trialState.daysRemaining} />
+    ) : null;
 
   const templateData = toTemplateData({
     templateId: wedding.templateId,
-    plan: wedding.plan,
+    plan: effectivePlan,
     weddingSlug: wedding.slug,
     content: wedding.content,
     events: wedding.events,
@@ -198,18 +222,21 @@ export default async function PublicWeddingPage({ params }: PageProps) {
   const coupleLabel = `${wedding.content.couple.groomName} & ${wedding.content.couple.brideName}`;
 
   return (
-    <InvitationDesktopStage
-      coverPhotoUrl={coverPhoto}
-      coupleLabel={coupleLabel}
-      hasMusic={Boolean(templateData.music?.src)}
-      musicTitle={templateData.music?.title}
-    >
-      <LiveTemplateRenderer
-        templateId={wedding.templateId}
-        data={templateData}
-        weddingSlug={wedding.slug}
-        invitationMode="public"
-      />
-    </InvitationDesktopStage>
+    <>
+      {trialPill}
+      <InvitationDesktopStage
+        coverPhotoUrl={coverPhoto}
+        coupleLabel={coupleLabel}
+        hasMusic={Boolean(templateData.music?.src)}
+        musicTitle={templateData.music?.title}
+      >
+        <LiveTemplateRenderer
+          templateId={wedding.templateId}
+          data={templateData}
+          weddingSlug={wedding.slug}
+          invitationMode="public"
+        />
+      </InvitationDesktopStage>
+    </>
   );
 }

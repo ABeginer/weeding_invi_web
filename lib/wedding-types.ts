@@ -27,21 +27,6 @@ export type WeddingGiftInfo = {
   brideAccountNumber: string;
 };
 
-export type DesignerElementOverride = {
-  xPct?: number;
-  yPct?: number;
-  wPct?: number;
-  hPct?: number;
-  text?: string;
-  color?: string;
-  fontSize?: number;
-  radius?: number;
-  imageUrl?: string;
-  imageScale?: number;
-  imageX?: number;
-  imageY?: number;
-};
-
 export type WeddingTimelineItem = {
   id?: string;
   time: string;
@@ -77,10 +62,6 @@ export type WeddingContent = {
   groomPhotoId: string | null;
   bridePhotoId: string | null;
   gift: WeddingGiftInfo;
-  /** Ảnh/giá trị khách điền cho các field designer đánh dấu (key = element id). */
-  designerFields?: Record<string, string>;
-  /** Ghi đè theo từng thiệp: vị trí khung, chữ, ảnh, zoom/pan ảnh. */
-  designerOverrides?: Record<string, DesignerElementOverride>;
   dressCode?: string[];
   hiddenSections?: string[];
   sectionOrder?: string[];
@@ -113,6 +94,12 @@ export type WeddingContent = {
   photoModeration?: Record<string, "pending" | "approved" | "hidden">;
   sharePinEnabled?: boolean;
   sharePin?: string;
+  /** Link video Pre-wedding (YouTube / TikTok / Vimeo). */
+  preWeddingVideoUrl?: string;
+  /** Hiển thị nút "Xem Video Pre-wedding" bên dưới Album ảnh (mặc định true khi có link). */
+  showPreWeddingVideo?: boolean;
+  /** Gửi email thông báo qua Resend khi có khách xác nhận RSVP. */
+  notifyRsvpEmail?: boolean;
 };
 
 export type WeddingEvent = {
@@ -189,6 +176,8 @@ export type TemplateData = {
     brideQuote?: string;
   };
   mealMode: "meat" | "veg" | "both";
+  preWeddingVideoUrl?: string | null;
+  showPreWeddingVideo?: boolean;
   music: {
     src: string;
     title: string;
@@ -338,36 +327,6 @@ export const emptyGiftInfo = (): WeddingGiftInfo => ({
   brideAccountNumber: "",
 });
 
-const designerOverrideSchema = z.object({
-  xPct: z.number().min(0).max(100).optional(),
-  yPct: z.number().min(0).max(100).optional(),
-  wPct: z.number().min(1).max(100).optional(),
-  hPct: z.number().min(1).max(100).optional(),
-  text: z.string().max(2000).optional(),
-  color: z.string().max(40).optional(),
-  fontSize: z.number().min(8).max(120).optional(),
-  radius: z.number().min(0).max(100).optional(),
-  imageUrl: z
-    .string()
-    .max(2_000_000)
-    .refine(
-      (val) => {
-        if (!val) return true;
-        if (val.startsWith("/media/")) return true;
-        if (isValidHttpsUrl(val)) return true;
-        if (val.startsWith("data:image/") && !val.startsWith("data:image/svg+xml")) {
-          return true;
-        }
-        return false;
-      },
-      "URL ảnh chỉ chấp nhận https://, /media/ hoặc ảnh data URI (ngoại trừ svg+xml).",
-    )
-    .optional(),
-  imageScale: z.number().min(0.5).max(4).optional(),
-  imageX: z.number().min(-100).max(100).optional(),
-  imageY: z.number().min(-100).max(100).optional(),
-});
-
 export const weddingContentInputSchema = z.object({
   couple: z.object({
     groomName: z
@@ -419,14 +378,6 @@ export const weddingContentInputSchema = z.object({
   groomPhotoId: uuidOrNullSchema,
   bridePhotoId: uuidOrNullSchema,
   gift: weddingGiftInputSchema.optional().transform((val) => val ?? emptyGiftInfo()),
-  designerFields: z
-    .record(z.string().max(100), z.string().max(2000))
-    .refine((rec) => Object.keys(rec).length <= 100, "Tối đa 100 trường tùy chỉnh.")
-    .optional(),
-  designerOverrides: z
-    .record(z.string().max(100), designerOverrideSchema)
-    .refine((rec) => Object.keys(rec).length <= 100, "Tối đa 100 phần tử ghi đè.")
-    .optional(),
   dressCode: z.array(z.string().max(40)).max(3).optional(),
   hiddenSections: z.array(z.string().max(40)).max(20).optional(),
   sectionOrder: z.array(z.string().max(40)).max(20).optional(),
@@ -486,7 +437,18 @@ export const weddingContentInputSchema = z.object({
         year: z.string().trim().max(30).optional(),
         title: z.string().trim().max(120),
         content: z.string().trim().max(1000),
-        imageUrl: z.string().trim().max(1000).optional(),
+        imageUrl: z
+          .string()
+          .trim()
+          .max(1000)
+          .refine(
+            (val) =>
+              !val ||
+              val.startsWith("/media/weddings/") ||
+              /^https:\/\//i.test(val),
+            "Link ảnh kỷ niệm phải bắt đầu bằng https:// hoặc ảnh tải lên hệ thống.",
+          )
+          .optional(),
       }),
     )
     .max(10)
@@ -499,6 +461,18 @@ export const weddingContentInputSchema = z.object({
       brideQuote: z.string().trim().max(200).optional(),
     })
     .optional(),
+  preWeddingVideoUrl: z
+    .string()
+    .trim()
+    .max(500, "Link video tối đa 500 ký tự.")
+    .refine(
+      (val) => !val || /^https:\/\//i.test(val),
+      "Link video phải bắt đầu bằng https://",
+    )
+    .optional()
+    .or(z.literal("")),
+  showPreWeddingVideo: z.boolean().optional(),
+  notifyRsvpEmail: z.boolean().optional(),
 });
 
 export const weddingContentPatchSchema = z.object({

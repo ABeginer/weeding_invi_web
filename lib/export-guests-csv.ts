@@ -20,7 +20,9 @@ const STATUS_LABELS: Record<Guest["status"], string> = {
 };
 
 function escapeCsv(value: string | number | null | undefined): string {
-  const text = value === null || value === undefined ? "" : String(value);
+  const raw = value === null || value === undefined ? "" : String(value);
+  // Chống CSV Formula Injection khi mở bằng Microsoft Excel (=, +, -, @, TAB, CR)
+  const text = /^[\s\t\r]*[=+\-@]|^[\t\r]/.test(raw) ? `'${raw}` : raw;
   if (/["\n\r,;]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
   }

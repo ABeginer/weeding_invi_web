@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -31,7 +32,6 @@ import {
   ApiError,
   deletePhoto,
   reorderPhotos,
-  updateContent,
   uploadPhoto,
 } from "@/lib/api";
 import {
@@ -41,7 +41,6 @@ import {
   isRawImageFile,
 } from "@/lib/image/compress";
 import { createOgCoverImage } from "@/lib/image-compress";
-import type { DesignerImageField } from "@/lib/designer-fields";
 import type {
   PhotoKind,
   PhotoSlot,
@@ -52,15 +51,32 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { getTemplatePhotos } from "@/config/template-sections";
-import { TemplateLightboxModal } from "@/templates/shared/TemplateOverlays";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
-import { ImageCropDialog } from "./ImageCropDialog";
 import { LedMiniDemo } from "./LedMiniDemo";
-import { TableStandeeModal } from "./TableStandeeModal";
-import { VipFeatureModal } from "./VipFeatureModal";
+
+const TemplateLightboxModal = dynamic(
+  () =>
+    import("@/templates/shared/TemplateOverlays").then(
+      (m) => m.TemplateLightboxModal,
+    ),
+  { ssr: false },
+);
+const VipFeatureModal = dynamic(
+  () => import("./VipFeatureModal").then((m) => m.VipFeatureModal),
+  { ssr: false },
+);
+
+const ImageCropDialog = dynamic(
+  () => import("./ImageCropDialog").then((m) => m.ImageCropDialog),
+  { ssr: false },
+);
+const TableStandeeModal = dynamic(
+  () => import("./TableStandeeModal").then((m) => m.TableStandeeModal),
+  { ssr: false },
+);
 
 interface PhotosManagerProps {
   templateId?: string | null;
@@ -69,7 +85,6 @@ interface PhotosManagerProps {
   plan: WeddingPlan;
   content: WeddingContent;
   photos: WeddingPhoto[];
-  designerImageFields?: DesignerImageField[];
   ledToken?: string;
   onPhotosStateChange: (
     nextPhotos: WeddingPhoto[],
@@ -124,7 +139,6 @@ export function PhotosManager({
   plan,
   content,
   photos,
-  designerImageFields = [],
   ledToken,
   onPhotosStateChange,
 }: PhotosManagerProps) {
@@ -161,8 +175,6 @@ export function PhotosManager({
   const [copiedLedLink, setCopiedLedLink] = React.useState(false);
   const [failedAlbumUploads, setFailedAlbumUploads] = React.useState<FailedUploadItem[]>([]);
   const albumInputRef = React.useRef<HTMLInputElement | null>(null);
-  const [designerFieldBusy, setDesignerFieldBusy] = React.useState<string | null>(null);
-  const [designerFieldError, setDesignerFieldError] = React.useState<string | null>(null);
 
   const handleCopyLedLink = async () => {
     if (typeof window === "undefined") return;
@@ -186,48 +198,6 @@ export function PhotosManager({
     setCopiedLedLink(true);
     showToast("Đã sao chép link màn hình LED (kèm mã bảo mật)", "success");
     window.setTimeout(() => setCopiedLedLink(false), 2000);
-  };
-
-  const updateDesignerImage = async (key: string, value: string | null) => {
-    const next = { ...(content.designerFields ?? {}) };
-    if (value) next[key] = value;
-    else delete next[key];
-    const nextContent = { ...content, designerFields: next };
-    setDesignerFieldError(null);
-    try {
-      const saved = await updateContent(weddingId, { content: nextContent });
-      onPhotosStateChange(photos, saved.content);
-      showToast(value ? "Đã lưu ảnh cho mẫu thiết kế" : "Đã bỏ ảnh", "success");
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        window.location.assign("/auth/login");
-        return;
-      }
-      setDesignerFieldError(
-        error instanceof Error ? error.message : "Không lưu được ảnh.",
-      );
-    }
-  };
-
-  const handleDesignerImage = async (key: string, file: File) => {
-    setDesignerFieldError(null);
-    setDesignerFieldBusy(key);
-    try {
-      const compressed = await compressImage(file, "gallery");
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error("Không đọc được ảnh."));
-        reader.readAsDataURL(compressed.blob);
-      });
-      await updateDesignerImage(key, dataUrl);
-    } catch (error) {
-      setDesignerFieldError(
-        error instanceof Error ? error.message : "Không tải được ảnh.",
-      );
-    } finally {
-      setDesignerFieldBusy(null);
-    }
   };
 
   const [deletingTarget, setDeletingTarget] = React.useState<{
@@ -801,85 +771,6 @@ export function PhotosManager({
           Ảnh sẽ được nén tự động để tải nhanh hơn. Ảnh tối đa 10 MB.
         </p>
       </div>
-
-      {designerImageFields.length > 0 && (
-        <Card className="space-y-4 p-4 sm:p-6">
-          <div>
-            <h3 className="font-sans text-base font-semibold text-fg">
-              Ảnh theo mẫu thiết kế
-            </h3>
-            <p className="mt-0.5 text-xs text-fg-muted">
-              Designer đã đặt sẵn các ô ảnh này. Tải ảnh của bạn lên đúng nhãn;
-              ảnh sẽ được dùng trên thiệp khách.
-            </p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {designerImageFields.map((field) => {
-              const value = content.designerFields?.[field.key] ?? "";
-              const busy = designerFieldBusy === field.key;
-              return (
-                <div
-                  key={field.key}
-                  className="flex flex-col justify-between rounded-xl border border-border bg-bg p-3"
-                >
-                  <div>
-                    <p className="text-xs font-semibold text-fg">{field.label}</p>
-                    <div className="mt-2 overflow-hidden rounded-lg border border-border bg-surface-alt">
-                      {value ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={value}
-                          alt={field.label}
-                          className="aspect-[4/3] w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex aspect-[4/3] items-center justify-center text-[11px] text-fg-muted">
-                          Chưa có ảnh
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[11px] font-medium text-fg hover:border-accent/60">
-                      {busy ? (
-                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Upload className="h-3 w-3" aria-hidden="true" />
-                      )}
-                      {value ? "Đổi ảnh" : "Tải ảnh"}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="sr-only"
-                        disabled={busy}
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (file) void handleDesignerImage(field.key, file);
-                          event.target.value = "";
-                        }}
-                      />
-                    </label>
-                    {value && (
-                      <button
-                        type="button"
-                        onClick={() => updateDesignerImage(field.key, null)}
-                        className="text-[11px] text-fg-muted underline hover:text-danger-fg"
-                      >
-                        Bỏ ảnh
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {designerFieldError && (
-            <p role="alert" className="text-xs text-danger-fg">
-              {designerFieldError}
-            </p>
-          )}
-        </Card>
-      )}
 
       {/* 3 ảnh chính: Ảnh bìa, Chú rể, Cô dâu */}
       <Card className="space-y-4 p-4 sm:p-6">
@@ -1588,25 +1479,29 @@ export function PhotosManager({
         </div>
       </Dialog>
 
-      <TableStandeeModal
-        open={standeeModalOpen}
-        onClose={() => setStandeeModalOpen(false)}
-        weddingSlug={weddingSlug}
-        coupleTitle={
-          [content.couple?.groomName, content.couple?.brideName]
-            .filter(Boolean)
-            .join(" & ") || "Tiệc Cưới"
-        }
-        weddingDate={content.date}
-      />
+      {standeeModalOpen && (
+        <TableStandeeModal
+          open={standeeModalOpen}
+          onClose={() => setStandeeModalOpen(false)}
+          weddingSlug={weddingSlug}
+          coupleTitle={
+            [content.couple?.groomName, content.couple?.brideName]
+              .filter(Boolean)
+              .join(" & ") || "Tiệc Cưới"
+          }
+          weddingDate={content.date}
+        />
+      )}
 
-      <ImageCropDialog
-        file={cropRequest?.file ?? null}
-        aspect={cropRequest?.aspect ?? 3 / 4}
-        title={cropRequest?.title}
-        onCancel={() => setCropRequest(null)}
-        onConfirm={(cropped) => cropRequest?.onConfirm(cropped)}
-      />
+      {cropRequest && (
+        <ImageCropDialog
+          file={cropRequest.file}
+          aspect={cropRequest.aspect}
+          title={cropRequest.title}
+          onCancel={() => setCropRequest(null)}
+          onConfirm={(cropped) => cropRequest.onConfirm(cropped)}
+        />
+      )}
     </div>
   );
 }

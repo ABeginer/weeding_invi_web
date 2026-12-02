@@ -5,10 +5,12 @@ import { useUser } from "@auth0/nextjs-auth0";
 import { ArrowRight, Check, ExternalLink, Music2, Pause, Play, X } from "lucide-react";
 import { PLAN_LABELS, getTemplateFeatures, type TemplateFeature } from "@/config/template-features";
 import { SITE_LINKS } from "@/config/site";
+import { buildLoginHref } from "@/lib/auth-url";
+import { isEmbeddedInAppBrowser } from "@/lib/export-boarding-pass";
 import { globalAudio } from "@/lib/global-audio";
 import { saveCatalogReturnState } from "@/lib/demo-return";
 import { cn } from "@/lib/utils";
-import { findFrameScroller, frameOffsetMax, setFrameOffset } from "@/lib/frame-scroll";
+import { setFrameOffset } from "@/lib/frame-scroll";
 import { getTemplateMeta } from "@/templates/registry";
 import type { CollectionTemplate } from "./types";
 
@@ -93,6 +95,12 @@ export function TemplatePreviewDialog({
   const [closing, setClosing] = React.useState(false);
   const [paused, setPaused] = React.useState(false);
   const [liveReady, setLiveReady] = React.useState(false);
+  const [inAppBrowser, setInAppBrowser] = React.useState(false);
+
+  React.useEffect(() => {
+    const id = window.setTimeout(() => setInAppBrowser(isEmbeddedInAppBrowser()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
   const [iframeOpened, setIframeOpened] = React.useState(false);
   const [musicOn, setMusicOn] = React.useState(false);
   const pausedRef = React.useRef(false);
@@ -158,14 +166,12 @@ export function TemplatePreviewDialog({
     };
   }, [musicSrc]);
 
-  const baseLiveUrl =
-    template.embedUrl ??
-    (template.demoUrl ? `${template.demoUrl}?embed=1` : null);
+  const baseLiveUrl = template.demoUrl ? `${template.demoUrl}?embed=1` : null;
   const liveUrl = baseLiveUrl
     ? `${baseLiveUrl}${baseLiveUrl.includes("?") ? "&" : "?"}externalAudio=1`
     : null;
 
-  // Reset vị trí cuộn & đồng bộ thông điệp từ iframe (code template tự cuộn qua InvitationExperienceProvider)
+  // Reset vị trí cuộn & đồng bộ thông điệp từ iframe (tự cuộn qua InvitationExperienceProvider)
   React.useEffect(() => {
     currentOffsetRef.current = 0;
     const frame = liveFrameRef.current;
@@ -176,8 +182,9 @@ export function TemplatePreviewDialog({
   }, [liveUrl]);
 
   React.useEffect(() => {
-    if (!liveUrl || template.kind === "designer") return;
+    if (!liveUrl) return;
     const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
       if (event.data?.type === "inviwedd:demo:opened") {
         const opened = Boolean(event.data.opened);
         setIframeOpened(opened);
@@ -185,7 +192,7 @@ export function TemplatePreviewDialog({
           try {
             liveFrameRef.current?.contentWindow?.postMessage(
               { type: "inviwedd:preview:set-autoscroll", paused: true },
-              "*",
+              window.location.origin,
             );
           } catch { }
         }
@@ -199,71 +206,16 @@ export function TemplatePreviewDialog({
     };
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [liveUrl, template.kind]);
-
-  // Fallback cuộn tự động chỉ dành cho mẫu designer (không bọc InvitationExperienceProvider)
-  React.useEffect(() => {
-    if (template.kind !== "designer" || !liveUrl || !liveReady || paused) return;
-    const frame = liveFrameRef.current;
-    if (!frame) return;
-    let raf = 0;
-    let started = 0;
-    let scroller = findFrameScroller(frame);
-    const prevBehavior = scroller?.element.style.scrollBehavior;
-    if (scroller) {
-      scroller.element.style.scrollBehavior = "auto";
-    }
-    const startOffset = currentOffsetRef.current;
-    const tick = (now: number) => {
-      try {
-        if (!scroller) {
-          scroller = findFrameScroller(frame);
-          if (scroller) scroller.element.style.scrollBehavior = "auto";
-        }
-        const max = scroller ? scroller.max : frameOffsetMax(frame);
-        if (!max) {
-          raf = window.requestAnimationFrame(tick);
-          return;
-        }
-        const clampedStart = Math.min(startOffset, max);
-        const remaining = max - clampedStart;
-        if (remaining <= 1) {
-          currentOffsetRef.current = max;
-          return;
-        }
-        if (!started) started = now;
-        const fullDuration = Math.min(30_000, Math.max(12_000, max * 9));
-        const duration = Math.max(1_000, fullDuration * (remaining / max));
-        const progress = Math.min(1, (now - started) / duration);
-        const nextOffset = clampedStart + remaining * progress;
-        currentOffsetRef.current = nextOffset;
-        if (scroller) {
-          scroller.element.scrollTop = nextOffset;
-        } else {
-          setFrameOffset(frame, nextOffset);
-        }
-        if (progress < 1) raf = window.requestAnimationFrame(tick);
-      } catch {
-        raf = window.requestAnimationFrame(tick);
-      }
-    };
-    raf = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      if (scroller && prevBehavior !== undefined) {
-        scroller.element.style.scrollBehavior = prevBehavior;
-      }
-    };
-  }, [liveReady, liveUrl, paused, template.kind]);
+  }, [liveUrl]);
 
   const handleToggleAutoScroll = () => {
     const nextPaused = !paused;
     setPaused(nextPaused);
-    if (template.kind !== "designer" && liveFrameRef.current?.contentWindow && (iframeOpened || nextPaused)) {
+    if (liveFrameRef.current?.contentWindow && (iframeOpened || nextPaused)) {
       try {
         liveFrameRef.current.contentWindow.postMessage(
           { type: "inviwedd:preview:set-autoscroll", paused: nextPaused },
-          "*",
+          window.location.origin,
         );
       } catch { }
     }
@@ -315,13 +267,10 @@ export function TemplatePreviewDialog({
   const durationSec = Math.min(60, Math.max(12, Math.round(distance / 45)));
   const state = closing ? "closing" : "open";
 
-  const createPath =
-    template.kind === "designer"
-      ? `${SITE_LINKS.createWedding}?designerTemplate=${encodeURIComponent(template.id)}`
-      : `${SITE_LINKS.createWedding}?template=${encodeURIComponent(template.id)}`;
+  const createPath = `${SITE_LINKS.createWedding}?template=${encodeURIComponent(template.id)}`;
   const useHref = user
     ? createPath
-    : `/auth/login?returnTo=${encodeURIComponent(createPath)}`;
+    : buildLoginHref(createPath, { inAppBrowser });
 
   const snapshotStyle = {
     "--snapshot-distance": `${distance}px`,
@@ -381,7 +330,8 @@ export function TemplatePreviewDialog({
             ref={closeRef}
             type="button"
             onClick={requestClose}
-            className="inline-flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-full border border-[#E8E2D9] bg-white px-3 text-xs font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
+            aria-label="Đóng xem trước"
+            className="inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-full border border-[#E8E2D9] bg-white px-3 text-xs font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline ml-1">Đóng</span>
@@ -517,9 +467,19 @@ export function TemplatePreviewDialog({
               </div>
               {template.plan !== "free" && (
                 <p className="mt-2 text-center text-[11px] text-[#6B655E]">
-                  Xem trước miễn phí với tên &amp; ảnh của bạn · Cần gói{" "}
-                  <strong className="font-semibold text-[#7A1C24]">{planLabel}</strong>{" "}
-                  khi lưu &amp; xuất bản thiệp.
+                  {template.plan === "pro" ? (
+                    <>
+                      Trải nghiệm miễn phí mẫu{" "}
+                      <strong className="font-semibold text-[#7A1C24]">{planLabel}</strong>{" "}
+                      trong 5 ngày (tối đa 10 khách &amp; 50 lượt xem link chung).
+                    </>
+                  ) : (
+                    <>
+                      Xem trước miễn phí với tên &amp; ảnh của bạn · Cần gói{" "}
+                      <strong className="font-semibold text-[#7A1C24]">{planLabel}</strong>{" "}
+                      khi lưu &amp; xuất bản thiệp.
+                    </>
+                  )}
                 </p>
               )}
             </div>

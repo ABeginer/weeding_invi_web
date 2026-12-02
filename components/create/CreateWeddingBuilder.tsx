@@ -11,6 +11,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Copy,
   CreditCard,
   FileText,
   Image as ImageIcon,
@@ -23,20 +24,24 @@ import {
   Play,
   Trash2,
   Upload,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { useBrandTheme } from "@/components/theme/ThemeProvider";
-import { toDatetimeLocalVn } from "@/components/dashboard/WeddingInfoEditor";
+import { toDatetimeLocalVn } from "@/lib/date-input";
 import {
   getPlanLabel,
   getWeddingLimitMessage,
   isTemplateAllowedForPlan,
 } from "@/config/plans";
-import { SITE_LINKS } from "@/config/site";
+import { SITE_LINKS, ZALO_SUPPORT_URL } from "@/config/site";
+import {
+  buildAndroidChromeIntentUrl,
+  buildLoginHref,
+  isAndroidUserAgent,
+  isEmailOtpEnabled,
+} from "@/lib/auth-url";
+import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 import {
   ApiError,
-  assignDesignerTemplate,
   checkWeddingSlugAvailability,
   createEvent,
   createWedding,
@@ -44,6 +49,10 @@ import {
   syncMe,
   uploadPhoto,
 } from "@/lib/api";
+import {
+  clearDraftPhotos,
+  saveDraftPhotos,
+} from "@/lib/draft-photos-idb";
 import { globalAudio } from "@/lib/global-audio";
 import {
   compressImageToWebP,
@@ -57,7 +66,7 @@ import {
   toIsoPlus07,
   type WeddingPlan,
 } from "@/lib/types";
-import { cn, formatWeddingDateParts } from "@/lib/utils";
+import { cn, formatWeddingDateParts, getCoverImageResponsive } from "@/lib/utils";
 import {
   clearWeddingDraft,
   readWeddingDraft,
@@ -74,8 +83,8 @@ interface CreateWeddingBuilderProps {
   isAuthenticated: boolean;
   userEmail: string | null;
   initialTemplateId?: string;
-  initialDesignerTemplateId?: string;
   initialDate?: string;
+  initialPlan?: "pro" | "vip";
 }
 
 const DEFAULT_WEDDING_DATE_ISO = "2027-03-20T10:00:00+07:00";
@@ -171,8 +180,8 @@ export function CreateWeddingBuilder({
   isAuthenticated,
   userEmail,
   initialTemplateId,
-  initialDesignerTemplateId,
   initialDate,
+  initialPlan,
 }: CreateWeddingBuilderProps) {
   const router = useRouter();
   const { setSessionInfo, adoptAccountTheme } = useBrandTheme();
@@ -185,11 +194,6 @@ export function CreateWeddingBuilder({
   const [templateId, setTemplateId] = React.useState(() =>
     resolveInitialTemplateId(initialTemplateId),
   );
-  const [designerTemplateId, setDesignerTemplateId] = React.useState<string | undefined>(
-    initialDesignerTemplateId,
-  );
-  const [designerName, setDesignerName] = React.useState<string | null>(null);
-  const [designerPlan, setDesignerPlan] = React.useState<"free" | "pro" | "vip" | null>(null);
 
   // Tab 1: Info inputs
   const [groomName, setGroomName] = React.useState("");
@@ -199,6 +203,32 @@ export function CreateWeddingBuilder({
   const [quote, setQuote] = React.useState("");
   const [slug, setSlug] = React.useState("");
   const [slugManuallyEdited, setSlugManuallyEdited] = React.useState(false);
+  const [inAppBrowser, setInAppBrowser] = React.useState(false);
+  const [androidIntentUrl, setAndroidIntentUrl] = React.useState<string | null>(null);
+  const [isAndroidUa, setIsAndroidUa] = React.useState(false);
+  const [copiedBuilderLink, setCopiedBuilderLink] = React.useState(false);
+  const emailOtpEnabled = isEmailOtpEnabled();
+
+  React.useEffect(() => {
+    const id = window.setTimeout(() => {
+      setInAppBrowser(isEmbeddedInAppBrowser());
+      setIsAndroidUa(isAndroidUserAgent());
+      setAndroidIntentUrl(buildAndroidChromeIntentUrl(window.location.href));
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const handleCopyBuilderUrl = React.useCallback(async () => {
+    try {
+      const targetUrl = typeof window !== "undefined" ? window.location.href : "";
+      if (!targetUrl) return;
+      await navigator.clipboard.writeText(targetUrl);
+      setCopiedBuilderLink(true);
+      window.setTimeout(() => setCopiedBuilderLink(false), 2500);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn clipboard
+    }
+  }, []);
 
   // Parse initialDate param if provided (YYYY-MM-DD)
   const parsedInitialDateIso = React.useMemo(() => {
@@ -262,11 +292,10 @@ export function CreateWeddingBuilder({
   const [accountNumber, setAccountNumber] = React.useState("");
   const [accountName, setAccountName] = React.useState("");
 
-  // Role preview & audio
+  // Role preview
   const [selectedRole, setSelectedRole] = React.useState<(typeof ROLE_PREVIEWS)[number]>(
     ROLE_PREVIEWS[0],
   );
-  const [audioMuted, setAudioMuted] = React.useState(false);
 
   // Draft auto-save status
   const [autoSaveStatus, setAutoSaveStatus] = React.useState<"saved" | "saving">("saved");
@@ -309,7 +338,7 @@ export function CreateWeddingBuilder({
       setShowPreviewNudge(false);
       try {
         localStorage.setItem("inviwedd_seen_mobile_preview_hint", "1");
-      } catch {}
+      } catch { }
     }
   };
 
@@ -338,7 +367,7 @@ export function CreateWeddingBuilder({
           adoptAccountTheme(profile.theme);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     listWeddings()
       .then((weddings) => {
@@ -350,7 +379,7 @@ export function CreateWeddingBuilder({
 
         setReachedFreeLimit(!hasPaid && weddings.length >= FREE_PLAN_MAX_WEDDINGS);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       cancelled = true;
@@ -390,7 +419,7 @@ export function CreateWeddingBuilder({
 
   // Auto-save debounce (800ms) to localStorage
   React.useEffect(() => {
-    setAutoSaveStatus("saving");
+    setAutoSaveStatus((prev) => (prev === "saving" ? prev : "saving"));
     const timer = window.setTimeout(() => {
       const cleanGroom = groomName.trim();
       const cleanBride = brideName.trim();
@@ -399,7 +428,6 @@ export function CreateWeddingBuilder({
       if (cleanGroom || cleanBride || quote.trim()) {
         const draft = {
           templateId,
-          designerTemplateId,
           groomName: cleanGroom,
           brideName: cleanBride,
           date: isoDate,
@@ -428,7 +456,6 @@ export function CreateWeddingBuilder({
     brideName,
     brideParents,
     date,
-    designerTemplateId,
     eventAddress,
     eventLocation,
     groomName,
@@ -499,22 +526,15 @@ export function CreateWeddingBuilder({
     return () => window.clearTimeout(timer);
   }, [slug]);
 
-  // Iframe URL: Chỉ thay đổi khi chọn mẫu thiệp mới (templateId hoặc designerTemplateId).
+  // Iframe URL: Chỉ thay đổi khi chọn mẫu thiệp mới (templateId).
   // Toàn bộ nội dung chữ (tên, ngày, lời tựa) được đồng bộ thời gian thực qua postMessage, KHÔNG reload iframe.
-  const previewKey = designerTemplateId ?? templateId;
-  const [iframeSrc, setIframeSrc] = React.useState(() =>
-    designerTemplateId
-      ? `/ops/designer/${designerTemplateId}/preview`
-      : `/tao-thiep/preview?template=${encodeURIComponent(templateId)}`,
+  const [iframeSrc, setIframeSrc] = React.useState(
+    () => `/tao-thiep/preview?template=${encodeURIComponent(templateId)}`,
   );
 
   React.useEffect(() => {
-    setIframeSrc(
-      designerTemplateId
-        ? `/ops/designer/${designerTemplateId}/preview`
-        : `/tao-thiep/preview?template=${encodeURIComponent(templateId)}`,
-    );
-  }, [previewKey, designerTemplateId, templateId]);
+    setIframeSrc(`/tao-thiep/preview?template=${encodeURIComponent(templateId)}`);
+  }, [templateId]);
 
   const sendPreview = React.useCallback(() => {
     iframeRef.current?.contentWindow?.postMessage(
@@ -528,7 +548,6 @@ export function CreateWeddingBuilder({
           quote: quote.trim(),
           opened: previewOpened,
           guestName: selectedRole.name,
-          audioMuted,
           groomParents: groomParents.trim(),
           brideParents: brideParents.trim(),
           eventLocation: eventLocation.trim(),
@@ -538,6 +557,8 @@ export function CreateWeddingBuilder({
           accountNumber: accountNumber.trim(),
           accountName: accountName.trim(),
           musicTrack: selectedMusic,
+          coverPhotoUrl,
+          albumPhotos,
         },
       },
       window.location.origin,
@@ -545,10 +566,11 @@ export function CreateWeddingBuilder({
   }, [
     accountName,
     accountNumber,
-    audioMuted,
+    albumPhotos,
     bank,
     brideName,
     brideParents,
+    coverPhotoUrl,
     date,
     eventAddress,
     eventLocation,
@@ -561,6 +583,11 @@ export function CreateWeddingBuilder({
     selectedRole.name,
     templateId,
   ]);
+
+  const sendPreviewRef = React.useRef(sendPreview);
+  React.useEffect(() => {
+    sendPreviewRef.current = sendPreview;
+  }, [sendPreview]);
 
   React.useEffect(() => {
     const timer = window.setTimeout(sendPreview, 120);
@@ -575,12 +602,12 @@ export function CreateWeddingBuilder({
         data?.type === "inviwedd:preview:ready" ||
         data?.type === "PREVIEW_READY"
       ) {
-        sendPreview();
+        sendPreviewRef.current();
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [sendPreview]);
+  }, []);
 
   // Cover photo upload handler with WebP compression
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -596,6 +623,9 @@ export function CreateWeddingBuilder({
       }
       const result = await compressImageToWebP(file);
       const url = URL.createObjectURL(result.file);
+      if (coverPhotoUrl?.startsWith("blob:")) {
+        URL.revokeObjectURL(coverPhotoUrl);
+      }
       coverPhotoFileRef.current = result.file;
       setCoverPhotoUrl(url);
       setCompressionToast(result.savedText);
@@ -643,8 +673,33 @@ export function CreateWeddingBuilder({
     }
   };
 
+  const handleRemoveCoverPhoto = () => {
+    if (coverPhotoUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(coverPhotoUrl);
+    }
+    coverPhotoFileRef.current = null;
+    setCoverPhotoUrl(null);
+  };
+
+  const handleRemoveAlbumPhoto = (index: number) => {
+    const targetUrl = albumPhotos[index];
+    if (targetUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(targetUrl);
+    }
+    albumPhotoFilesRef.current = albumPhotoFilesRef.current.filter((_, i) => i !== index);
+    setAlbumPhotos((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleResetDefaults = () => {
     if (!confirm("Bạn có chắc muốn đặt lại toàn bộ thông tin về mặc định?")) return;
+    if (coverPhotoUrl?.startsWith("blob:")) {
+      URL.revokeObjectURL(coverPhotoUrl);
+    }
+    for (const url of albumPhotos) {
+      if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+    }
+    coverPhotoFileRef.current = null;
+    albumPhotoFilesRef.current = [];
     setGroomName("");
     setBrideName("");
     setDate(DEFAULT_WEDDING_DATE_ISO);
@@ -673,1184 +728,1327 @@ export function CreateWeddingBuilder({
     setSubmitError(null);
 
     const activeMeta = HERO_PREVIEW_TEMPLATES.find((tpl) => tpl.id === templateId);
-    const activePlan = designerTemplateId
-      ? (designerPlan ?? "free")
-      : (activeMeta?.plan ?? "free");
-    if (!isTemplateAllowedForPlan("free", activePlan)) {
+    const activePlan = activeMeta?.plan ?? "free";
+    if (activePlan !== "pro" && !isTemplateAllowedForPlan("free", activePlan)) {
       setSubmitError(
-        `Mẫu "${designerTemplateId ? (designerName ?? "Mẫu này") : (activeMeta?.name ?? "này")}" thuộc gói ${getPlanLabel(activePlan)}. Bạn có thể xem trước miễn phí tại đây, hoặc chuyển sang mẫu Miễn phí để tạo thiệp rồi nâng cấp gói ${getPlanLabel(activePlan)} trong Dashboard.`,
+        `Mẫu "${activeMeta?.name ?? "này"}" thuộc gói ${getPlanLabel(activePlan)}. Bạn có thể xem trước miễn phí tại đây, hoặc chuyển sang mẫu Miễn phí để tạo thiệp rồi nâng cấp gói ${getPlanLabel(activePlan)} trong Dashboard.`,
       );
+      setMobileTab("edit");
       return;
     }
 
     const nextErrors: Record<string, string> = {};
     const cleanGroom = groomName.trim();
-    const cleanBride = brideName.trim();
-    const isoDate = toIsoPlus07(date);
-    const slugCheck = validateWeddingSlug(slug);
+        const cleanBride = brideName.trim();
+        const isoDate = toIsoPlus07(date);
+        const slugCheck = validateWeddingSlug(slug);
 
-    if (!cleanGroom) nextErrors.groomName = "Vui lòng nhập tên chú rể.";
-    if (!cleanBride) nextErrors.brideName = "Vui lòng nhập tên cô dâu.";
-    if (!isoDate) nextErrors.date = "Vui lòng chọn ngày giờ cưới hợp lệ.";
-    if (!slugCheck.valid) {
-      nextErrors.slug = slugCheck.error ?? "Đường dẫn thiệp không hợp lệ.";
-    } else if (slugStatus.state === "unavailable") {
-      nextErrors.slug = slugStatus.message ?? "Đường dẫn này đã có người dùng.";
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setFieldErrors(nextErrors);
-      if (nextErrors.groomName || nextErrors.brideName || nextErrors.slug) {
-        setActiveTab("info");
-      } else if (nextErrors.date) {
-        setActiveTab("event");
-      }
-      return;
-    }
-
-    const cleanQuote = quote.trim();
-    const draft = {
-      templateId,
-      designerTemplateId,
-      groomName: cleanGroom,
-      brideName: cleanBride,
-      date: isoDate,
-      quote: cleanQuote,
-      slug: slugCheck.slug,
-      groomParents: groomParents.trim(),
-      brideParents: brideParents.trim(),
-      eventTitle: eventTitle.trim() || "Lễ Thành Hôn & Tiệc Cưới",
-      eventLocation: eventLocation.trim(),
-      eventAddress: eventAddress.trim(),
-      mapUrl: mapUrl.trim(),
-      musicTrack: selectedMusic,
-      bank: bank.trim(),
-      accountNumber: accountNumber.trim(),
-      accountName: accountName.trim(),
-    };
-
-    writeWeddingDraft(draft);
-
-    if (!isAuthenticated) {
-      window.location.assign("/auth/login?returnTo=/tao-thiep/luu");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const created = await createWedding({
-        slug: draft.slug,
-        templateId: draft.templateId,
-        content: {
-          couple: {
-            groomName: draft.groomName,
-            brideName: draft.brideName,
-            groomFullName: "",
-            brideFullName: "",
-            groomParents: draft.groomParents,
-            brideParents: draft.brideParents,
-          },
-          date: draft.date,
-          quote: draft.quote,
-          musicPreset:
-            draft.musicTrack && draft.musicTrack !== "custom"
-              ? (draft.musicTrack as
-                  | "default"
-                  | "priority1"
-                  | "prio2"
-                  | "classic"
-                  | "garden"
-                  | "cheerful"
-                  | "moonlight"
-                  | "calm"
-                  | "beginning"
-                  | "sweet")
-              : "priority1",
-          heroPhotoId: null,
-          groomPhotoId: null,
-          bridePhotoId: null,
-          gift: {
-            ...emptyGiftInfo(),
-            groomBankName: draft.bank,
-            groomAccountNumber: draft.accountNumber,
-            groomAccountName: draft.accountName,
-          },
-        },
-      });
-
-      if (draft.eventLocation) {
-        try {
-          await createEvent(created.id, {
-            title: draft.eventTitle,
-            startsAt: draft.date,
-            venueName: draft.eventLocation,
-            venueAddress: draft.eventAddress || undefined,
-            mapDirectionsUrl: draft.mapUrl || undefined,
-          });
-        } catch {
-          // Event creation optional on first step
+        if (!cleanGroom) nextErrors.groomName = "Vui lòng nhập tên chú rể.";
+        if (!cleanBride) nextErrors.brideName = "Vui lòng nhập tên cô dâu.";
+        if (!isoDate) nextErrors.date = "Vui lòng chọn ngày giờ cưới hợp lệ.";
+        if (!slugCheck.valid) {
+          nextErrors.slug = slugCheck.error ?? "Đường dẫn thiệp không hợp lệ.";
+        } else if (slugStatus.state === "unavailable") {
+          nextErrors.slug = slugStatus.message ?? "Đường dẫn này đã có người dùng.";
         }
-      }
 
-      // Upload ảnh bìa & ảnh album đã chọn ngay sau khi tạo thiệp
-      if (coverPhotoFileRef.current) {
-        try {
-          await uploadPhoto(created.id, coverPhotoFileRef.current, "banner", "hero");
-        } catch {
-          // Người dùng có thể tải lại trong Dashboard nếu gặp lỗi mạng
-        }
-      }
-      if (albumPhotoFilesRef.current.length > 0) {
-        for (const albumFile of albumPhotoFilesRef.current) {
-          try {
-            await uploadPhoto(created.id, albumFile, "gallery");
-          } catch {
-            // Tiếp tục tải các ảnh còn lại
+        if (Object.keys(nextErrors).length > 0) {
+          setFieldErrors(nextErrors);
+          setMobileTab("edit");
+          if (nextErrors.groomName || nextErrors.brideName || nextErrors.slug) {
+            setActiveTab("info");
+          } else if (nextErrors.date) {
+            setActiveTab("event");
           }
+          return;
         }
-      }
 
-      if (designerTemplateId) {
+        const cleanQuote = quote.trim();
+        const draft = {
+          templateId,
+          groomName: cleanGroom,
+          brideName: cleanBride,
+          date: isoDate,
+          quote: cleanQuote,
+          slug: slugCheck.slug,
+          groomParents: groomParents.trim(),
+          brideParents: brideParents.trim(),
+          eventTitle: eventTitle.trim() || "Lễ Thành Hôn & Tiệc Cưới",
+          eventLocation: eventLocation.trim(),
+          eventAddress: eventAddress.trim(),
+          mapUrl: mapUrl.trim(),
+          musicTrack: selectedMusic,
+          bank: bank.trim(),
+          accountNumber: accountNumber.trim(),
+          accountName: accountName.trim(),
+          desiredPlan: initialPlan,
+        };
+
+        writeWeddingDraft(draft);
+
+        if (!isAuthenticated) {
+          await saveDraftPhotos({
+            coverFile: coverPhotoFileRef.current,
+            albumFiles: albumPhotoFilesRef.current,
+          });
+          window.location.assign(buildLoginHref("/tao-thiep/luu", { inAppBrowser }));
+          return;
+        }
+
+        setSubmitting(true);
         try {
-          await assignDesignerTemplate(created.id, { designerTemplateId });
-        } catch (assignError) {
+          const created = await createWedding({
+            slug: draft.slug,
+            templateId: draft.templateId,
+            content: {
+              couple: {
+                groomName: draft.groomName,
+                brideName: draft.brideName,
+                groomFullName: "",
+                brideFullName: "",
+                groomParents: draft.groomParents,
+                brideParents: draft.brideParents,
+              },
+              date: draft.date,
+              quote: draft.quote,
+              musicPreset:
+                draft.musicTrack && draft.musicTrack !== "custom"
+                  ? (draft.musicTrack as
+                    | "default"
+                    | "priority1"
+                    | "prio2"
+                    | "classic"
+                    | "garden"
+                    | "cheerful"
+                    | "moonlight"
+                    | "calm"
+                    | "beginning"
+                    | "sweet")
+                  : "priority1",
+              heroPhotoId: null,
+              groomPhotoId: null,
+              bridePhotoId: null,
+              gift: {
+                ...emptyGiftInfo(),
+                groomBankName: draft.bank,
+                groomAccountNumber: draft.accountNumber,
+                groomAccountName: draft.accountName,
+              },
+            },
+          });
+
+          if (draft.eventLocation) {
+            try {
+              await createEvent(created.id, {
+                title: draft.eventTitle,
+                startsAt: draft.date,
+                venueName: draft.eventLocation,
+                venueAddress: draft.eventAddress || undefined,
+                mapDirectionsUrl: draft.mapUrl || undefined,
+              });
+            } catch {
+              // Event creation optional on first step
+            }
+          }
+
+          // Upload ảnh bìa & ảnh album đã chọn ngay sau khi tạo thiệp
+          if (coverPhotoFileRef.current) {
+            try {
+              await uploadPhoto(created.id, coverPhotoFileRef.current, "banner", "hero");
+            } catch {
+              // Người dùng có thể tải lại trong Dashboard nếu gặp lỗi mạng
+            }
+          }
+          if (albumPhotoFilesRef.current.length > 0) {
+            for (const albumFile of albumPhotoFilesRef.current) {
+              try {
+                await uploadPhoto(created.id, albumFile, "gallery");
+              } catch {
+                // Tiếp tục tải các ảnh còn lại
+              }
+            }
+          }
+
+          clearWeddingDraft(templateId);
+          void clearDraftPhotos();
+          const targetPath = initialPlan
+            ? `${SITE_LINKS.dashboard}/weddings/${created.id}?upgrade=${initialPlan}`
+            : `${SITE_LINKS.dashboard}/weddings/${created.id}`;
+          router.push(targetPath);
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 401) {
+            window.location.assign(buildLoginHref("/tao-thiep/luu", { inAppBrowser }));
+            return;
+          }
+          if (err instanceof ApiError && err.status === 409) {
+            setFieldErrors({ slug: err.message });
+            setSlugStatus({ state: "unavailable", message: err.message });
+            setActiveTab("info");
+            return;
+          }
           setSubmitError(
-            assignError instanceof Error
-              ? `Đã tạo thiệp nhưng chưa gán được mẫu: ${assignError.message}`
-              : "Đã tạo thiệp nhưng chưa gán được mẫu.",
+            err instanceof Error ? err.message : "Có lỗi xảy ra, vui lòng thử lại.",
           );
+        } finally {
+          setSubmitting(false);
         }
-      }
+      };
 
-      clearWeddingDraft(templateId);
-      router.push(`${SITE_LINKS.dashboard}/weddings/${created.id}`);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        window.location.assign("/auth/login?returnTo=/tao-thiep/luu");
-        return;
-      }
-      if (err instanceof ApiError && err.status === 409) {
-        setFieldErrors({ slug: err.message });
-        setSlugStatus({ state: "unavailable", message: err.message });
-        setActiveTab("info");
-        return;
-      }
-      setSubmitError(
-        err instanceof Error ? err.message : "Có lỗi xảy ra, vui lòng thử lại.",
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
+      const selectedTemplate = HERO_PREVIEW_TEMPLATES.find((tpl) => tpl.id === templateId);
+      const selectedPlan = selectedTemplate?.plan ?? "free";
+      const isPaidTemplateSelected = selectedPlan !== "free";
+      const selectedPlanLabel = getPlanLabel(selectedPlan);
+      const displayName = selectedTemplate?.name ?? "Chọn mẫu thiệp";
 
-  const selectedTemplate = HERO_PREVIEW_TEMPLATES.find((tpl) => tpl.id === templateId);
-  const selectedPlan = designerTemplateId
-    ? (designerPlan ?? "free")
-    : (selectedTemplate?.plan ?? "free");
-  const isPaidTemplateSelected = selectedPlan !== "free";
-  const selectedPlanLabel = getPlanLabel(selectedPlan);
-  const displayName = designerTemplateId
-    ? designerName ?? "Mẫu Designer"
-    : selectedTemplate?.name ?? "Chọn mẫu thiệp";
+      const dateValue = toDatetimeLocalVn(date);
+      const datePreview = formatWeddingDateParts(date);
 
-  const dateValue = toDatetimeLocalVn(date);
-  const datePreview = formatWeddingDateParts(date);
+      const filteredTemplates = React.useMemo(() => {
+        const needle = templateQuery.trim().toLowerCase();
+        return HERO_PREVIEW_TEMPLATES.filter((tpl) => {
+          const searchable = [tpl.name, tpl.subtitle, ...(tpl.styleTags ?? [])]
+            .join(" ")
+            .toLowerCase();
+          if (needle && !searchable.includes(needle)) return false;
+          if (themeFilter === "Tất cả") return true;
+          return searchable.includes(themeFilter.toLowerCase());
+        });
+      }, [templateQuery, themeFilter]);
 
-  const filteredTemplates = React.useMemo(() => {
-    const needle = templateQuery.trim().toLowerCase();
-    return HERO_PREVIEW_TEMPLATES.filter((tpl) => {
-      const searchable = [tpl.name, tpl.subtitle, ...(tpl.styleTags ?? [])]
-        .join(" ")
-        .toLowerCase();
-      if (needle && !searchable.includes(needle)) return false;
-      if (themeFilter === "Tất cả") return true;
-      return searchable.includes(themeFilter.toLowerCase());
-    });
-  }, [templateQuery, themeFilter]);
-
-  return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#FAF8F5] text-[#1F1D1A]">
-      {/* A. Top Editor Bar (Sticky h-14) */}
-      <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-[#E8E2D9] bg-[#FAF8F5]/95 px-4 backdrop-blur-md sm:px-6">
-        {/* Left: Back & Template Pill */}
-        <div className="flex items-center gap-3">
-          <Link
-            href="/thiep-cuoi"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B655E] transition-colors hover:text-[#1F1D1A]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Mẫu thiệp</span>
-          </Link>
-
-          <span className="text-[#E8E2D9]" aria-hidden="true">|</span>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("style")}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-3 py-1 text-xs font-semibold text-[#1F1D1A] shadow-2xs transition-colors hover:border-[#B89B72] hover:bg-[#F4EFEA]"
-          >
-            <Palette className="h-3.5 w-3.5 text-[#7A1C24]" />
-            <span className="max-w-[130px] truncate sm:max-w-xs">{displayName}</span>
-            {isPaidTemplateSelected && (
-              <span className="rounded-full border border-[#C8AD7F] bg-[#1F1D1A] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#F2D488]">
-                {selectedPlanLabel}
-              </span>
-            )}
-            <ChevronDown className="h-3 w-3 text-[#6B655E]" />
-          </button>
-        </div>
-
-        {/* Center: Auto-save status (Desktop) */}
-        <div className="hidden items-center gap-3 text-xs md:flex">
-          <div className="flex items-center gap-1.5 text-[#6B655E]">
-            {autoSaveStatus === "saving" ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B89B72]" />
-                <span>Đang lưu nháp...</span>
-              </>
-            ) : (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Đã lưu nháp tự động</span>
-              </>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleResetDefaults}
-            className="cursor-pointer text-[11px] text-[#6B655E] underline-offset-2 hover:underline"
-          >
-            Đặt lại mẫu gốc
-          </button>
-        </div>
-
-        {/* Right: Publish CTA */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#5E141B] disabled:opacity-50"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Đang lưu...</span>
-              </>
-            ) : (
-              <>
-                <span>Lưu &amp; Xuất bản</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </>
-            )}
-          </button>
-        </div>
-      </header>
-
-      {/* Main Split-Screen Container */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* B. Left Pane — Editor Form (5 cols on desktop, responsive) */}
-        <div
-          className={cn(
-            "h-full w-full flex-col border-r border-[#E8E2D9] bg-[#FAF8F5] lg:flex lg:w-5/12 xl:w-5/12",
-            mobileTab === "edit" ? "flex" : "hidden lg:flex",
-          )}
-        >
-          {/* Section Tabs inside Left Pane */}
-          <div className="sticky top-0 z-20 flex shrink-0 border-b border-[#E8E2D9] bg-white px-4 py-2 sm:px-6">
-            <div className="grid w-full grid-cols-4 gap-1 rounded-xl bg-[#FAF8F5] p-1 border border-[#E8E2D9]">
-              <button
-                type="button"
-                onClick={() => setActiveTab("info")}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all",
-                  activeTab === "info"
-                    ? "bg-white text-[#7A1C24] shadow-xs font-semibold"
-                    : "text-[#6B655E] hover:text-[#1F1D1A]",
-                )}
+      return (
+        <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#FAF8F5] text-[#1F1D1A]">
+          {/* A. Top Editor Bar (Sticky h-14) */}
+          <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between border-b border-[#E8E2D9] bg-[#FAF8F5]/95 px-4 md:backdrop-blur-md sm:px-6">
+            {/* Left: Back & Template Pill */}
+            <div className="flex items-center gap-3">
+              <Link
+                href="/thiep-cuoi"
+                aria-label="Quay lại kho mẫu"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-full text-xs font-medium text-[#6B655E] transition-colors hover:bg-[#F4EFEA] hover:text-[#1F1D1A] sm:min-w-0 sm:px-2"
               >
-                <FileText className="h-3.5 w-3.5" />
-                <span className="truncate">Thông tin</span>
-              </button>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Mẫu thiệp</span>
+              </Link>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("event")}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all",
-                  activeTab === "event"
-                    ? "bg-white text-[#7A1C24] shadow-xs font-semibold"
-                    : "text-[#6B655E] hover:text-[#1F1D1A]",
-                )}
-              >
-                <Calendar className="h-3.5 w-3.5" />
-                <span className="truncate">Sự kiện</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("photos")}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all",
-                  activeTab === "photos"
-                    ? "bg-white text-[#7A1C24] shadow-xs font-semibold"
-                    : "text-[#6B655E] hover:text-[#1F1D1A]",
-                )}
-              >
-                <ImageIcon className="h-3.5 w-3.5" />
-                <span className="truncate">Hình ảnh</span>
-              </button>
+              <span className="text-[#E8E2D9]" aria-hidden="true">|</span>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("style")}
-                className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all",
-                  activeTab === "style"
-                    ? "bg-white text-[#7A1C24] shadow-xs font-semibold"
-                    : "text-[#6B655E] hover:text-[#1F1D1A]",
-                )}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-3 py-1 text-xs font-semibold text-[#1F1D1A] shadow-2xs transition-colors hover:border-[#B89B72] hover:bg-[#F4EFEA]"
               >
-                <Palette className="h-3.5 w-3.5" />
-                <span className="truncate">Giao diện</span>
+                <Palette className="h-3.5 w-3.5 text-[#7A1C24]" />
+                <span className="max-w-[130px] truncate sm:max-w-xs">{displayName}</span>
+                {isPaidTemplateSelected && (
+                  <span className="rounded-full border border-[#C8AD7F] bg-[#1F1D1A] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#F2D488]">
+                    {selectedPlanLabel}
+                  </span>
+                )}
+                <ChevronDown className="h-3 w-3 text-[#6B655E]" />
               </button>
             </div>
-          </div>
 
-          {/* Form Scroll Viewport */}
-          <div className="flex-1 overflow-y-auto px-4 py-6 pb-28 sm:px-6 lg:pb-8">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {isAuthenticated && reachedFreeLimit && (
-                <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                  <div className="space-y-1">
-                    <p className="font-semibold">{getWeddingLimitMessage("free")}</p>
-                    <p>
-                      Bạn có thể chỉnh sửa thiệp hiện có trong{" "}
-                      <Link href={SITE_LINKS.dashboard} className="font-semibold underline">
-                        Trang quản lý thiệp
-                      </Link>{" "}
-                      hoặc nâng cấp gói Standard / Pro để tạo thêm không giới hạn.
-                    </p>
-                  </div>
-                </div>
+            {/* Center: Auto-save status (Desktop) */}
+            <div className="hidden items-center gap-3 text-xs md:flex">
+              <div className="flex items-center gap-1.5 text-[#6B655E]">
+                {autoSaveStatus === "saving" ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B89B72]" />
+                    <span>Đang lưu nháp...</span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Đã lưu nháp tự động</span>
+                  </>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleResetDefaults}
+                className="cursor-pointer text-[11px] text-[#6B655E] underline-offset-2 hover:underline"
+              >
+                Đặt lại mẫu gốc
+              </button>
+            </div>
+
+            {/* Right: Publish CTA (Desktop — Mobile uses sticky bottom bar) */}
+            <div className="hidden items-center gap-2 lg:flex">
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={submitting}
+                className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#5E141B] disabled:opacity-50"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Đang lưu...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Lưu &amp; Xuất bản</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          </header>
+
+          {/* Main Split-Screen Container */}
+          <div className="flex flex-1 overflow-hidden">
+            {/* B. Left Pane — Editor Form (5 cols on desktop, responsive) */}
+            <div
+              className={cn(
+                "h-full w-full flex-col border-r border-[#E8E2D9] bg-[#FAF8F5] lg:flex lg:w-5/12 xl:w-5/12",
+                mobileTab === "edit" ? "flex" : "hidden lg:flex",
               )}
-
-              {isPaidTemplateSelected && (
-                <div className="flex items-start gap-2.5 rounded-2xl border border-[#C8AD7F] bg-[#FFFDF7] p-4 text-xs text-[#4A3720]">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#9A6F26]" />
-                  <div className="space-y-2">
-                    <p className="font-semibold text-[#1F1D1A]">
-                      Mẫu <span className="text-[#7A1C24]">{displayName}</span> thuộc gói{" "}
-                      <span className="rounded-full bg-[#1F1D1A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F2D488]">
-                        {selectedPlanLabel}
-                      </span>
-                    </p>
-                    <p className="leading-relaxed text-[#6B655E]">
-                      Bạn có thể nhập tên &amp; xem trước miễn phí tại đây. Để lưu và xuất bản thiệp dùng mẫu này, cần mua gói{" "}
-                      <strong className="text-[#1F1D1A]">{selectedPlanLabel}</strong> (hoặc tạo bằng mẫu Miễn phí trước rồi nâng cấp trong Dashboard).
-                    </p>
-                    <div className="flex flex-wrap gap-2 pt-0.5">
-                      <Link
-                        href="/thiep-cuoi#bang-gia"
-                        className="inline-flex h-8 items-center rounded-full bg-[#7A1C24] px-3.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#5E141B]"
-                      >
-                        Xem bảng giá {selectedPlanLabel}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTemplateId("nau-toi-gian");
-                          setDesignerTemplateId(undefined);
-                          setSubmitError(null);
-                        }}
-                        className="inline-flex h-8 cursor-pointer items-center rounded-full border border-[#E8E2D9] bg-white px-3.5 text-[11px] font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA]"
-                      >
-                        Đổi sang mẫu Miễn phí
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {submitError && (
-                <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{submitError}</span>
-                </div>
-              )}
-
-              {/* Tab 1: Info (Tên & Gia đình & Lời mời & Đường dẫn) */}
-              {activeTab === "info" && (
-                <div className="space-y-5">
-                  <div>
-                    <h3 className="font-serif text-xl font-normal text-[#1F1D1A]">
-                      Thông tin cô dâu &amp; chú rể
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#6B655E]">
-                      Tên sẽ hiển thị trang trọng trên bìa và thiệp mời.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-medium text-[#1F1D1A]">
-                        Tên Chú rể <span className="text-rose-600">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={groomName}
-                        onChange={(e) => setGroomName(e.target.value)}
-                        placeholder="Vd: Minh Khôi"
-                        maxLength={NAME_MAX_LENGTH}
-                        className={cn(
-                          "mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]",
-                          fieldErrors.groomName && "border-rose-400 bg-rose-50/50",
-                        )}
-                      />
-                      {fieldErrors.groomName && (
-                        <p className="mt-1 text-xs text-rose-600">{fieldErrors.groomName}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-[#1F1D1A]">
-                        Tên Cô dâu <span className="text-rose-600">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={brideName}
-                        onChange={(e) => setBrideName(e.target.value)}
-                        placeholder="Vd: Thảo Nguyên"
-                        maxLength={NAME_MAX_LENGTH}
-                        className={cn(
-                          "mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]",
-                          fieldErrors.brideName && "border-rose-400 bg-rose-50/50",
-                        )}
-                      />
-                      {fieldErrors.brideName && (
-                        <p className="mt-1 text-xs text-rose-600">{fieldErrors.brideName}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Gia đình hai bên */}
-                  <div className="rounded-2xl border border-[#E8E2D9] bg-white p-4 space-y-4">
-                    <p className="text-xs font-semibold text-[#1F1D1A]">
-                      Thông tin phụ mẫu hai bên (Tùy chọn)
-                    </p>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label className="block text-xs font-medium text-[#6B655E]">
-                          Nhà trai (Phụ mẫu chú rể)
-                        </label>
-                        <input
-                          type="text"
-                          value={groomParents}
-                          onChange={(e) => setGroomParents(e.target.value)}
-                          placeholder="Ông Nguyễn Văn A & Bà Trần Thị B"
-                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[#6B655E]">
-                          Nhà gái (Phụ mẫu cô dâu)
-                        </label>
-                        <input
-                          type="text"
-                          value={brideParents}
-                          onChange={(e) => setBrideParents(e.target.value)}
-                          placeholder="Ông Lê Văn C & Bà Phạm Thị D"
-                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Slug input */}
-                  <div>
-                    <label className="block text-xs font-medium text-[#1F1D1A]">
-                      Đường dẫn thiệp cưới <span className="text-rose-600">*</span>
-                    </label>
-                    <div className="mt-1.5 flex rounded-xl border border-[#E8E2D9] bg-white px-3 text-sm focus-within:border-[#7A1C24] focus-within:ring-1 focus-within:ring-[#7A1C24]">
-                      <span className="flex select-none items-center text-xs text-[#6B655E]">
-                        inviwedd.date/w/
-                      </span>
-                      <input
-                        type="text"
-                        value={slug}
-                        onChange={(e) => {
-                          setSlug(e.target.value);
-                          setSlugManuallyEdited(true);
-                        }}
-                        placeholder="minhkhoi-thaonguyen"
-                        className="h-10 flex-1 bg-transparent px-1 text-sm text-[#1F1D1A] outline-none"
-                      />
-                    </div>
-                    {slugStatus.state === "checking" && (
-                      <p className="mt-1 text-xs text-[#B89B72]">Đang kiểm tra đường dẫn...</p>
-                    )}
-                    {slugStatus.state === "available" && (
-                      <p className="mt-1 text-xs text-emerald-600">✓ {slugStatus.message}</p>
-                    )}
-                    {slugStatus.state === "unavailable" && (
-                      <p className="mt-1 text-xs text-rose-600">✕ {slugStatus.message}</p>
-                    )}
-                    {fieldErrors.slug && (
-                      <p className="mt-1 text-xs text-rose-600">{fieldErrors.slug}</p>
-                    )}
-                  </div>
-
-                  {/* Quote */}
-                  <div>
-                    <div className="flex items-center justify-between text-xs font-medium text-[#1F1D1A]">
-                      <label>Lời tựa / Lời chúc mừng</label>
-                      <span className="text-[11px] text-[#6B655E]">
-                        {quote.length}/{QUOTE_MAX_LENGTH}
-                      </span>
-                    </div>
-                    <textarea
-                      value={quote}
-                      onChange={(e) => setQuote(e.target.value)}
-                      maxLength={QUOTE_MAX_LENGTH}
-                      rows={3}
-                      placeholder="Một lời nhắn ấm áp gửi tới quan khách…"
-                      className="mt-1.5 w-full rounded-xl border border-[#E8E2D9] bg-white p-3 text-sm text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Tab 2: Event (Ngày giờ & Địa điểm tiệc) */}
-              {activeTab === "event" && (
-                <div className="space-y-5">
-                  <div>
-                    <h3 className="font-serif text-xl font-normal text-[#1F1D1A]">
-                      Thời gian &amp; Địa điểm
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#6B655E]">
-                      Thông tin sự kiện tổ chức lễ cưới chính thức.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-[#1F1D1A]">
-                      Ngày &amp; giờ tổ chức tiệc <span className="text-rose-600">*</span>
-                    </label>
-                    <input
-                      type="datetime-local"
-                      value={dateValue}
-                      onChange={(e) => {
-                        const iso = toIsoPlus07(e.target.value);
-                        if (iso) setDate(iso);
-                      }}
-                      className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
-                    />
-                    {fieldErrors.date && (
-                      <p className="mt-1 text-xs text-rose-600">{fieldErrors.date}</p>
-                    )}
-
-                    <div className="mt-3 rounded-xl border border-[#E8E2D9] bg-white p-3.5">
-                      <p className="text-[11px] font-semibold tracking-wider text-[#B89B72] uppercase">
-                        Hiển thị trên thiệp
-                      </p>
-                      <p className="mt-1 font-serif text-lg text-[#1F1D1A]">
-                        {datePreview.time} · {datePreview.weekday}, {datePreview.day}/{datePreview.month}/{datePreview.year}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Tên nghi lễ */}
-                  <div>
-                    <label className="block text-xs font-medium text-[#1F1D1A]">
-                      Tên nghi lễ
-                    </label>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {[
-                        "Lễ Thành Hôn & Tiệc Cưới",
-                        "Lễ Vu Quy & Tiệc Cưới",
-                        "Lễ Đính Hôn",
-                        "Tiệc Báo Hỷ",
-                      ].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setEventTitle(preset)}
-                          className={cn(
-                            "cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
-                            eventTitle === preset
-                              ? "border-[#7A1C24] bg-[#7A1C24] text-white"
-                              : "border-[#E8E2D9] bg-white text-[#6B655E] hover:border-[#B89B72]",
-                          )}
-                        >
-                          {preset}
-                        </button>
-                      ))}
-                    </div>
-                    <input
-                      type="text"
-                      value={eventTitle}
-                      onChange={(e) => setEventTitle(e.target.value)}
-                      maxLength={80}
-                      placeholder="Lễ Thành Hôn & Tiệc Cưới"
-                      className="mt-2 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
-                    />
-                  </div>
-
-                  {/* Tên địa điểm */}
-                  <div>
-                    <label className="block text-xs font-medium text-[#1F1D1A]">
-                      Tên địa điểm / Nhà hàng
-                    </label>
-                    <input
-                      type="text"
-                      value={eventLocation}
-                      onChange={(e) => setEventLocation(e.target.value)}
-                      placeholder="Trung tâm Hội nghị Tiệc cưới The Grand Palace"
-                      className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
-                    />
-                  </div>
-
-                  {/* Địa chỉ chi tiết */}
-                  <div>
-                    <label className="block text-xs font-medium text-[#1F1D1A]">
-                      Địa chỉ chi tiết
-                    </label>
-                    <input
-                      type="text"
-                      value={eventAddress}
-                      onChange={(e) => setEventAddress(e.target.value)}
-                      placeholder="142/18 Cộng Hòa, Phường 4, Quận Tân Bình, TP. HCM"
-                      className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-sm text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
-                    />
-                  </div>
-
-                  {/* Link Google Maps */}
-                  <div>
-                    <label className="block text-xs font-medium text-[#1F1D1A]">
-                      Đường dẫn Google Maps (Chỉ đường)
-                    </label>
-                    <div className="mt-1.5 flex rounded-xl border border-[#E8E2D9] bg-white px-3 text-sm focus-within:border-[#7A1C24] focus-within:ring-1 focus-within:ring-[#7A1C24]">
-                      <MapPin className="my-auto h-4 w-4 text-[#B89B72]" />
-                      <input
-                        type="url"
-                        value={mapUrl}
-                        onChange={(e) => setMapUrl(e.target.value)}
-                        placeholder="https://maps.app.goo.gl/..."
-                        className="h-10 flex-1 bg-transparent px-2 text-sm text-[#1F1D1A] outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Tab 3: Photos (Tải ảnh + Nén WebP tự động) */}
-              {activeTab === "photos" && (
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="font-serif text-xl font-normal text-[#1F1D1A]">
-                      Hình ảnh cưới
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#6B655E]">
-                      Tự động tối ưu định dạng WebP siêu nhẹ giúp thiệp mở tức thì trên điện thoại.
-                    </p>
-                  </div>
-
-                  {/* Compression Status Toast Banner */}
-                  {compressionToast && (
-                    <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 animate-in fade-in">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                      <span>{compressionToast}</span>
-                    </div>
-                  )}
-
-                  {!isAuthenticated && (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-                      Lưu ý: Bạn chưa đăng nhập — ảnh tải ở đây chỉ xem trước tạm thời. Sau bước đăng nhập, bạn có thể tải ảnh ngay trong trang quản lý thiệp.
-                    </div>
-                  )}
-
-                  {/* Cover Photo Upload Box */}
-                  <div>
-                    <label className="block text-xs font-medium text-[#1F1D1A]">
-                      Ảnh bìa chính (Cover Photo)
-                    </label>
-                    <div className="mt-2 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E8E2D9] bg-white p-6 text-center transition-colors hover:border-[#B89B72]">
-                      {coverPhotoUrl ? (
-                        <div className="relative aspect-[3/4] w-48 overflow-hidden rounded-xl border border-[#E8E2D9] shadow-sm">
-                          <img
-                            src={coverPhotoUrl}
-                            alt="Cover preview"
-                            className="h-full w-full object-cover"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setCoverPhotoUrl(null)}
-                            className="absolute top-2 right-2 rounded-full bg-black/60 p-1 text-white hover:bg-[#151412]"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col items-center">
-                          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF8F5] text-[#7A1C24]">
-                            {compressing ? (
-                              <Loader2 className="h-6 w-6 animate-spin text-[#B89B72]" />
-                            ) : (
-                              <Upload className="h-6 w-6" />
-                            )}
-                          </div>
-                          <p className="mt-3 text-xs font-semibold text-[#1F1D1A]">
-                            {compressing ? "Đang chuẩn bị ảnh sắc nét..." : "Tải ảnh từ thiết bị"}
-                          </p>
-                          <p className="mt-1 text-[11px] text-[#6B655E]">
-                            Hỗ trợ JPG, PNG, WebP hoặc HEIC (Tối đa 25MB)
-                          </p>
-                        </div>
-                      )}
-
-                      <label className="mt-4 inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-[#1F1D1A] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#151412]">
-                        <span>{coverPhotoUrl ? "Đổi ảnh khác" : "Chọn ảnh"}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handlePhotoUpload}
-                          disabled={compressing}
-                          className="sr-only"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Album ảnh cưới */}
-                  <div>
-                      <label className="block text-xs font-medium text-[#1F1D1A]">
-                        Album ảnh kỷ niệm ({albumPhotos.length}/{userPlan === "free" ? 5 : 10})
-                      </label>
-                    <p className="mt-0.5 text-[11px] text-[#6B655E]">
-                      Chọn nhiều ảnh cùng lúc, hệ thống sẽ tự động nén tối ưu.
-                    </p>
-
-                    <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                      {albumPhotos.map((url, index) => (
-                        <div
-                          key={index}
-                          className="group relative aspect-square overflow-hidden rounded-xl border border-[#E8E2D9] bg-[#F4EFEA]"
-                        >
-                          <img
-                            src={url}
-                            alt={`Album ${index + 1}`}
-                            className="h-full w-full object-cover"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAlbumPhotos((prev) => prev.filter((_, i) => i !== index))
-                            }
-                            className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-
-                      {albumPhotos.length < 10 && (
-                        <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#E8E2D9] bg-white text-[#6B655E] transition-colors hover:border-[#B89B72] hover:text-[#7A1C24]">
-                          <Upload className="h-5 w-5" />
-                          <span className="mt-1 text-[10px] font-medium">+ Thêm ảnh</span>
-                          <input
-                            type="file"
-                            multiple
-                            accept="image/*"
-                            onChange={handleAlbumUpload}
-                            disabled={compressing}
-                            className="sr-only"
-                          />
-                        </label>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Tab 4: Style & Music & QR gift info */}
-              {activeTab === "style" && (
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="font-serif text-xl font-normal text-[#1F1D1A]">
-                      Giao diện &amp; Âm nhạc
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[#6B655E]">
-                      Tùy biến mẫu thiệp, bài hát và tài khoản nhận mừng cưới.
-                    </p>
-                  </div>
-
-                  {/* Section 4.1: Template Picker */}
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-[#1F1D1A]">
-                        Chọn mẫu thiệp cưới
-                      </label>
-                      <span className="text-[11px] text-[#6B655E]">
-                        {filteredTemplates.length} mẫu
-                      </span>
-                    </div>
-
-                    {/* Filter Pills */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {THEME_FILTERS.map((theme) => (
-                        <button
-                          key={theme}
-                          type="button"
-                          onClick={() => setThemeFilter(theme)}
-                          className={cn(
-                            "rounded-full px-3 py-1 text-xs transition-colors",
-                            themeFilter === theme
-                              ? "bg-[#7A1C24] text-white"
-                              : "border border-[#E8E2D9] bg-white text-[#6B655E] hover:border-[#B89B72]",
-                          )}
-                        >
-                          {theme}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* Template Picker Grid */}
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 max-h-[340px] overflow-y-auto p-1 border border-[#E8E2D9] rounded-2xl bg-[#FAF8F5]">
-                      {filteredTemplates.map((tpl) => {
-                        const isSelected = templateId === tpl.id && !designerTemplateId;
-                        return (
-                          <button
-                            key={tpl.id}
-                            type="button"
-                            onClick={() => {
-                              setTemplateId(tpl.id);
-                              setDesignerTemplateId(undefined);
-                            }}
-                            className={cn(
-                              "group flex flex-col overflow-hidden rounded-xl border p-2 text-left transition-all",
-                              isSelected
-                                ? "border-[#7A1C24] bg-white ring-2 ring-[#7A1C24]/30 shadow-xs"
-                                : "border-[#E8E2D9] bg-white hover:border-[#B89B72]",
-                            )}
-                          >
-                            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#F4EFEA]">
-                              <img
-                                src={tpl.coverImage}
-                                alt={tpl.name}
-                                loading="lazy"
-                                className="h-full w-full object-cover transition-transform duration-500 ease-luxury group-hover:scale-105"
-                              />
-                              {tpl.plan !== "free" && (
-                                <span className="pointer-events-none absolute top-1.5 left-1.5 rounded-full border border-[#D8B15B]/75 bg-[#1F1D1A]/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#F2D488]">
-                                  {getPlanLabel(tpl.plan)}
-                                </span>
-                              )}
-                              {isSelected && (
-                                <div className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#7A1C24] text-white">
-                                  <Check className="h-3 w-3" />
-                                </div>
-                              )}
-                            </div>
-                            <p className="mt-1.5 truncate font-sans text-sm font-semibold text-[#1F1D1A]">
-                              {tpl.name}
-                            </p>
-                            <p className="truncate text-[10px] text-[#6B655E]">
-                              {tpl.subtitle}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Section 4.2: Wedding Music */}
-                  <div className="space-y-3 rounded-2xl border border-[#E8E2D9] bg-white p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Music className="h-4 w-4 text-[#7A1C24]" />
-                        <label className="text-xs font-semibold text-[#1F1D1A]">
-                          Nhạc nền tiệc cưới (10 bản miễn phí)
-                        </label>
-                      </div>
-                      <span className="text-[11px] text-[#6B655E]">
-                        {MUSIC_TRACKS.find((t) => t.id === selectedMusic)?.name ??
-                          "Giai điệu ngày cưới"}
-                      </span>
-                    </div>
-
-                    <div className="space-y-2">
-                      {MUSIC_TRACKS.map((track) => (
-                        <div
-                          key={track.id}
-                          onClick={() => setSelectedMusic(track.id)}
-                          className={cn(
-                            "flex cursor-pointer items-center justify-between rounded-xl border p-3 text-xs transition-colors",
-                            selectedMusic === track.id
-                              ? "border-[#7A1C24] bg-[#FAF8F5] text-[#7A1C24] font-medium"
-                              : "border-[#E8E2D9] hover:bg-[#FAF8F5] text-[#1F1D1A]",
-                          )}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <input
-                              type="radio"
-                              name="musicTrack"
-                              value={track.id}
-                              checked={selectedMusic === track.id}
-                              onChange={() => setSelectedMusic(track.id)}
-                              className="text-[#7A1C24] focus:ring-[#7A1C24]"
-                            />
-                            <div>
-                              <p className="font-medium text-[#1F1D1A]">{track.name}</p>
-                              <p className="text-[10px] text-[#6B655E]">{track.genre}</p>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={(e) => toggleAudioPreview(track, e)}
-                            className={cn(
-                              "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors",
-                              playingTrackId === track.id
-                                ? "border-[#7A1C24] bg-[#7A1C24] text-white shadow-xs"
-                                : "border-[#E8E2D9] bg-white text-[#B89B72] hover:border-[#7A1C24] hover:text-[#7A1C24]",
-                            )}
-                            title={
-                              playingTrackId === track.id
-                                ? "Tạm dừng nghe thử"
-                                : `Nghe thử: ${track.name}`
-                            }
-                            aria-label={
-                              playingTrackId === track.id
-                                ? "Tạm dừng nghe thử"
-                                : `Nghe thử: ${track.name}`
-                            }
-                          >
-                            {playingTrackId === track.id ? (
-                              <Pause className="h-3.5 w-3.5" />
-                            ) : (
-                              <Play className="h-3.5 w-3.5 translate-x-0.5" />
-                            )}
-                          </button>
-                        </div>
-                      ))}
-
-                      {/* Locked Pro/VIP custom music upload */}
-                      <div className="mt-2 flex items-center justify-between rounded-xl border border-dashed border-[#E8E2D9] bg-[#FAF8F5]/80 p-3 text-xs">
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E8E2D9]/60 text-[#8C827A]">
-                            <Lock className="h-3.5 w-3.5" />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <p className="font-medium text-[#1F1D1A]">
-                                Chọn file nhạc riêng (.mp3)
-                              </p>
-                              <span className="rounded bg-[#B89B72]/15 px-1.5 py-0.5 text-[9px] font-semibold text-[#8C704B]">
-                                Gói Standard &amp; Pro
-                              </span>
-                            </div>
-                            <p className="text-[10px] text-[#6B655E]">
-                              Tải lên bài hát kỷ niệm riêng của hai bạn trong Dashboard quản lý thiệp
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Section 4.3: Gift QR / Bank Info */}
-                  <div className="space-y-3 rounded-2xl border border-[#E8E2D9] bg-white p-4">
-                    <div className="flex items-center gap-2">
-                      <CreditCard className="h-4 w-4 text-[#7A1C24]" />
-                      <label className="text-xs font-semibold text-[#1F1D1A]">
-                        Mừng cưới &amp; VietQR (Tùy chọn)
-                      </label>
-                    </div>
-                    <p className="text-[11px] text-[#6B655E]">
-                      Hỗ trợ khách quét mã VietQR tự động hoặc sao chép nhanh số tài khoản.
-                    </p>
-
-                    <div className="space-y-3">
-                      <div>
-                        <label className="block text-xs font-medium text-[#6B655E]">
-                          Ngân hàng
-                        </label>
-                        <input
-                          type="text"
-                          value={bank}
-                          onChange={(e) => setBank(e.target.value)}
-                          placeholder="Vd: Vietcombank, MB Bank, Techcombank..."
-                          className="mt-1 h-9 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24]"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label className="block text-xs font-medium text-[#6B655E]">
-                            Số tài khoản
-                          </label>
-                          <input
-                            type="text"
-                            value={accountNumber}
-                            onChange={(e) => setAccountNumber(e.target.value)}
-                            placeholder="Vd: 1029384756"
-                            className="mt-1 h-9 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-[#6B655E]">
-                            Chủ tài khoản
-                          </label>
-                          <input
-                            type="text"
-                            value={accountName}
-                            onChange={(e) => setAccountName(e.target.value)}
-                            placeholder="Vd: NGUYEN MINH KHOI"
-                            className="mt-1 h-9 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-xs text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24]"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </form>
-          </div>
-        </div>
-
-        {/* C. Right Pane — Live Interactive Preview (7 cols on desktop, responsive) */}
-        <div
-          className={cn(
-            "h-full w-full flex-col items-center justify-center bg-[#F4EFEA] p-4 lg:flex lg:w-7/12 xl:w-7/12 sm:p-6",
-            mobileTab === "preview" ? "flex" : "hidden lg:flex",
-          )}
-        >
-          {/* Top Preview Controls Toolbar */}
-          <div className="mb-4 flex w-full max-w-[360px] items-center justify-between gap-2 rounded-2xl border border-[#E8E2D9] bg-white/90 px-3 py-2 shadow-2xs backdrop-blur-md">
-            {/* Guest Role Preview Selector */}
-            <div className="flex items-center gap-1">
-              <span className="text-[11px] font-medium text-[#6B655E]">Vai vế:</span>
-              <div className="flex gap-1">
-                {ROLE_PREVIEWS.map((role) => (
+            >
+              {/* Section Tabs inside Left Pane */}
+              <div className="sticky top-0 z-20 flex shrink-0 border-b border-[#E8E2D9] bg-white px-4 py-2 sm:px-6">
+                <div className="grid w-full grid-cols-4 gap-1 rounded-xl bg-[#FAF8F5] p-1 border border-[#E8E2D9]">
                   <button
-                    key={role.id}
                     type="button"
-                    onClick={() => setSelectedRole(role)}
+                    onClick={() => setActiveTab("info")}
                     className={cn(
-                      "rounded-lg px-2 py-1 text-[11px] transition-colors",
-                      selectedRole.id === role.id
-                        ? "bg-[#1F1D1A] text-white font-medium"
-                        : "text-[#6B655E] hover:bg-[#FAF8F5]",
+                      "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all",
+                      activeTab === "info"
+                        ? "bg-white text-[#7A1C24] shadow-xs font-semibold"
+                        : "text-[#6B655E] hover:text-[#1F1D1A]",
                     )}
                   >
-                    {role.id === "default" ? "Mặc định" : role.id === "elder" ? "Chú Bảy" : "Bạn thân"}
+                    <FileText className="h-3.5 w-3.5" />
+                    <span className="truncate">Thông tin</span>
                   </button>
-                ))}
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("event")}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all",
+                      activeTab === "event"
+                        ? "bg-white text-[#7A1C24] shadow-xs font-semibold"
+                        : "text-[#6B655E] hover:text-[#1F1D1A]",
+                    )}
+                  >
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span className="truncate">Sự kiện</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("photos")}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all",
+                      activeTab === "photos"
+                        ? "bg-white text-[#7A1C24] shadow-xs font-semibold"
+                        : "text-[#6B655E] hover:text-[#1F1D1A]",
+                    )}
+                  >
+                    <ImageIcon className="h-3.5 w-3.5" />
+                    <span className="truncate">Hình ảnh</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("style")}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-all",
+                      activeTab === "style"
+                        ? "bg-white text-[#7A1C24] shadow-xs font-semibold"
+                        : "text-[#6B655E] hover:text-[#1F1D1A]",
+                    )}
+                  >
+                    <Palette className="h-3.5 w-3.5" />
+                    <span className="truncate">Giao diện</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Form Scroll Viewport */}
+              <div className="flex-1 overflow-y-auto px-4 py-6 pb-28 sm:px-6 lg:pb-8">
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  {!isAuthenticated && inAppBrowser && (
+                    emailOtpEnabled ? (
+                      <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-xs text-emerald-950">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                        <div className="space-y-2">
+                          <p className="leading-relaxed">
+                            Đang mở trong Zalo/Facebook: Bạn có thể đăng nhập nhanh bằng{" "}
+                            <strong>mã xác nhận 6 số qua Email</strong> ngay tại đây mà không cần thoát ứng dụng.
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {isAndroidUa && androidIntentUrl ? (
+                              <a
+                                href={androidIntentUrl}
+                                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-[11px] font-semibold text-emerald-900 shadow-2xs transition hover:bg-emerald-100"
+                              >
+                                <span>Mở bằng Chrome (1 chạm)</span>
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={handleCopyBuilderUrl}
+                                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-[11px] font-semibold text-emerald-900 shadow-2xs transition hover:bg-emerald-100"
+                              >
+                                {copiedBuilderLink ? (
+                                  <>
+                                    <Check className="h-3.5 w-3.5 text-emerald-700" />
+                                    <span>Đã sao chép link · Dán vào Safari</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3.5 w-3.5" />
+                                    <span>Sao chép link mở Safari</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                        <div className="space-y-2">
+                          <p className="font-semibold">
+                            Bạn đang mở trong trình duyệt của Zalo / Facebook
+                          </p>
+                          <p className="leading-relaxed text-amber-900">
+                            Google thường chặn bước đăng nhập Google bên trong app Zalo hoặc Facebook. Hãy chạm biểu tượng{" "}
+                            <strong>&ldquo;···&rdquo;</strong> rồi chọn{" "}
+                            <strong>Mở bằng Safari / Chrome</strong> để lưu và xuất bản thiệp (hoặc điền nháp ngay tại đây, dữ liệu được lưu tự động).
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {isAndroidUa && androidIntentUrl ? (
+                              <a
+                                href={androidIntentUrl}
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 shadow-2xs transition hover:bg-amber-100"
+                              >
+                                <span>Mở bằng Chrome (1 chạm)</span>
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={handleCopyBuilderUrl}
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 shadow-2xs transition hover:bg-amber-100"
+                              >
+                                {copiedBuilderLink ? (
+                                  <>
+                                    <Check className="h-3.5 w-3.5 text-emerald-700" />
+                                    <span>Đã sao chép link · Dán vào Safari</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3.5 w-3.5" />
+                                    <span>Sao chép link mở Safari</span>
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  )}
+
+                  {isAuthenticated && reachedFreeLimit && (
+                    <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                      <div className="space-y-1">
+                        <p className="font-semibold">{getWeddingLimitMessage("free")}</p>
+                        <p>
+                          Bạn có thể chỉnh sửa thiệp hiện có trong{" "}
+                          <Link href={SITE_LINKS.dashboard} className="font-semibold underline">
+                            Trang quản lý thiệp
+                          </Link>{" "}
+                          hoặc nâng cấp gói Standard / Pro để tạo thêm không giới hạn.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {isPaidTemplateSelected && (
+                    <div className="flex items-start gap-2.5 rounded-2xl border border-[#C8AD7F] bg-[#FFFDF7] p-4 text-xs text-[#4A3720]">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2F6F4E]" />
+                      <div className="space-y-1.5">
+                        <p className="font-semibold text-[#1F1D1A]">
+                          {selectedPlan === "pro" ? (
+                            <>
+                              Trải nghiệm miễn phí mẫu{" "}
+                              <span className="text-[#7A1C24]">{displayName}</span>{" "}
+                              <span className="rounded-full bg-[#1F1D1A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F2D488]">
+                                Standard · 5 ngày
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              Mẫu <span className="text-[#7A1C24]">{displayName}</span> thuộc gói{" "}
+                              <span className="rounded-full bg-[#1F1D1A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F2D488]">
+                                {selectedPlanLabel}
+                              </span>
+                            </>
+                          )}
+                        </p>
+                        <p className="leading-relaxed text-[#6B655E]">
+                          {selectedPlan === "pro" ? (
+                            "Trải nghiệm miễn phí mẫu Standard trong 5 ngày (tối đa 10 khách & 50 lượt xem link chung) — không cần thanh toán trước."
+                          ) : (
+                            <>
+                              Bạn có thể nhập tên &amp; xem trước miễn phí tại đây. Để lưu và xuất bản thiệp dùng mẫu này, cần mua gói{" "}
+                              <strong className="text-[#1F1D1A]">{selectedPlanLabel}</strong>.
+                            </>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {submitError && (
+                    <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
+
+                  {/* Tab 1: Info (Tên & Gia đình & Lời mời & Đường dẫn) */}
+                  {activeTab === "info" && (
+                    <div className="space-y-5">
+                      <div>
+                        <h3 className="font-serif text-xl font-normal text-[#1F1D1A]">
+                          Thông tin cô dâu &amp; chú rể
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[#6B655E]">
+                          Tên sẽ hiển thị trang trọng trên bìa và thiệp mời.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-xs font-medium text-[#1F1D1A]">
+                            Tên Chú rể <span className="text-rose-600">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={groomName}
+                            onChange={(e) => setGroomName(e.target.value)}
+                            placeholder="Vd: Minh Khôi"
+                            maxLength={NAME_MAX_LENGTH}
+                            className={cn(
+                              "mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm",
+                              fieldErrors.groomName && "border-rose-400 bg-rose-50/50",
+                            )}
+                          />
+                          {fieldErrors.groomName && (
+                            <p className="mt-1 text-xs text-rose-600">{fieldErrors.groomName}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-[#1F1D1A]">
+                            Tên Cô dâu <span className="text-rose-600">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={brideName}
+                            onChange={(e) => setBrideName(e.target.value)}
+                            placeholder="Vd: Thảo Nguyên"
+                            maxLength={NAME_MAX_LENGTH}
+                            className={cn(
+                              "mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm",
+                              fieldErrors.brideName && "border-rose-400 bg-rose-50/50",
+                            )}
+                          />
+                          {fieldErrors.brideName && (
+                            <p className="mt-1 text-xs text-rose-600">{fieldErrors.brideName}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Gia đình hai bên */}
+                      <div className="rounded-2xl border border-[#E8E2D9] bg-white p-4 space-y-4">
+                        <p className="text-xs font-semibold text-[#1F1D1A]">
+                          Thông tin phụ mẫu hai bên (Tùy chọn)
+                        </p>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-medium text-[#6B655E]">
+                              Nhà trai (Phụ mẫu chú rể)
+                            </label>
+                            <input
+                              type="text"
+                              value={groomParents}
+                              onChange={(e) => setGroomParents(e.target.value)}
+                              placeholder="Ông Nguyễn Văn A & Bà Trần Thị B"
+                              className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-xs"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-[#6B655E]">
+                              Nhà gái (Phụ mẫu cô dâu)
+                            </label>
+                            <input
+                              type="text"
+                              value={brideParents}
+                              onChange={(e) => setBrideParents(e.target.value)}
+                              placeholder="Ông Lê Văn C & Bà Phạm Thị D"
+                              className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Slug input */}
+                      <div>
+                        <label className="block text-xs font-medium text-[#1F1D1A]">
+                          Đường dẫn thiệp cưới <span className="text-rose-600">*</span>
+                        </label>
+                        <div className="mt-1.5 flex rounded-xl border border-[#E8E2D9] bg-white px-3 text-sm focus-within:border-[#7A1C24] focus-within:ring-1 focus-within:ring-[#7A1C24]">
+                          <span className="flex select-none items-center text-xs text-[#6B655E]">
+                            inviwedd.date/w/
+                          </span>
+                          <input
+                            type="text"
+                            value={slug}
+                            onChange={(e) => {
+                              setSlug(e.target.value);
+                              setSlugManuallyEdited(true);
+                            }}
+                            placeholder="minhkhoi-thaonguyen"
+                            className="h-10 flex-1 bg-transparent px-1 text-base text-[#1F1D1A] outline-none sm:text-sm"
+                          />
+                        </div>
+                        {slugStatus.state === "checking" && (
+                          <p className="mt-1 text-xs text-[#B89B72]">Đang kiểm tra đường dẫn...</p>
+                        )}
+                        {slugStatus.state === "available" && (
+                          <p className="mt-1 text-xs text-emerald-600">✓ {slugStatus.message}</p>
+                        )}
+                        {slugStatus.state === "unavailable" && (
+                          <p className="mt-1 text-xs text-rose-600">✕ {slugStatus.message}</p>
+                        )}
+                        {fieldErrors.slug && (
+                          <p className="mt-1 text-xs text-rose-600">{fieldErrors.slug}</p>
+                        )}
+                      </div>
+
+                      {/* Quote */}
+                      <div>
+                        <div className="flex items-center justify-between text-xs font-medium text-[#1F1D1A]">
+                          <label>Lời ngỏ gửi khách mời</label>
+                          <span className="text-[11px] text-[#6B655E]">
+                            {quote.length}/{QUOTE_MAX_LENGTH}
+                          </span>
+                        </div>
+                        <textarea
+                          value={quote}
+                          onChange={(e) => setQuote(e.target.value)}
+                          maxLength={QUOTE_MAX_LENGTH}
+                          rows={3}
+                          placeholder="Một lời nhắn ấm áp gửi tới quan khách…"
+                          className="mt-1.5 w-full rounded-xl border border-[#E8E2D9] bg-white p-3 text-base text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
+                        />
+                      </div>
+
+                      <div className="flex justify-end pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("event")}
+                          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-4 text-xs font-semibold text-[#1F1D1A] transition-colors hover:border-[#7A1C24] hover:text-[#7A1C24]"
+                        >
+                          <span>Tiếp theo: Thời gian &amp; Địa điểm</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Tab 2: Event (Ngày giờ & Địa điểm tiệc) */}
+                  {activeTab === "event" && (
+                    <div className="space-y-5">
+                      <div>
+                        <h3 className="font-serif text-xl font-normal text-[#1F1D1A]">
+                          Thời gian &amp; Địa điểm
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[#6B655E]">
+                          Thông tin sự kiện tổ chức lễ cưới chính thức.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-[#1F1D1A]">
+                          Ngày &amp; giờ tổ chức tiệc <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={dateValue}
+                          onChange={(e) => {
+                            const iso = toIsoPlus07(e.target.value);
+                            if (iso) setDate(iso);
+                          }}
+                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
+                        />
+                        {fieldErrors.date && (
+                          <p className="mt-1 text-xs text-rose-600">{fieldErrors.date}</p>
+                        )}
+
+                        <div className="mt-3 rounded-xl border border-[#E8E2D9] bg-white p-3.5">
+                          <p className="text-[11px] font-semibold tracking-wider text-[#B89B72] uppercase">
+                            Hiển thị trên thiệp
+                          </p>
+                          <p className="mt-1 font-serif text-lg text-[#1F1D1A]">
+                            {datePreview.time} · {datePreview.weekday}, {datePreview.day}/{datePreview.month}/{datePreview.year}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Tên nghi lễ */}
+                      <div>
+                        <label className="block text-xs font-medium text-[#1F1D1A]">
+                          Tên nghi lễ
+                        </label>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {[
+                            "Lễ Thành Hôn & Tiệc Cưới",
+                            "Lễ Vu Quy & Tiệc Cưới",
+                            "Lễ Đính Hôn",
+                            "Tiệc Báo Hỷ",
+                          ].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => setEventTitle(preset)}
+                              className={cn(
+                                "cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                                eventTitle === preset
+                                  ? "border-[#7A1C24] bg-[#7A1C24] text-white"
+                                  : "border-[#E8E2D9] bg-white text-[#6B655E] hover:border-[#B89B72]",
+                              )}
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          type="text"
+                          value={eventTitle}
+                          onChange={(e) => setEventTitle(e.target.value)}
+                          maxLength={80}
+                          placeholder="Lễ Thành Hôn & Tiệc Cưới"
+                          className="mt-2 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
+                        />
+                      </div>
+
+                      {/* Tên địa điểm */}
+                      <div>
+                        <label className="block text-xs font-medium text-[#1F1D1A]">
+                          Tên địa điểm / Nhà hàng
+                        </label>
+                        <input
+                          type="text"
+                          value={eventLocation}
+                          onChange={(e) => setEventLocation(e.target.value)}
+                          placeholder="Trung tâm Hội nghị Tiệc cưới The Grand Palace"
+                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
+                        />
+                      </div>
+
+                      {/* Địa chỉ chi tiết */}
+                      <div>
+                        <label className="block text-xs font-medium text-[#1F1D1A]">
+                          Địa chỉ chi tiết
+                        </label>
+                        <input
+                          type="text"
+                          value={eventAddress}
+                          onChange={(e) => setEventAddress(e.target.value)}
+                          placeholder="142/18 Cộng Hòa, Phường 4, Quận Tân Bình, TP. HCM"
+                          className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
+                        />
+                      </div>
+
+                      {/* Link Google Maps */}
+                      <div>
+                        <label className="block text-xs font-medium text-[#1F1D1A]">
+                          Đường dẫn Google Maps (Chỉ đường)
+                        </label>
+                        <div className="mt-1.5 flex rounded-xl border border-[#E8E2D9] bg-white px-3 text-sm focus-within:border-[#7A1C24] focus-within:ring-1 focus-within:ring-[#7A1C24]">
+                          <MapPin className="my-auto h-4 w-4 text-[#B89B72]" />
+                          <input
+                            type="url"
+                            value={mapUrl}
+                            onChange={(e) => setMapUrl(e.target.value)}
+                            placeholder="https://maps.app.goo.gl/..."
+                            className="h-10 flex-1 bg-transparent px-2 text-base text-[#1F1D1A] outline-none sm:text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("photos")}
+                          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-4 text-xs font-semibold text-[#1F1D1A] transition-colors hover:border-[#7A1C24] hover:text-[#7A1C24]"
+                        >
+                          <span>Tiếp theo: Hình ảnh cưới</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Tab 3: Photos (Tải ảnh + Nén WebP tự động) */}
+                  {activeTab === "photos" && (
+                    <div className="space-y-6">
+                      <div>
+                        <h3 className="font-serif text-xl font-normal text-[#1F1D1A]">
+                          Hình ảnh cưới
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[#6B655E]">
+                          Ảnh được tự động tối ưu dung lượng để thiệp mở tức thì trên điện thoại.
+                        </p>
+                      </div>
+
+                      {/* Compression Status Toast Banner */}
+                      {compressionToast && (
+                        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 animate-in fade-in">
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                          <span>{compressionToast}</span>
+                        </div>
+                      )}
+
+                      {!isAuthenticated && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                          Ảnh của bạn được lưu tạm an toàn trên trình duyệt và sẽ tự động tải lên ngay sau khi bạn đăng nhập.
+                        </div>
+                      )}
+
+                      {/* Cover Photo Upload Box */}
+                      <div>
+                        <label className="block text-xs font-medium text-[#1F1D1A]">
+                          Ảnh bìa chính
+                        </label>
+                        <div className="mt-2 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#E8E2D9] bg-white p-6 text-center transition-colors hover:border-[#B89B72]">
+                          {coverPhotoUrl ? (
+                            <div className="relative aspect-[3/4] w-48 overflow-hidden rounded-xl border border-[#E8E2D9] shadow-sm">
+                              <img
+                                src={coverPhotoUrl}
+                                alt="Cover preview"
+                                className="h-full w-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleRemoveCoverPhoto}
+                                aria-label="Xóa ảnh bìa"
+                                className="absolute top-2 right-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white hover:bg-[#151412]"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-center">
+                              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF8F5] text-[#7A1C24]">
+                                {compressing ? (
+                                  <Loader2 className="h-6 w-6 animate-spin text-[#B89B72]" />
+                                ) : (
+                                  <Upload className="h-6 w-6" />
+                                )}
+                              </div>
+                              <p className="mt-3 text-xs font-semibold text-[#1F1D1A]">
+                                {compressing ? "Đang chuẩn bị ảnh sắc nét..." : "Tải ảnh từ thiết bị"}
+                              </p>
+                              <p className="mt-1 text-[11px] text-[#6B655E]">
+                                Hỗ trợ JPG, PNG, WebP hoặc HEIC (Tối đa 25MB)
+                              </p>
+                            </div>
+                          )}
+
+                          <label className="mt-4 inline-flex h-9 cursor-pointer items-center justify-center rounded-full bg-[#1F1D1A] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#151412]">
+                            <span>{coverPhotoUrl ? "Đổi ảnh khác" : "Chọn ảnh"}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handlePhotoUpload}
+                              disabled={compressing}
+                              className="sr-only"
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Album ảnh cưới */}
+                      <div>
+                        <label className="block text-xs font-medium text-[#1F1D1A]">
+                          Album ảnh kỷ niệm ({albumPhotos.length}/{userPlan === "free" ? 5 : 10})
+                        </label>
+                        <p className="mt-0.5 text-[11px] text-[#6B655E]">
+                          Chọn nhiều ảnh cùng lúc, hệ thống sẽ tự động nén tối ưu.
+                        </p>
+
+                        <div className="mt-2 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                          {albumPhotos.map((url, index) => (
+                            <div
+                              key={index}
+                              className="group relative aspect-square overflow-hidden rounded-xl border border-[#E8E2D9] bg-[#F4EFEA]"
+                            >
+                              <img
+                                src={url}
+                                alt={`Album ${index + 1}`}
+                                className="h-full w-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveAlbumPhoto(index)}
+                                aria-label={`Xóa ảnh album ${index + 1}`}
+                                className="absolute top-1.5 right-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          ))}
+
+                          {albumPhotos.length < (userPlan === "free" ? 5 : 10) && (
+                            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#E8E2D9] bg-white text-[#6B655E] transition-colors hover:border-[#B89B72] hover:text-[#7A1C24]">
+                              <Upload className="h-5 w-5" />
+                              <span className="mt-1 text-[10px] font-medium">+ Thêm ảnh</span>
+                              <input
+                                type="file"
+                                multiple
+                                accept="image/*"
+                                onChange={handleAlbumUpload}
+                                disabled={compressing}
+                                className="sr-only"
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("style")}
+                          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-4 text-xs font-semibold text-[#1F1D1A] transition-colors hover:border-[#7A1C24] hover:text-[#7A1C24]"
+                        >
+                          <span>Tiếp theo: Giao diện &amp; Nhạc</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Tab 4: Style & Music & QR gift info */}
+                  {activeTab === "style" && (
+                    <div className="space-y-6">
+                      <div>
+                        <h3 className="font-serif text-xl font-normal text-[#1F1D1A]">
+                          Giao diện &amp; Âm nhạc
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[#6B655E]">
+                          Tùy biến mẫu thiệp, bài hát và tài khoản nhận mừng cưới.
+                        </p>
+                      </div>
+
+                      {/* Section 4.1: Template Picker */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-semibold text-[#1F1D1A]">
+                            Chọn mẫu thiệp cưới
+                          </label>
+                          <span className="text-[11px] text-[#6B655E]">
+                            {filteredTemplates.length} mẫu
+                          </span>
+                        </div>
+
+                        {/* Search Input */}
+                        <input
+                          type="search"
+                          value={templateQuery}
+                          onChange={(e) => setTemplateQuery(e.target.value)}
+                          placeholder="Tìm tên mẫu hoặc phong cách (vd: Hàn Quốc, Đỏ, Hoa)..."
+                          className="h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none transition-colors placeholder:text-[#6B655E]/70 focus:border-[#7A1C24] sm:h-9 sm:text-xs"
+                        />
+
+                        {/* Filter Pills */}
+                        <div className="flex flex-wrap gap-1.5">
+                          {THEME_FILTERS.map((theme) => (
+                            <button
+                              key={theme}
+                              type="button"
+                              onClick={() => setThemeFilter(theme)}
+                              className={cn(
+                                "rounded-full px-3 py-1 text-xs transition-colors",
+                                themeFilter === theme
+                                  ? "bg-[#7A1C24] text-white"
+                                  : "border border-[#E8E2D9] bg-white text-[#6B655E] hover:border-[#B89B72]",
+                              )}
+                            >
+                              {theme}
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Template Picker Grid */}
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 max-h-[340px] overflow-y-auto p-1 border border-[#E8E2D9] rounded-2xl bg-[#FAF8F5]">
+                          {filteredTemplates.map((tpl) => {
+                            const isSelected = templateId === tpl.id;
+                            return (
+                              <button
+                                key={tpl.id}
+                                type="button"
+                                onClick={() => {
+                                  setTemplateId(tpl.id);
+                                }}
+                                className={cn(
+                                  "group flex flex-col overflow-hidden rounded-xl border p-2 text-left transition-all",
+                                  isSelected
+                                    ? "border-[#7A1C24] bg-white ring-2 ring-[#7A1C24]/30 shadow-xs"
+                                    : "border-[#E8E2D9] bg-white hover:border-[#B89B72]",
+                                )}
+                              >
+                                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#F4EFEA]">
+                                  {(() => {
+                                    const responsive = getCoverImageResponsive(tpl.coverImage);
+                                    return (
+                                      <img
+                                        src={responsive.src}
+                                        srcSet={responsive.srcSet}
+                                        sizes="(max-width: 640px) 42vw, 180px"
+                                        alt={tpl.name}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="h-full w-full object-cover transition-transform duration-500 ease-luxury group-hover:scale-105"
+                                      />
+                                    );
+                                  })()}
+                                  {tpl.plan !== "free" && (
+                                    <span className="pointer-events-none absolute top-1.5 left-1.5 rounded-full border border-[#D8B15B]/75 bg-[#1F1D1A]/90 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#F2D488]">
+                                      {getPlanLabel(tpl.plan)}
+                                    </span>
+                                  )}
+                                  {isSelected && (
+                                    <div className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#7A1C24] text-white">
+                                      <Check className="h-3 w-3" />
+                                    </div>
+                                  )}
+                                </div>
+                                <p className="mt-1.5 truncate font-sans text-sm font-semibold text-[#1F1D1A]">
+                                  {tpl.name}
+                                </p>
+                                <p className="truncate text-[10px] text-[#6B655E]">
+                                  {tpl.subtitle}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Section 4.2: Wedding Music (Collapsible Progressive Disclosure) */}
+                      <details className="group rounded-2xl border border-[#E8E2D9] bg-white p-4">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Music className="h-4 w-4 shrink-0 text-[#7A1C24]" aria-hidden="true" />
+                            <span className="text-xs font-semibold text-[#1F1D1A]">
+                              Nhạc nền tiệc cưới (10 bản miễn phí)
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="max-w-[140px] truncate text-[11px] text-[#6B655E]">
+                              {MUSIC_TRACKS.find((t) => t.id === selectedMusic)?.name ??
+                                "Giai điệu ngày cưới"}
+                            </span>
+                            <ChevronDown
+                              className="h-4 w-4 shrink-0 text-[#6B655E] transition-transform group-open:rotate-180"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </summary>
+
+                        <div className="mt-3 space-y-2 border-t border-[#E8E2D9]/60 pt-3">
+                          {MUSIC_TRACKS.map((track) => (
+                            <div
+                              key={track.id}
+                              onClick={() => setSelectedMusic(track.id)}
+                              className={cn(
+                                "flex cursor-pointer items-center justify-between rounded-xl border p-3 text-xs transition-colors",
+                                selectedMusic === track.id
+                                  ? "border-[#7A1C24] bg-[#FAF8F5] text-[#7A1C24] font-medium"
+                                  : "border-[#E8E2D9] hover:bg-[#FAF8F5] text-[#1F1D1A]",
+                              )}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <input
+                                  type="radio"
+                                  name="musicTrack"
+                                  value={track.id}
+                                  checked={selectedMusic === track.id}
+                                  onChange={() => setSelectedMusic(track.id)}
+                                  className="text-[#7A1C24] focus:ring-[#7A1C24]"
+                                />
+                                <div>
+                                  <p className="font-medium text-[#1F1D1A]">{track.name}</p>
+                                  <p className="text-[10px] text-[#6B655E]">{track.genre}</p>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={(e) => toggleAudioPreview(track, e)}
+                                className={cn(
+                                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors",
+                                  playingTrackId === track.id
+                                    ? "border-[#7A1C24] bg-[#7A1C24] text-white shadow-xs"
+                                    : "border-[#E8E2D9] bg-white text-[#B89B72] hover:border-[#7A1C24] hover:text-[#7A1C24]",
+                                )}
+                                title={
+                                  playingTrackId === track.id
+                                    ? "Tạm dừng nghe thử"
+                                    : `Nghe thử: ${track.name}`
+                                }
+                                aria-label={
+                                  playingTrackId === track.id
+                                    ? "Tạm dừng nghe thử"
+                                    : `Nghe thử: ${track.name}`
+                                }
+                              >
+                                {playingTrackId === track.id ? (
+                                  <Pause className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Play className="h-3.5 w-3.5 translate-x-0.5" />
+                                )}
+                              </button>
+                            </div>
+                          ))}
+
+                          {/* Locked Pro/VIP custom music upload */}
+                          <div className="mt-2 flex items-center justify-between rounded-xl border border-dashed border-[#E8E2D9] bg-[#FAF8F5]/80 p-3 text-xs">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E8E2D9]/60 text-[#8C827A]">
+                                <Lock className="h-3.5 w-3.5" />
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-1.5">
+                                  <p className="font-medium text-[#1F1D1A]">
+                                    Chọn file nhạc riêng (.mp3)
+                                  </p>
+                                  <span className="rounded bg-[#B89B72]/15 px-1.5 py-0.5 text-[9px] font-semibold text-[#8C704B]">
+                                    Gói Standard &amp; Pro
+                                  </span>
+                                </div>
+                                <p className="text-[10px] text-[#6B655E]">
+                                  Tải lên bài hát kỷ niệm riêng của hai bạn trong Dashboard quản lý thiệp
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </details>
+
+                      {/* Section 4.3: Gift QR / Bank Info (Collapsible Progressive Disclosure) */}
+                      <details className="group rounded-2xl border border-[#E8E2D9] bg-white p-4">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <CreditCard className="h-4 w-4 shrink-0 text-[#7A1C24]" aria-hidden="true" />
+                            <span className="text-xs font-semibold text-[#1F1D1A]">
+                              Mừng cưới &amp; VietQR (Tùy chọn)
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-[#6B655E]">
+                              {accountNumber.trim() ? "Đã nhập STK" : "Chưa cấu hình"}
+                            </span>
+                            <ChevronDown
+                              className="h-4 w-4 shrink-0 text-[#6B655E] transition-transform group-open:rotate-180"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        </summary>
+
+                        <div className="mt-3 space-y-3 border-t border-[#E8E2D9]/60 pt-3">
+                          <p className="text-[11px] text-[#6B655E]">
+                            Hỗ trợ khách quét mã VietQR tự động hoặc sao chép nhanh số tài khoản.
+                          </p>
+                          <div>
+                            <label className="block text-xs font-medium text-[#6B655E]">
+                              Ngân hàng
+                            </label>
+                            <input
+                              type="text"
+                              value={bank}
+                              onChange={(e) => setBank(e.target.value)}
+                              placeholder="Vd: Vietcombank, MB Bank, Techcombank..."
+                              className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] sm:h-9 sm:text-xs"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label className="block text-xs font-medium text-[#6B655E]">
+                                Số tài khoản
+                              </label>
+                              <input
+                                type="text"
+                                value={accountNumber}
+                                onChange={(e) => setAccountNumber(e.target.value)}
+                                placeholder="Vd: 1029384756"
+                                className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] sm:h-9 sm:text-xs"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-[#6B655E]">
+                                Chủ tài khoản
+                              </label>
+                              <input
+                                type="text"
+                                value={accountName}
+                                onChange={(e) => setAccountName(e.target.value)}
+                                placeholder="Vd: NGUYEN MINH KHOI"
+                                className="mt-1 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] sm:h-9 sm:text-xs"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </details>
+                    </div>
+                  )}
+                </form>
               </div>
             </div>
 
-            {/* Audio Toggle Button */}
+            {/* C. Right Pane — Live Interactive Preview (7 cols on desktop, responsive) */}
+            <div
+              className={cn(
+                "h-full w-full flex-col items-center justify-start overflow-y-auto bg-[#F4EFEA] p-4 pb-24 lg:flex lg:w-7/12 lg:justify-center lg:pb-6 xl:w-7/12 sm:p-6",
+                mobileTab === "preview" ? "flex" : "hidden lg:flex",
+              )}
+            >
+              {/* Top Preview Controls Toolbar */}
+              <div className="mb-4 flex w-full max-w-[360px] items-center justify-center gap-2 rounded-2xl border border-[#E8E2D9] bg-white/90 px-3 py-2 shadow-2xs md:backdrop-blur-md">
+                {/* Guest Role Preview Selector */}
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-[#6B655E]">Vai vế:</span>
+                  <div className="flex gap-1">
+                    {ROLE_PREVIEWS.map((role) => (
+                      <button
+                        key={role.id}
+                        type="button"
+                        onClick={() => setSelectedRole(role)}
+                        className={cn(
+                          "min-h-[32px] rounded-lg px-2.5 py-1 text-[11px] transition-colors",
+                          selectedRole.id === role.id
+                            ? "bg-[#1F1D1A] text-white font-medium"
+                            : "text-[#6B655E] hover:bg-[#FAF8F5]",
+                        )}
+                      >
+                        {role.id === "default" ? "Mặc định" : role.id === "elder" ? "Chú Bảy" : "Bạn thân"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Realistic Mobile Phone Frame */}
+              <div className="relative flex aspect-[9/19.5] w-full max-w-[340px] shrink-0 flex-col overflow-hidden rounded-[2.8rem] border-[9px] border-[#1F1D1A] bg-white shadow-2xl sm:max-w-[360px] max-h-[80dvh]">
+                {/* Dynamic Island / Notch */}
+                <div
+                  aria-hidden="true"
+                  className="absolute top-0 left-1/2 z-30 h-4 w-24 -translate-x-1/2 rounded-b-xl bg-[#1F1D1A]"
+                />
+
+                {/* Live Iframe Viewport */}
+                <iframe
+                  ref={iframeRef}
+                  src={iframeSrc}
+                  onLoad={() => {
+                    sendPreview();
+                  }}
+                  title="Xem trước thiệp cưới trực tiếp"
+                  className="h-full w-full border-0"
+                />
+              </div>
+
+              <p className="mt-3 text-center text-[11px] text-[#6B655E]">
+                Mọi thông tin chỉnh sửa được cập nhật theo thời gian thực.
+              </p>
+              <p className="mt-1.5 text-center text-[11px] text-[#6B655E]">
+                Bận rộn hoặc cần hỗ trợ gấp?{" "}
+                <a
+                  href={ZALO_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#7A1C24] hover:underline"
+                >
+                  Nhờ Inviwedd tạo hộ trọn gói qua Zalo →
+                </a>
+              </p>
+            </div>
+          </div>
+
+          {/* D. Sticky Bottom Bar on Mobile (< lg) */}
+          <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between border-t border-[#E8E2D9] bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:backdrop-blur-md lg:hidden">
+            {/* Segmented Toggle: Chỉnh sửa | Xem trước */}
+            <div className="relative flex rounded-full border border-[#E8E2D9] bg-[#FAF8F5] p-1">
+              {/* First-Time "Xem trước" Floating Nudge */}
+              {showPreviewNudge && (
+                <div
+                  onClick={handleMobilePreviewClick}
+                  className="absolute -top-11 left-0 z-50 flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1F1D1A] px-3.5 py-1.5 text-xs text-[#FAF8F5] shadow-lg"
+                >
+                  <span>Xem tên hai bạn trên thiệp ngay</span>
+                  <span className="text-[#B89B72]" aria-hidden="true">→</span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-1 left-24 h-0 w-0 border-x-4 border-x-transparent border-t-4 border-t-[#1F1D1A]"
+                  />
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setMobileTab("edit")}
+                className={cn(
+                  "rounded-full px-4 py-1.5 text-xs font-semibold transition-all",
+                  mobileTab === "edit"
+                    ? "bg-[#1F1D1A] text-white shadow-xs"
+                    : "text-[#6B655E]",
+                )}
+              >
+                Chỉnh sửa
+              </button>
+              <button
+                type="button"
+                onClick={handleMobilePreviewClick}
+                className={cn(
+                  "rounded-full px-4 py-1.5 text-xs font-semibold transition-all",
+                  mobileTab === "preview"
+                    ? "bg-[#1F1D1A] text-white shadow-xs"
+                    : "text-[#6B655E]",
+                  showPreviewNudge && "animate-luxury-shimmer text-[#7A1C24] font-bold ring-1 ring-[#B89B72]",
+                )}
+              >
+                Xem trước
+              </button>
+            </div>
+
+            {/* Compact Publish Button */}
             <button
               type="button"
-              onClick={() => setAudioMuted((prev) => !prev)}
-              title={audioMuted ? "Bật âm thanh" : "Tắt âm thanh"}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8E2D9] text-[#1F1D1A] transition-colors hover:bg-[#FAF8F5]"
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#5E141B] disabled:opacity-50"
             >
-              {audioMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5 text-[#7A1C24]" />}
+              {submitting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <>
+                  <span>Xuất bản</span>
+                  <ArrowRight className="h-3 w-3" />
+                </>
+              )}
             </button>
           </div>
-
-          {/* Realistic Mobile Phone Frame */}
-          <div className="relative flex aspect-[9/19.5] w-full max-w-[340px] flex-col overflow-hidden rounded-[2.8rem] border-[9px] border-[#1F1D1A] bg-white shadow-2xl sm:max-w-[360px] max-h-[80dvh]">
-            {/* Dynamic Island / Notch */}
-            <div
-              aria-hidden="true"
-              className="absolute top-0 left-1/2 z-30 h-4 w-24 -translate-x-1/2 rounded-b-xl bg-[#1F1D1A]"
-            />
-
-            {/* Live Iframe Viewport */}
-            <iframe
-              ref={iframeRef}
-              src={iframeSrc}
-              onLoad={() => {
-                sendPreview();
-              }}
-              title="Xem trước thiệp cưới trực tiếp"
-              className="h-full w-full border-0"
-            />
-          </div>
-
-          <p className="mt-3 text-center text-[11px] text-[#6B655E]">
-            Mọi thông tin chỉnh sửa ở khung bên trái được cập nhật theo thời gian thực.
-          </p>
         </div>
-      </div>
-
-      {/* D. Sticky Bottom Bar on Mobile (< lg) */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between border-t border-[#E8E2D9] bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
-        {/* Segmented Toggle: Chỉnh sửa | Xem trước */}
-        <div className="relative flex rounded-full border border-[#E8E2D9] bg-[#FAF8F5] p-1">
-          {/* First-Time "Xem trước" Floating Nudge */}
-          {showPreviewNudge && (
-            <div
-              onClick={handleMobilePreviewClick}
-              className="absolute -top-11 left-1/2 z-50 flex -translate-x-1/2 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1F1D1A] px-3.5 py-1.5 text-xs text-[#FAF8F5] shadow-lg backdrop-blur-xs"
-            >
-              <span>Xem tên hai bạn trên thiệp ngay</span>
-              <span className="text-[#B89B72]" aria-hidden="true">→</span>
-              <span
-                aria-hidden="true"
-                className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-0 w-0 border-x-4 border-x-transparent border-t-4 border-t-[#1F1D1A]"
-              />
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setMobileTab("edit")}
-            className={cn(
-              "rounded-full px-4 py-1.5 text-xs font-semibold transition-all",
-              mobileTab === "edit"
-                ? "bg-[#1F1D1A] text-white shadow-xs"
-                : "text-[#6B655E]",
-            )}
-          >
-            Chỉnh sửa
-          </button>
-          <button
-            type="button"
-            onClick={handleMobilePreviewClick}
-            className={cn(
-              "rounded-full px-4 py-1.5 text-xs font-semibold transition-all",
-              mobileTab === "preview"
-                ? "bg-[#1F1D1A] text-white shadow-xs"
-                : "text-[#6B655E]",
-              showPreviewNudge && "animate-luxury-shimmer text-[#7A1C24] font-bold ring-1 ring-[#B89B72]",
-            )}
-          >
-            Xem trước
-          </button>
-        </div>
-
-        {/* Compact Publish Button */}
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={submitting}
-          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#7A1C24] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#5E141B] disabled:opacity-50"
-        >
-          {submitting ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <>
-              <span>Xuất bản</span>
-              <ArrowRight className="h-3 w-3" />
-            </>
-          )}
-        </button>
-      </div>
-    </div>
-  );
-}
+      );
+    }

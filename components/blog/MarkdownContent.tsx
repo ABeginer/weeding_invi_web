@@ -43,23 +43,26 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (linkMatch) {
         const label = linkMatch[1];
-        const href = linkMatch[2].trim();
-        const isInternal = href.startsWith("/") || href.startsWith("#");
-        if (isInternal) {
+        const rawHref = linkMatch[2].trim();
+        const isSafeInternal =
+          (rawHref.startsWith("/") && !rawHref.startsWith("//")) ||
+          rawHref.startsWith("#");
+        const isSafeExternal = /^(https?:|mailto:)/i.test(rawHref);
+        if (isSafeInternal) {
           nodes.push(
             <Link
               key={key}
-              href={href}
+              href={rawHref}
               className="font-medium text-accent-text underline decoration-border underline-offset-4 transition-colors hover:decoration-accent"
             >
               {label}
             </Link>,
           );
-        } else {
+        } else if (isSafeExternal) {
           nodes.push(
             <a
               key={key}
-              href={href}
+              href={rawHref}
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-accent-text underline decoration-border underline-offset-4 transition-colors hover:decoration-accent"
@@ -67,6 +70,8 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
               {label}
             </a>,
           );
+        } else {
+          nodes.push(label);
         }
       } else {
         nodes.push(token);
@@ -234,20 +239,26 @@ export function MarkdownContent({ content }: MarkdownContentProps) {
     // Standalone image
     const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
     if (imgMatch) {
-      elements.push(
-        <figure key={`img-${blockKey++}`} className="my-6">
-          <img
-            src={imgMatch[2].trim()}
-            alt={imgMatch[1]}
-            className="w-full rounded-2xl border border-border bg-surface object-cover"
-          />
-          {imgMatch[1] && (
-            <figcaption className="mt-2 text-center text-xs text-text-muted">
-              {imgMatch[1]}
-            </figcaption>
-          )}
-        </figure>,
-      );
+      const rawSrc = imgMatch[2].trim();
+      const isSafeImgSrc =
+        (rawSrc.startsWith("/") && !rawSrc.startsWith("//")) ||
+        /^https:\/\//i.test(rawSrc);
+      if (isSafeImgSrc) {
+        elements.push(
+          <figure key={`img-${blockKey++}`} className="my-6">
+            <img
+              src={rawSrc}
+              alt={imgMatch[1]}
+              className="w-full rounded-2xl border border-border bg-surface object-cover"
+            />
+            {imgMatch[1] && (
+              <figcaption className="mt-2 text-center text-xs text-text-muted">
+                {imgMatch[1]}
+              </figcaption>
+            )}
+          </figure>,
+        );
+      }
       i += 1;
       continue;
     }

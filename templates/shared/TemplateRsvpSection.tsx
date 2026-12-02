@@ -1,16 +1,24 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Check, CheckCircle2, Lock, Send, X, XCircle } from "lucide-react";
 import { submitRsvp, submitWish } from "@/lib/api";
 import { WishMarquee } from "@/components/invitation/WishMarquee";
 import { WishOverlay } from "@/components/invitation/WishOverlay";
-import { GuestBoardingPass } from "@/components/invitation/GuestBoardingPass";
 import type { GuestDiet, GuestStatus, TemplateData } from "@/lib/types";
 import { cn, formatWeddingDateParts } from "@/lib/utils";
 import { isTurnstileEnabled, TurnstileWidget } from "@/components/TurnstileWidget";
 import type { TemplateRenderMode } from "../types";
 import type { TemplateTone } from "./TemplateOverlays";
+
+const GuestBoardingPass = dynamic(
+  () =>
+    import("@/components/invitation/GuestBoardingPass").then(
+      (mod) => mod.GuestBoardingPass,
+    ),
+  { ssr: false },
+);
 
 export interface TemplateRsvpCustomTheme {
   isDark: boolean;
@@ -43,6 +51,7 @@ interface TemplateRsvpSectionProps {
   initialDiet?: GuestDiet | null;
   initialSongRequest?: string | null;
   initialRideNeeded?: boolean;
+  onRsvpSuccess?: (choice: "accepted" | "declined") => void;
 }
 
 const MAX_WISH_LENGTH = 500;
@@ -62,6 +71,7 @@ export function TemplateRsvpSection({
   initialPlusOnes = 0,
   initialDiet = "meat",
   initialSongRequest = "",
+  onRsvpSuccess,
 }: TemplateRsvpSectionProps) {
   const isReadOnlyPreview = mode === "demo" || mode === "preview";
   const isPublicMode = !isReadOnlyPreview && invitationMode === "public";
@@ -122,27 +132,55 @@ export function TemplateRsvpSection({
   const [publicWishSent, setPublicWishSent] = React.useState(false);
 
   React.useEffect(() => {
-    setStatus(initialStatus);
-    setSelectedChoice(initialStatus !== "pending" ? initialStatus : null);
-    setIsEditingRsvp(initialStatus === "pending");
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setStatus(initialStatus);
+      setSelectedChoice(initialStatus !== "pending" ? initialStatus : null);
+      setIsEditingRsvp(initialStatus === "pending");
+    });
+    return () => {
+      active = false;
+    };
   }, [initialStatus]);
 
   React.useEffect(() => {
-    setPlusOnes(initialPlusOnes);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setPlusOnes(initialPlusOnes);
+    });
+    return () => {
+      active = false;
+    };
   }, [initialPlusOnes]);
 
   React.useEffect(() => {
-    setDiet(
-      mealMode === "both"
-        ? initialDiet
-        : mealMode === "veg"
-          ? "veg"
-          : "meat",
-    );
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setDiet(
+        mealMode === "both"
+          ? initialDiet
+          : mealMode === "veg"
+            ? "veg"
+            : "meat",
+      );
+    });
+    return () => {
+      active = false;
+    };
   }, [initialDiet, mealMode]);
 
   React.useEffect(() => {
-    if (guestName) setName(guestName);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (guestName) setName(guestName);
+    });
+    return () => {
+      active = false;
+    };
   }, [guestName]);
 
   const clearAlerts = () => {
@@ -203,6 +241,7 @@ export function TemplateRsvpSection({
         wishIncluded: trimmedMessage.length > 0,
       });
       setIsEditingRsvp(false);
+      onRsvpSuccess?.(selectedChoice);
       return;
     }
 
@@ -216,6 +255,7 @@ export function TemplateRsvpSection({
         wishIncluded: trimmedMessage.length > 0,
       });
       setIsEditingRsvp(false);
+      onRsvpSuccess?.(selectedChoice);
       return;
     }
 
@@ -269,6 +309,7 @@ export function TemplateRsvpSection({
         wishIncluded: Boolean(trimmedMessage && (res.wishSaved ?? true)),
       });
       setIsEditingRsvp(false);
+      onRsvpSuccess?.(selectedChoice);
     } catch (err) {
       setRsvpError(
         err instanceof Error
@@ -708,6 +749,7 @@ export function TemplateRsvpSection({
               </div>
 
               <TurnstileWidget
+                action="rsvp-wish"
                 onTokenChange={setTurnstileToken}
                 resetSignal={turnstileResetSignal}
                 theme={turnstileTheme}
@@ -1109,6 +1151,7 @@ export function TemplateRsvpSection({
 
             {!isReadOnlyPreview && (
               <TurnstileWidget
+                action="rsvp-wish"
                 onTokenChange={setTurnstileToken}
                 resetSignal={turnstileResetSignal}
                 theme={turnstileTheme}

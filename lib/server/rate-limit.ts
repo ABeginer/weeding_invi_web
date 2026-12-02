@@ -11,17 +11,23 @@ interface Bucket {
   resetAt: number;
 }
 
-const buckets = new Map<string, Bucket>();
-const MAX_KEYS = 5000;
+const namespaces = new Map<string, Map<string, Bucket>>();
+const MAX_NAMESPACES = 100;
+const MAX_KEYS_PER_NAMESPACE = 1000;
 
 export interface RateLimitResult {
   ok: boolean;
   retryAfterSec: number;
 }
 
-function clientIp(req: Request): string {
+export function clientIp(req: Request): string {
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  if (process.env.NODE_ENV === "production") {
+    return req.headers.get("x-real-ip")?.trim() || "unknown";
+  }
   return (
-    req.headers.get("cf-connecting-ip")?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "unknown"
   );
@@ -34,15 +40,25 @@ export function rateLimit(
   windowMs: number,
 ): RateLimitResult {
   const now = Date.now();
-  const key = `${name}:${clientIp(req)}`;
+  let buckets = namespaces.get(name);
+  if (!buckets) {
+    if (namespaces.size >= MAX_NAMESPACES) {
+      const oldestNs = namespaces.keys().next().value;
+      if (oldestNs !== undefined) namespaces.delete(oldestNs);
+    }
+    buckets = new Map<string, Bucket>();
+    namespaces.set(name, buckets);
+  }
+
+  const key = clientIp(req);
   const bucket = buckets.get(key);
 
   if (!bucket || bucket.resetAt <= now) {
-    if (buckets.size >= MAX_KEYS) {
+    if (buckets.size >= MAX_KEYS_PER_NAMESPACE) {
       for (const [storedKey, stored] of buckets) {
         if (stored.resetAt <= now) buckets.delete(storedKey);
       }
-      if (buckets.size >= MAX_KEYS) {
+      if (buckets.size >= MAX_KEYS_PER_NAMESPACE) {
         const oldestKey = buckets.keys().next().value;
         if (oldestKey !== undefined) buckets.delete(oldestKey);
       }

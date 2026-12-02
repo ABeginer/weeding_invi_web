@@ -155,6 +155,11 @@ create table if not exists public.weddings (
   groom_name_changes integer not null default 0,
   bride_name_changes integer not null default 0,
   names_locked_at timestamptz,
+  free_guests_created_count integer not null default 0,
+  parent_wedding_id uuid references public.weddings(id) on delete set null,
+  trial_plan text check (trial_plan is null or trial_plan in ('pro')),
+  trial_expires_at timestamptz,
+  public_view_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -165,11 +170,19 @@ alter table public.weddings add column if not exists designer_template_version i
 alter table public.weddings add column if not exists groom_name_changes integer not null default 0;
 alter table public.weddings add column if not exists bride_name_changes integer not null default 0;
 alter table public.weddings add column if not exists names_locked_at timestamptz;
+alter table public.weddings add column if not exists free_guests_created_count integer not null default 0;
+alter table public.weddings add column if not exists parent_wedding_id uuid references public.weddings(id) on delete set null;
+alter table public.weddings add column if not exists trial_plan text check (trial_plan is null or trial_plan in ('pro'));
+alter table public.weddings add column if not exists trial_expires_at timestamptz;
+alter table public.weddings add column if not exists public_view_count integer not null default 0;
 
 create index if not exists weddings_owner_idx
   on public.weddings (owner_id);
 create index if not exists weddings_designer_template_idx
   on public.weddings (designer_template_id);
+create unique index if not exists weddings_parent_wedding_unique_idx
+  on public.weddings (parent_wedding_id)
+  where parent_wedding_id is not null;
 
 alter table public.weddings enable row level security;
 revoke all on table public.weddings from anon, authenticated;
@@ -219,6 +232,12 @@ create table if not exists public.guests (
   view_count integer not null default 0,
   checked_in_at timestamptz,
   checked_in_count integer default 1,
+  is_sent boolean not null default false,
+  sent_at timestamptz,
+  side text check (side is null or side in ('groom', 'bride', 'both')),
+  group_label text check (group_label is null or char_length(group_label) <= 60),
+  phone text check (phone is null or char_length(phone) <= 30),
+  note text check (note is null or char_length(note) <= 300),
   created_at timestamptz not null default now()
 );
 
@@ -266,6 +285,105 @@ create trigger guests_set_responded_at
   before update on public.guests
   for each row
   execute function public.set_responded_at();
+
+-- Trigger giới hạn khách mời cho thiệp chưa trả phí:
+--   - Gói Free thường: tối đa 20 khách / 25 lượt tạo suốt đời
+--   - Gói Standard dùng thử: tối đa 10 khách / 12 lượt tạo suốt đời
+create or replace function public.enforce_free_guest_limit()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_plan text;
+  v_trial_plan text;
+  v_lifetime integer;
+  v_current integer;
+begin
+  select w.plan, w.trial_plan, w.free_guests_created_count
+    into v_plan, v_trial_plan, v_lifetime
+    from public.weddings w
+   where w.id = new.wedding_id
+   for update;
+
+  if not found then
+    raise exception 'WEDDING_NOT_FOUND' using errcode = 'P0001';
+  end if;
+
+  if v_plan = 'free' then
+    select count(*)::integer
+      into v_current
+      from public.guests g
+     where g.wedding_id = new.wedding_id;
+
+    if v_trial_plan = 'pro' then
+      if v_current >= 10 then
+        raise exception 'TRIAL_GUEST_LIMIT_REACHED' using errcode = 'P0001';
+      end if;
+
+      if v_lifetime >= 12 then
+        raise exception 'TRIAL_GUEST_LIFETIME_LIMIT_REACHED' using errcode = 'P0001';
+      end if;
+    else
+      if v_current >= 20 then
+        raise exception 'FREE_GUEST_LIMIT_REACHED' using errcode = 'P0001';
+      end if;
+
+      if v_lifetime >= 25 then
+        raise exception 'FREE_GUEST_LIFETIME_LIMIT_REACHED' using errcode = 'P0001';
+      end if;
+    end if;
+
+    update public.weddings
+       set free_guests_created_count = v_lifetime + 1
+     where id = new.wedding_id;
+  end if;
+
+  return new;
+end;
+$$;
+
+-- RPC atomic tăng lượt xem link chung /w/[slug] dưới ngưỡng p_limit
+create or replace function public.increment_wedding_public_view(
+  p_wedding_id uuid,
+  p_limit integer
+)
+returns table (allowed boolean, view_count integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_count integer;
+begin
+  update public.weddings
+     set public_view_count = public_view_count + 1
+   where id = p_wedding_id
+     and public_view_count < p_limit
+  returning public_view_count into v_count;
+
+  if found then
+    return query select true, v_count;
+    return;
+  end if;
+
+  select w.public_view_count
+    into v_count
+    from public.weddings w
+   where w.id = p_wedding_id;
+
+  return query select false, coalesce(v_count, p_limit);
+end;
+$$;
+
+revoke all on function public.increment_wedding_public_view(uuid, integer) from public;
+grant execute on function public.increment_wedding_public_view(uuid, integer) to service_role;
+
+drop trigger if exists guests_enforce_free_limit on public.guests;
+create trigger guests_enforce_free_limit
+  before insert on public.guests
+  for each row
+  execute function public.enforce_free_guest_limit();
 
 -- Hàm RPC tăng lượt mở thiệp cá nhân (+1 view_count)
 create or replace function public.track_guest_view_open(p_guest_id uuid)
@@ -330,10 +448,16 @@ create table if not exists public.photos (
   id uuid primary key default gen_random_uuid(),
   wedding_id uuid not null references public.weddings (id) on delete cascade,
   kind text not null,
-  storage_key text not null unique,
+  storage_key text not null,
   position int not null default 0,
   created_at timestamptz not null default now()
 );
+
+alter table public.photos drop constraint if exists photos_storage_key_key;
+create unique index if not exists photos_wedding_storage_key_idx
+  on public.photos (wedding_id, storage_key);
+create index if not exists photos_storage_key_idx
+  on public.photos (storage_key);
 
 alter table public.photos drop constraint if exists photos_kind_check;
 alter table public.photos add constraint photos_kind_check
@@ -378,13 +502,19 @@ create table if not exists public.orders (
   amount_vnd bigint not null check (amount_vnd >= 0),
   status text not null default 'pending' check (status in ('pending', 'paid', 'cancelled')),
   payos_order_code bigint,
+  referral_code text check (referral_code is null or referral_code ~ '^[a-zA-Z0-9_-]{2,32}$'),
+  order_type text not null default 'upgrade' check (order_type in ('upgrade', 'second_wedding')),
   paid_at timestamptz,
   created_at timestamptz not null default now()
 );
 
 alter table public.orders add column if not exists payos_order_code bigint;
+alter table public.orders add column if not exists referral_code text;
+alter table public.orders add column if not exists order_type text not null default 'upgrade';
 create unique index if not exists orders_payos_order_code_idx
   on public.orders (payos_order_code) where payos_order_code is not null;
+create index if not exists orders_referral_code_idx
+  on public.orders (referral_code) where referral_code is not null;
 
 create index if not exists orders_wedding_idx
   on public.orders (wedding_id, created_at desc);
@@ -451,3 +581,22 @@ create index if not exists orders_wedding_created_idx
 -- ==============================================================================
 -- HOÀN TẤT KHỞI TẠO CƠ SỞ DỮ LIỆU INVIWEDD
 -- ==============================================================================
+
+-- ==============================================================================
+-- 11. WEDDING COLLABORATORS (Đồng quản lý Cô dâu / Chú rể / Gia đình)
+-- ==============================================================================
+create table if not exists public.wedding_collaborators (
+  id uuid primary key default gen_random_uuid(),
+  wedding_id uuid not null references public.weddings (id) on delete cascade,
+  email text not null check (email = lower(email) and char_length(email) between 3 and 254),
+  role text not null default 'editor' check (role in ('editor', 'viewer')),
+  invited_by text,
+  created_at timestamptz not null default now(),
+  unique (wedding_id, email)
+);
+
+create index if not exists wedding_collaborators_email_idx
+  on public.wedding_collaborators (email);
+
+alter table public.wedding_collaborators enable row level security;
+revoke all on table public.wedding_collaborators from anon, authenticated;

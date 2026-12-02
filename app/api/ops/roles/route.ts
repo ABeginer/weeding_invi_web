@@ -40,7 +40,7 @@ export const POST = opsRoute(async (req, admin) => {
     return fail("Email không hợp lệ.");
   }
   if (!isOpsRole(role)) {
-    return fail("Role phải là admin hoặc designer.");
+    return fail("Role phải là admin.");
   }
   if (getAdminEmails().includes(email) && role !== "admin") {
     return fail("Email này nằm trong ADMIN_EMAIL nên luôn có quyền admin.");

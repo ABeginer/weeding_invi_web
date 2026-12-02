@@ -30,6 +30,7 @@ interface GuestUploadPortalProps {
   weddingSlug: string;
   coupleTitle: string;
   isAutoApprove?: boolean;
+  supportsLed?: boolean;
   onPhotoUploaded?: () => void;
 }
 
@@ -37,6 +38,7 @@ export function GuestUploadPortal({
   weddingSlug,
   coupleTitle,
   isAutoApprove = true,
+  supportsLed = true,
   onPhotoUploaded,
 }: GuestUploadPortalProps) {
   const [selectedItems, setSelectedItems] = React.useState<SelectedImageItem[]>([]);
@@ -192,13 +194,17 @@ export function GuestUploadPortal({
       <div className="text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#E8E2D9] bg-white/80 px-3.5 py-1 text-xs font-semibold text-[#7A1C24] shadow-2xs backdrop-blur-xs">
           <span className="h-1.5 w-1.5 rounded-full bg-[#B89B72]" aria-hidden="true" />
-          <span>Live Photo Wall · Không cần đăng nhập</span>
+          <span>
+            {supportsLed ? "Live Photo Wall · Không cần đăng nhập" : "Album QR Tiệc Cưới · Không cần đăng nhập"}
+          </span>
         </div>
         <h1 className="mt-3 font-serif text-2xl font-bold tracking-tight text-[#1F1D1A] sm:text-3xl">
           {coupleTitle || "Tiệc Cưới"}
         </h1>
         <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#6B655E] sm:text-sm">
-          Gửi ảnh chụp tại tiệc để cùng lưu giữ kỷ niệm &amp; chiếu lên màn hình lớn sân khấu tiệc cưới!
+          {supportsLed
+            ? "Gửi ảnh chụp tại tiệc để cùng lưu giữ kỷ niệm & chiếu lên màn hình lớn sân khấu tiệc cưới!"
+            : "Gửi ảnh chụp tại tiệc để cùng lưu giữ vào Album kỷ niệm chung của cô dâu và chú rể!"}
         </p>
       </div>
 
@@ -225,7 +231,9 @@ export function GuestUploadPortal({
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#2F6F4E] shadow-2xs">
               <Tv className="h-4 w-4" />
             </div>
-            <span className="text-[11px] font-bold text-[#1F1D1A]">3. Gửi lên màn hình</span>
+            <span className="text-[11px] font-bold text-[#1F1D1A]">
+              {supportsLed ? "3. Gửi lên màn hình" : "3. Lưu vào Album"}
+            </span>
             <span className="text-[10px] text-[#6B655E] hidden sm:inline">Tức thì &amp; sắc nét</span>
           </div>
         </div>
@@ -251,7 +259,9 @@ export function GuestUploadPortal({
                 📸 Bấm nút <strong>&quot;Chụp ảnh hoặc Chọn từ máy&quot;</strong>, chọn camera để chụp ảnh cùng cô dâu chú rể hoặc chọn ảnh đẹp vừa chụp trong máy.
               </p>
               <p>
-                📺 Sau khi gửi, ảnh của bạn sẽ lập tức xuất hiện trong slideshow trên màn hình LED tiệc cưới!
+                {supportsLed
+                  ? "📺 Sau khi gửi, ảnh của bạn sẽ lập tức xuất hiện trong slideshow trên màn hình LED tiệc cưới!"
+                  : "🖼️ Sau khi gửi, ảnh của bạn sẽ lập tức xuất hiện trong Album kỷ niệm tiệc cưới của hai bạn!"}
               </p>
             </div>
           )}
@@ -271,9 +281,11 @@ export function GuestUploadPortal({
           </h3>
 
           <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#1F1D1A]/80 sm:text-sm">
-            {isAutoApprove
-              ? `Đã gửi thành công ${successCount} ảnh! Hãy hướng mắt lên màn hình tiệc trong giây lát để ngắm nhìn khoảnh khắc của bạn nhé.`
-              : `Đã gửi thành công ${successCount} ảnh! Ảnh của bạn đang chờ cô dâu chú rể duyệt và sẽ sớm xuất hiện trên màn hình tiệc cưới.`}
+            {!supportsLed
+              ? `Đã gửi thành công ${successCount} ảnh vào Album kỷ niệm chung của cô dâu và chú rể!`
+              : isAutoApprove
+                ? `Đã gửi thành công ${successCount} ảnh! Hãy hướng mắt lên màn hình tiệc trong giây lát để ngắm nhìn khoảnh khắc của bạn nhé.`
+                : `Đã gửi thành công ${successCount} ảnh! Ảnh của bạn đang chờ cô dâu chú rể duyệt và sẽ sớm xuất hiện trên màn hình tiệc cưới.`}
           </p>
 
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -401,6 +413,7 @@ export function GuestUploadPortal({
           {turnstileRequired && (
             <div className="flex justify-center pt-1">
               <TurnstileWidget
+                action="guest-photo"
                 theme="light"
                 onTokenChange={setTurnstileToken}
                 resetSignal={turnstileResetSignal}
@@ -438,7 +451,9 @@ export function GuestUploadPortal({
                   <Upload className="h-4 w-4 text-[#B89B72]" />
                   <span>
                     {selectedItems.length > 0
-                      ? `Gửi ngay ${selectedItems.length} ảnh lên màn hình`
+                      ? supportsLed
+                        ? `Gửi ngay ${selectedItems.length} ảnh lên màn hình`
+                        : `Gửi ngay ${selectedItems.length} ảnh vào Album`
                       : "Chọn ảnh để gửi"}
                   </span>
                 </>

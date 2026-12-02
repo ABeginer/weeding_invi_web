@@ -7,7 +7,6 @@ import {
   QUOTE_MAX_LENGTH,
   toIsoPlus07,
   type TemplateData,
-  type DesignerElementOverride,
   type WeddingContent,
   type WeddingEvent,
   type WeddingGiftInfo,
@@ -55,16 +54,21 @@ function normalizeStory(raw: unknown): WeddingStoryMilestone[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const items = raw
     .filter((item): item is Record<string, unknown> => isRecord(item))
-    .map((item) => ({
-      id: typeof item.id === "string" ? item.id : undefined,
-      year: clampString(item.year, 30),
-      title: clampString(item.title, 120),
-      content: clampString(item.content, 1000),
-      imageUrl:
-        typeof item.imageUrl === "string" && item.imageUrl.trim().length > 0
-          ? clampString(item.imageUrl.trim(), 1000)
-          : undefined,
-    }))
+    .map((item) => {
+      const rawImg = typeof item.imageUrl === "string" ? item.imageUrl.trim() : "";
+      const safeImg =
+        rawImg.length > 0 &&
+        (rawImg.startsWith("/media/weddings/") || /^https:\/\//i.test(rawImg))
+          ? clampString(rawImg, 1000)
+          : undefined;
+      return {
+        id: typeof item.id === "string" ? item.id : undefined,
+        year: clampString(item.year, 30),
+        title: clampString(item.title, 120),
+        content: clampString(item.content, 1000),
+        imageUrl: safeImg,
+      };
+    })
     .filter((item) => item.title || item.content)
     .slice(0, 10);
   return items.length > 0 ? items : undefined;
@@ -131,37 +135,6 @@ export function createDefaultWeddingContent(): WeddingContent {
   };
 }
 
-function normalizeDesignerFields(raw: unknown): Record<string, string> | undefined {
-  if (!isRecord(raw)) return undefined;
-  const entries = Object.entries(raw).filter(
-    (entry): entry is [string, string] => typeof entry[1] === "string",
-  );
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
-}
-
-function normalizeDesignerOverrides(
-  raw: unknown,
-): Record<string, DesignerElementOverride> | undefined {
-  if (!isRecord(raw)) return undefined;
-  const entries: [string, DesignerElementOverride][] = [];
-  for (const [id, value] of Object.entries(raw)) {
-    if (!isRecord(value)) continue;
-    const next: DesignerElementOverride = {};
-    for (const key of ["xPct", "yPct", "wPct", "hPct", "imageScale", "imageX", "imageY", "fontSize", "radius"] as const) {
-      if (typeof value[key] === "number" && Number.isFinite(value[key])) {
-        next[key] = value[key];
-      }
-    }
-    for (const key of ["text", "imageUrl", "color"] as const) {
-      if (typeof value[key] === "string" && value[key].length > 0) {
-        next[key] = value[key];
-      }
-    }
-    if (Object.keys(next).length > 0) entries.push([id, next]);
-  }
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
-}
-
 function normalizeStringArray(raw: unknown, max: number): string[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const values = raw.filter((value): value is string => typeof value === "string").slice(0, max);
@@ -213,8 +186,6 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
       groomPhotoId: nullableUuid(raw.groomPhotoId),
       bridePhotoId: nullableUuid(raw.bridePhotoId),
       gift: normalizeGiftInfo(raw.gift),
-      designerFields: normalizeDesignerFields(raw.designerFields),
-      designerOverrides: normalizeDesignerOverrides(raw.designerOverrides),
       dressCode: normalizeStringArray(raw.dressCode, 3),
       hiddenSections: normalizeStringArray(raw.hiddenSections, 20),
       sectionOrder: normalizeStringArray(raw.sectionOrder, 20),
@@ -246,6 +217,9 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
         typeof raw.sharePin === "string" && /^\d{4}$/.test(raw.sharePin.trim())
           ? raw.sharePin.trim()
           : undefined,
+      preWeddingVideoUrl: clampString(raw.preWeddingVideoUrl, 500),
+      showPreWeddingVideo: raw.showPreWeddingVideo !== false,
+      notifyRsvpEmail: raw.notifyRsvpEmail === true,
     };
   }
 
@@ -288,8 +262,6 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
     groomPhotoId: nullableUuid(raw.groomPhotoId),
     bridePhotoId: nullableUuid(raw.bridePhotoId),
     gift: normalizeGiftInfo(raw.gift),
-    designerFields: normalizeDesignerFields(raw.designerFields),
-    designerOverrides: normalizeDesignerOverrides(raw.designerOverrides),
     dressCode: normalizeStringArray(raw.dressCode, 3),
     hiddenSections: normalizeStringArray(raw.hiddenSections, 20),
     sectionOrder: normalizeStringArray(raw.sectionOrder, 20),
@@ -422,8 +394,8 @@ export function toTemplateData({
       }
       : {
         ...normalizeGiftInfo(content.gift),
-        groomQrUrl: groomQrPhoto?.url ?? null,
-        brideQrUrl: brideQrPhoto?.url ?? null,
+        groomQrUrl: plan !== "free" ? (groomQrPhoto?.url ?? null) : null,
+        brideQrUrl: plan !== "free" ? (brideQrPhoto?.url ?? null) : null,
       },
     events: sortedEvents,
     dressCode: content.dressCode,
@@ -434,9 +406,11 @@ export function toTemplateData({
     hideCouplePhotos: content.hideCouplePhotos === true,
     hostFirst: content.hostFirst === "bride" ? "bride" : "groom",
     timeline: content.timeline ?? [],
-    story: content.story,
+    story: plan !== "free" ? content.story : undefined,
     castDossier: content.castDossier,
     mealMode: content.mealMode === "veg" || content.mealMode === "both" ? content.mealMode : "meat",
+    preWeddingVideoUrl: content.preWeddingVideoUrl?.trim() || null,
+    showPreWeddingVideo: content.showPreWeddingVideo !== false,
     music: {
       src:
         plan !== "free" && content.musicPreset === "custom" && content.musicUrl

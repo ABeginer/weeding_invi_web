@@ -8,6 +8,8 @@ import { ProfileMenu } from "@/components/theme/ProfileMenu";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LANDING_COPY } from "@/config/landing";
 import { AUTH0_EMAIL_CLAIM, SITE_LINKS, SITE_NAME } from "@/config/site";
+import { buildLoginHref } from "@/lib/auth-url";
+import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 
 interface LandingNavbarProps {
   isAuthenticated?: boolean;
@@ -31,6 +33,16 @@ function LandingNavbarContent({
 }: LandingNavbarContentProps) {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [scrolledPastHero, setScrolledPastHero] = React.useState(false);
+  const [loginHref, setLoginHref] = React.useState<string>(SITE_LINKS.login);
+
+  React.useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (isEmbeddedInAppBrowser()) {
+        setLoginHref(buildLoginHref(SITE_LINKS.dashboard, { inAppBrowser: true }));
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
 
   React.useEffect(() => {
     if (!revealMobileCtaOnScroll || typeof window === "undefined") return;
@@ -98,7 +110,7 @@ function LandingNavbarContent({
             <ProfileMenu email={userEmail} />
           ) : (
             <a
-              href={SITE_LINKS.login}
+              href={loginHref}
               className="text-sm font-medium text-[#1F1D1A]/85 transition-colors hover:text-[#7A1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
             >
               {LANDING_COPY.navbar.loginLabel}
@@ -202,7 +214,7 @@ function LandingNavbarContent({
               </Link>
             ) : (
               <a
-                href={SITE_LINKS.login}
+                href={loginHref}
                 className="inline-flex h-10 items-center justify-center rounded-full border border-[#E8E2D9] bg-white px-5 text-sm font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
               >
                 {LANDING_COPY.navbar.loginLabel}

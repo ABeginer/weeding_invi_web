@@ -80,10 +80,6 @@ export function HowItWorks() {
                   {step.description}
                 </p>
               </div>
-
-              <div className="mt-6 border-t border-[#E8E2D9]/60 pt-4 text-xs font-medium text-[#8A6838]">
-                Bước {step.number} / 03
-              </div>
             </ScrollReveal>
           ))}
         </div>
@@ -110,7 +106,7 @@ export function HowItWorks() {
                 href={SITE_LINKS.createWedding}
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#7A1C24] px-6 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#5E141B] sm:text-sm"
               >
-                <span>Tạo thiệp ngay</span>
+                <span>Tạo thiệp miễn phí</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
 

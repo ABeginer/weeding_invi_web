@@ -39,7 +39,7 @@ const ASSET_VER = "v=8";
 
 const TAN_FONT = "var(--font-tan-nightingale), 'TAN Nightingale', var(--font-cormorant), Georgia, serif";
 const BLACKER_FONT = "var(--font-blacker-sans), 'Blacker Sans', var(--font-be-vietnam), sans-serif";
-const PICTURAMA_FONT = "var(--font-picturama), 'Picturama Founder', var(--font-carattere), cursive";
+const PICTURAMA_FONT = "'Picturama Founder', 'Picturama Alternate', var(--font-dancing-script), var(--font-great-vibes), cursive";
 
 const DISPLAY_FONT = TAN_FONT;
 const SCRIPT_FONT = PICTURAMA_FONT;
@@ -129,13 +129,25 @@ const LOTUS_PETAL_SEEDS = [
   { id: 7, x1: 36, x2: 64, y: 44, rot0: -14, rot1: -48, delay: 0.24, dur: 1.52, scale: 0.84, color: "#E87EA1" },
 ] as const;
 
+function findSenScrollRoot(el: HTMLElement): HTMLElement | null {
+  const win = el.ownerDocument?.defaultView ?? window;
+  let parent = el.parentElement;
+  while (parent && parent !== el.ownerDocument.body && parent !== el.ownerDocument.documentElement) {
+    const style = win.getComputedStyle(parent);
+    if (/(auto|scroll|overlay)/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight + 2) {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
+
 function SenReveal({
   children,
   className,
   direction = "up",
   delay = 0,
-  duration = 0.78,
-  blur = true,
+  duration = 0.72,
   distance = 16,
 }: {
   children: React.ReactNode;
@@ -147,6 +159,42 @@ function SenReveal({
   distance?: number;
 }) {
   const prefersReducedMotion = useReducedMotion();
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    if (prefersReducedMotion || visible) return;
+    const node = ref.current;
+    if (!node) return;
+    const win = node.ownerDocument?.defaultView ?? window;
+    if (typeof win.IntersectionObserver === "undefined") {
+      const id = win.requestAnimationFrame(() => setVisible(true));
+      return () => win.cancelAnimationFrame(id);
+    }
+
+    const scrollRoot = findSenScrollRoot(node);
+    const observer = new win.IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting || entry.intersectionRatio > 0) {
+            setVisible(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      {
+        root: scrollRoot,
+        rootMargin: "0px 0px 40px 0px",
+        threshold: 0.01,
+      },
+    );
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [prefersReducedMotion, visible]);
 
   if (prefersReducedMotion) {
     return <div className={className}>{children}</div>;
@@ -157,19 +205,25 @@ function SenReveal({
 
   return (
     <m.div
+      ref={ref}
       initial={{
         opacity: 0,
         x: dx,
         y: dy,
-        ...(blur ? { filter: "blur(7px)" } : {}),
       }}
-      whileInView={{
-        opacity: 1,
-        x: 0,
-        y: 0,
-        ...(blur ? { filter: "blur(0px)" } : {}),
-      }}
-      viewport={VIEWPORT_ONCE}
+      animate={
+        visible
+          ? {
+              opacity: 1,
+              x: 0,
+              y: 0,
+            }
+          : {
+              opacity: 0,
+              x: dx,
+              y: dy,
+            }
+      }
       transition={{ duration, delay, ease: SILK_EASE }}
       className={className}
     >
@@ -295,13 +349,21 @@ function SenNgocPortraitFlipCard({
           className="relative h-full w-full transition-transform duration-700"
           style={{
             transformStyle: "preserve-3d",
+            WebkitTransformStyle: "preserve-3d",
             transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
           }}
         >
           {/* MẶT TRƯỚC: Ảnh chân dung khớp sát viền trong khung góc truyền thống */}
           <div
-            className="absolute inset-0 overflow-hidden shadow-md"
-            style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+            className={cn(
+              "absolute inset-0 z-10 overflow-hidden shadow-md",
+              flipped && "pointer-events-none",
+            )}
+            style={{
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              transform: "translateZ(1px)",
+            }}
           >
             <div className="absolute inset-0 overflow-hidden bg-[#2E3B28]/10">
               {photoUrl ? (
@@ -334,11 +396,14 @@ function SenNgocPortraitFlipCard({
 
           {/* MẶT SAU: Vai diễn & Lời tự bạch (Cast Dossier) */}
           <div
-            className="absolute inset-0 flex flex-col items-center justify-between overflow-hidden rounded-sm border-2 border-[#C8A858]/70 bg-[#3A4932] p-3.5 text-center text-[#FDF2EF] shadow-lg"
+            className={cn(
+              "absolute inset-0 flex flex-col items-center justify-between overflow-hidden rounded-sm border-2 border-[#C8A858]/70 bg-[#3A4932] p-3.5 text-center text-[#FDF2EF] shadow-lg",
+              !flipped && "pointer-events-none",
+            )}
             style={{
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
-              transform: "rotateY(180deg)",
+              transform: "rotateY(180deg) translateZ(1px)",
             }}
           >
             <GoldCloudDecor className="absolute top-1.5 right-1.5 w-12" opacity={0.22} />

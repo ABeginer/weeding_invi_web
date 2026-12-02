@@ -18,7 +18,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-fg"
+            className="block text-base font-medium text-fg sm:text-sm"
           >
             {label}
           </label>
@@ -28,7 +28,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           id={inputId}
           aria-invalid={error ? "true" : undefined}
           className={cn(
-            "flex h-11 w-full rounded-xl border bg-surface px-3.5 py-2 text-sm text-fg transition-colors",
+            "flex h-12 w-full rounded-xl border bg-surface px-3.5 py-2 text-[18px] text-fg transition-colors sm:h-11 sm:text-sm",
             "placeholder:text-fg-muted/70",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:border-accent",
             "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-75",
@@ -38,11 +38,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {...props}
         />
         {error ? (
-          <p className="text-xs text-danger-fg" role="alert">
+          <p className="text-sm text-danger-fg sm:text-xs" role="alert">
             {error}
           </p>
         ) : hint ? (
-          <p className="text-xs text-fg-muted">{hint}</p>
+          <p className="text-sm text-fg-muted sm:text-xs">{hint}</p>
         ) : null}
       </div>
     );
@@ -68,7 +68,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label
             htmlFor={textareaId}
-            className="block text-sm font-medium text-fg"
+            className="block text-base font-medium text-fg sm:text-sm"
           >
             {label}
           </label>
@@ -78,7 +78,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           aria-invalid={error ? "true" : undefined}
           className={cn(
-            "flex min-h-[110px] w-full rounded-xl border bg-surface px-3.5 py-2.5 text-sm text-fg transition-colors",
+            "flex min-h-[110px] w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[18px] text-fg transition-colors sm:text-sm",
             "placeholder:text-fg-muted/70",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:border-accent",
             "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-75",
@@ -88,11 +88,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           {...props}
         />
         {error ? (
-          <p className="text-xs text-danger-fg" role="alert">
+          <p className="text-sm text-danger-fg sm:text-xs" role="alert">
             {error}
           </p>
         ) : hint ? (
-          <p className="text-xs text-fg-muted">{hint}</p>
+          <p className="text-sm text-fg-muted sm:text-xs">{hint}</p>
         ) : null}
       </div>
     );

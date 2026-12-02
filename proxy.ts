@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth0 } from "@/lib/auth0";
+import { buildLoginHref } from "@/lib/auth-url";
+import { isEmbeddedInAppBrowser } from "@/lib/export-boarding-pass";
+
+const ALLOWED_AUTH_CONNECTIONS = new Set(["email", "google-oauth2"]);
 
 export async function proxy(request: NextRequest) {
   // 1. Production domain 301 Permanent Redirect (workers.dev -> https://inviwedd.date)
@@ -37,7 +41,17 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   if (pathname.startsWith("/auth")) {
-    const res = await getAuth0().middleware(request);
+    let authRequest = request;
+    if (pathname === "/auth/login") {
+      const requestedConnection = request.nextUrl.searchParams.get("connection");
+      if (requestedConnection && !ALLOWED_AUTH_CONNECTIONS.has(requestedConnection)) {
+        const sanitizedUrl = request.nextUrl.clone();
+        sanitizedUrl.searchParams.delete("connection");
+        authRequest = new NextRequest(sanitizedUrl, request);
+      }
+    }
+
+    const res = await getAuth0().middleware(authRequest);
     if (pathname === "/auth/profile" && res.status === 401) {
       return new NextResponse(null, {
         status: 204,
@@ -47,16 +61,18 @@ export async function proxy(request: NextRequest) {
     return res;
   }
 
-  if (pathname.startsWith("/dashboard")) {
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/ops")) {
     const auth0 = getAuth0();
     const session = await auth0.getSession(request);
     if (!session) {
-      const returnTo = encodeURIComponent(
+      const inAppBrowser = isEmbeddedInAppBrowser(
+        request.headers.get("user-agent") ?? "",
+      );
+      const loginHref = buildLoginHref(
         `${pathname}${request.nextUrl.search}`,
+        { inAppBrowser },
       );
-      return NextResponse.redirect(
-        new URL(`/auth/login?returnTo=${returnTo}`, request.url),
-      );
+      return NextResponse.redirect(new URL(loginHref, request.url));
     }
     return auth0.middleware(request);
   }
@@ -67,12 +83,9 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
+     * Bỏ qua file tĩnh, media R2 và ảnh mẫu để không chạy middleware trên mỗi tài nguyên.
      */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    "/((?!_next/static|_next/image|favicon.ico|media/|templates/|photos/|images/|sfx/|demo/|fonts/|blog/covers/|.*\\.(?:webp|png|jpg|jpeg|svg|gif|ico|mp3|woff2|woff|css|js|txt|xml)$).*)",
   ],
 };
 

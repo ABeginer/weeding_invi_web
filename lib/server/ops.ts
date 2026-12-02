@@ -64,7 +64,7 @@ export interface OpsMember {
 async function getOpsMember(req: Request): Promise<OpsMember | null> {
   const user = await getUser(req);
   if (!user || !user.email) return null;
-  if (user.emailVerified === false) return null;
+  if (user.emailVerified !== true) return null;
   const role = await resolveOpsRole(user.email);
   if (!role) return null;
   return { user, role };
@@ -85,22 +85,6 @@ export function opsRoute<C = { params: Promise<Record<string, string>> }>(
       return await handler(req, member.user, context);
     } catch (error) {
       console.error("[Ops Route Error]", error);
-      return coded("Có lỗi xảy ra ở máy chủ.", "VALIDATION", 500);
-    }
-  };
-}
-
-/** Route dùng chung cho admin và designer (Template / Thiết kế mẫu). */
-export function opsDesignerRoute<C = { params: Promise<Record<string, string>> }>(
-  handler: (req: Request, user: AuthUser, context: C) => Promise<Response>,
-) {
-  return async (req: Request, context: C): Promise<Response> => {
-    try {
-      const member = await getOpsMember(req);
-      if (!member) return opsErrorResponse();
-      return await handler(req, member.user, context);
-    } catch (error) {
-      console.error("[Ops Designer Route Error]", error);
       return coded("Có lỗi xảy ra ở máy chủ.", "VALIDATION", 500);
     }
   };

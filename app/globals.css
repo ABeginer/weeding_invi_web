@@ -3,7 +3,7 @@
 @theme inline {
   --font-tan-nightingale: 'TAN Nightingale', var(--font-cormorant), var(--font-playfair), serif;
   --font-blacker-sans: 'Blacker Sans', var(--font-be-vietnam), sans-serif;
-  --font-picturama: 'Picturama Founder', 'Picturama Alternate', var(--font-carattere), var(--font-dancing-script), cursive;
+  --font-picturama: 'Picturama Founder', 'Picturama Alternate', var(--font-dancing-script), var(--font-great-vibes), cursive;
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;

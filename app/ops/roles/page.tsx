@@ -35,7 +35,7 @@ export default function OpsRolesPage() {
   const [query, setQuery] = React.useState("");
 
   const [email, setEmail] = React.useState("");
-  const [role, setRole] = React.useState<OpsRole>("designer");
+  const [role, setRole] = React.useState<OpsRole>("admin");
   const [saving, setSaving] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
@@ -115,8 +115,7 @@ export default function OpsRolesPage() {
           Phân quyền ops
         </h1>
         <p className="mt-1 text-xs text-text-muted sm:text-sm">
-          Cấp quyền <strong>Quản trị viên</strong> (toàn bộ ops) hoặc{" "}
-          <strong>Designer</strong> (chỉ Template + Thiết kế mẫu) theo email.
+          Cấp quyền <strong>Quản trị viên</strong> (toàn bộ ops) theo email.
           Email trong <code>ADMIN_EMAIL</code>/<code>ADMIN_EMAILS</code> luôn là
           admin và không thể thu hồi ở đây.
         </p>
@@ -154,7 +153,7 @@ export default function OpsRolesPage() {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="designer@example.com"
+          placeholder="admin@example.com"
           disabled={needsMigration}
           autoComplete="off"
         />
@@ -244,7 +243,7 @@ export default function OpsRolesPage() {
             </p>
             <p className="mt-1 text-xs text-text-muted">
               {items.length === 0
-                ? "Dùng form bên trên để cấp quyền Designer hoặc Quản trị viên."
+                ? "Dùng form bên trên để cấp quyền Quản trị viên."
                 : "Thử từ khoá khác."}
             </p>
           </div>

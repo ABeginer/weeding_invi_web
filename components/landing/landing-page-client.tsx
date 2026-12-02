@@ -7,6 +7,7 @@ import { AUTH0_EMAIL_CLAIM } from "@/config/site";
 import { useBrandTheme } from "@/components/theme/ThemeProvider";
 import { listWeddings, syncMe } from "@/lib/api";
 import type { Wedding, WeddingPlan } from "@/lib/types";
+import { FloatingZaloButton } from "./floating-zalo";
 import { HeroSection } from "./hero";
 import { InteractiveFeatureBento } from "./interactive-feature-bento";
 import { LandingNavbar } from "./navbar";
@@ -154,13 +155,17 @@ export function LandingPageClient({
       </main>
       {footerSection && <div style={BELOW_FOLD_SECTION_STYLE}>{footerSection}</div>}
 
-      <PaymentTransferModal
-        plan={paymentPlan}
-        weddings={userWeddings}
-        isAuthenticated={resolvedAuthenticated}
-        onClose={() => setPaymentPlan(null)}
-        onSuccess={refreshPlan}
-      />
+      <FloatingZaloButton />
+
+      {paymentPlan && (
+        <PaymentTransferModal
+          plan={paymentPlan}
+          weddings={userWeddings}
+          isAuthenticated={resolvedAuthenticated}
+          onClose={() => setPaymentPlan(null)}
+          onSuccess={refreshPlan}
+        />
+      )}
     </div>
   );
 }

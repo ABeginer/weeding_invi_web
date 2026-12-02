@@ -19,7 +19,10 @@ import QRCode from "qrcode";
 import { LANDING_COPY } from "@/config/landing";
 import { getPlanLabel } from "@/config/plans";
 import { VIP_SALES_ENABLED } from "@/config/pricing";
-import { SITE_LINKS } from "@/config/site";
+import { SITE_CONFIG, SITE_LINKS, ZALO_SUPPORT_URL } from "@/config/site";
+import { buildLoginHref } from "@/lib/auth-url";
+import { resolveVietnamBankName } from "@/lib/banks";
+import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 import { ApiError, createPayosOrder, getOrder, listWeddings } from "@/lib/api";
 import type { PayosOrderResponse, Wedding, WeddingPlan } from "@/lib/types";
 import type { WeddingTemplateMeta } from "@/templates/types";
@@ -139,9 +142,9 @@ export function PaymentTransferModal({
   React.useEffect(() => {
     if (!plan) return;
     if (!isAuthenticated) {
-      window.location.assign(
-        `/auth/login?returnTo=${encodeURIComponent("/?pay=" + plan)}`,
-      );
+      // Khách chưa đăng nhập bấm chọn gói trả phí: đưa sang /tao-thiep?plan=... để tạo thử thiệp trước, tránh bị cụt luồng vì chưa có thiệp
+      onClose();
+      router.push(`${SITE_LINKS.createWedding}?plan=${plan}`);
       return;
     }
 
@@ -157,7 +160,7 @@ export function PaymentTransferModal({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [plan, isAuthenticated, onClose]);
+  }, [plan, isAuthenticated, onClose, router]);
 
   // Create or load order
   const fetchOrder = React.useCallback(
@@ -178,7 +181,9 @@ export function PaymentTransferModal({
         if (err instanceof ApiError) {
           if (err.code === "UNAUTHORIZED" || err.status === 401) {
             window.location.assign(
-              `/auth/login?returnTo=${encodeURIComponent("/?pay=" + targetPlan)}`,
+              buildLoginHref(`/?pay=${targetPlan}`, {
+                inAppBrowser: isEmbeddedInAppBrowser(),
+              }),
             );
             return;
           }
@@ -463,7 +468,16 @@ export function PaymentTransferModal({
           {!isLoading && !isPaid && isTimedOut && order && (
             <div className="space-y-4 rounded-xl border border-border bg-surface-alt p-4 text-center">
               <p className="text-sm leading-relaxed text-text">
-                Chúng tôi chưa nhận được khoản chuyển của bạn. Đơn sẽ được kích hoạt tự động khi nhận được tiền, hoặc bạn có thể liên hệ hỗ trợ.
+                Chúng tôi chưa nhận được khoản chuyển của bạn. Nếu bạn đã chuyển khoản, bấm kiểm tra lại hoặc nhắn{" "}
+                <a
+                  href={ZALO_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-accent-text underline"
+                >
+                  Zalo hỗ trợ ({SITE_CONFIG.contactPhone})
+                </a>{" "}
+                để kích hoạt ngay.
               </p>
               <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5">
                 <span className="text-xs text-text-muted">Mã đơn hàng:</span>
@@ -471,7 +485,19 @@ export function PaymentTransferModal({
                   {order.orderCode}
                 </span>
               </div>
-              <div className="pt-2">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (selectedWeddingId) {
+                      void fetchOrder(selectedWeddingId, plan);
+                    }
+                  }}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-5 text-sm font-semibold text-text transition-colors hover:border-accent"
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Kiểm tra lại</span>
+                </button>
                 <button
                   type="button"
                   onClick={onClose}
@@ -552,7 +578,7 @@ export function PaymentTransferModal({
                 </p>
                 <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
                   <span className="text-text-muted">Ngân hàng:</span>
-                  <span className="font-medium text-text text-right">{order.bin || "VietQR (payOS)"}</span>
+                  <span className="font-medium text-text text-right">{resolveVietnamBankName(order.bin)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-xs sm:text-sm border-t border-border/60 pt-1.5">
                   <span className="text-text-muted">Số tài khoản:</span>
@@ -586,6 +612,24 @@ export function PaymentTransferModal({
                     {order.accountName}
                   </span>
                 </div>
+              </div>
+
+              {/* Hỗ trợ thẻ quốc tế qua Zalo */}
+              <div className="rounded-xl border border-border bg-surface-alt px-3.5 py-2.5 text-xs leading-relaxed text-text-muted">
+                <span>Đang ở nước ngoài hoặc dùng thẻ </span>
+                <strong className="font-semibold text-text">
+                  Visa / Mastercard / PayPal
+                </strong>
+                <span>? </span>
+                <a
+                  href={ZALO_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-accent-text underline underline-offset-2"
+                >
+                  Nhắn Zalo để thanh toán &amp; mở khóa trong 5 phút
+                </a>
+                .
               </div>
 
               {/* payOS Checkout Link */}
