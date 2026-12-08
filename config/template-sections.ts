@@ -23,6 +23,8 @@ export interface TemplateSections {
   timelineEditor: boolean;
   /** Có hiển thị khối Chuyện chúng mình (`data.story`). */
   storySupported: boolean;
+  /** Mẫu Công Giáo có hiển thị Tên Thánh riêng (`couple.groomSaintName` / `brideSaintName`). */
+  saintNameSupported?: boolean;
 }
 
 /** Thứ tự chuẩn duy nhất cho mọi mẫu thiệp và demo (sau Hero cố định). */
@@ -207,6 +209,50 @@ const TEMPLATE_OVERRIDES: Record<string, Partial<TemplateSections>> = {
     couplePhotos: false,
     timelineEditor: false,
   },
+  "chuyen-bay-tram-nam": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "nhat-bao-hy-su": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "net-ve-chung-doi": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "dau-son-trang-lich": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "hoa-net-binh-yen": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "hy-sac-son-vang": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "anh-sang-thanh-duong": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    saintNameSupported: true,
+  },
+  "thien-thanh-hoa-hue": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    saintNameSupported: true,
+  },
+  "am-ap-nguyen-duong": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    saintNameSupported: true,
+  },
+  "thanh-an-tinh-khoi": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+    saintNameSupported: true,
+  },
   "huyen-kim-long-phung": NO_STORY_NO_COUPLE,
   "lam-tu-ngoc-suong": NO_STORY_NO_COUPLE,
   "mac-lam-kim-tuyen": NO_STORY_NO_COUPLE,
@@ -365,6 +411,26 @@ const PHOTO_OVERRIDES: Record<string, Partial<TemplatePhotoSlots>> = {
   "nhung-ngay-minh-co-nhau": { hero: true, couple: false, gallery: true },
   // Mùa Thương: ảnh Collage bìa & Hero treo kẹp gỗ dây gai, không dùng 2 ảnh chân dung riêng, có album Collage đa chất liệu
   "mua-thuong": { hero: true, couple: false, gallery: true },
+  // Chuyến Bay Trăm Năm: ảnh Hero ở thẻ vé chính, album lồng ô cửa sổ máy bay, ẩn 2 ảnh chân dung riêng
+  "chuyen-bay-tram-nam": { hero: true, couple: false, gallery: true },
+  // Nhật Báo Hỷ Sự: ảnh trang nhất đen trắng ở Hero, album phóng sự ảnh, ẩn 2 ảnh chân dung riêng
+  "nhat-bao-hy-su": { hero: true, couple: false, gallery: true },
+  // Nét Vẽ Chung Đôi: Hero Chibi cố định, vẫn hỗ trợ Album ảnh cưới
+  "net-ve-chung-doi": { hero: false, couple: false, gallery: true },
+  // Dấu Son Trang Lịch: thuần Typography ở Hero, vẫn hỗ trợ Album nếu cặp đôi tải ảnh
+  "dau-son-trang-lich": { hero: false, couple: false, gallery: true },
+  // Họa Nét Bình Yên: tranh vẽ Line-art cố định ở Hero, tùy chọn Album ảnh cưới
+  "hoa-net-binh-yen": { hero: false, couple: false, gallery: true },
+  // Hỷ Sắc Son Vàng: thuần Typography truyền thống, tùy chọn Album ảnh cưới
+  "hy-sac-son-vang": { hero: false, couple: false, gallery: true },
+  // Ánh Sáng Thánh Đường: ảnh cưới lồng khung vòm Gothic trên Hero + Album tùy chọn
+  "anh-sang-thanh-duong": { hero: true, couple: false, gallery: true },
+  // Thiên Thanh Hoa Huệ: ảnh cưới lồng khung hoa huệ màu nước + Album tùy chọn
+  "thien-thanh-hoa-hue": { hero: true, couple: false, gallery: true },
+  // Ấm Áp Nguyện Đường: ảnh cưới lồng khung vòm gỗ ô liu + Album tùy chọn
+  "am-ap-nguyen-duong": { hero: true, couple: false, gallery: true },
+  // Thánh Ân Tinh Khôi: thuần Typography hoặc 1 khung chữ nhật sắc nét + Album tùy chọn
+  "thanh-an-tinh-khoi": { hero: true, couple: false, gallery: true },
 };
 
 export function getTemplatePhotos(templateId?: string | null): TemplatePhotoSlots {

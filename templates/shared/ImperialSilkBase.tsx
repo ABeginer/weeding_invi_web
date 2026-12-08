@@ -8,7 +8,7 @@ import {
   Calendar,
   Clock,
 } from "lucide-react";
-import { m, AnimatePresence } from "motion/react";
+import { m, AnimatePresence, useReducedMotion } from "motion/react";
 import { GiftModal } from "@/components/invitation/GiftModal";
 import { useGiftBoxInteraction } from "@/hooks/useGiftBoxInteraction";
 import { GuestAlbumQr } from "@/components/invitation/GuestAlbumQr";
@@ -87,6 +87,7 @@ function splitParentNames(raw?: string): string[] {
  * Hiệu ứng bụi vàng ngọc sa trôi nhẹ trên bìa thiệp (pointer-events-none, tuyệt đối không dùng emoji lá)
  */
 function BotanicalGoldDust({ count = 16 }: { count?: number }) {
+  const shouldReduceMotion = useReducedMotion();
   const particles = React.useMemo(() => {
     return Array.from({ length: count }, (_, i) => ({
       id: i,
@@ -97,6 +98,8 @@ function BotanicalGoldDust({ count = 16 }: { count?: number }) {
       delay: (i % 5) * 0.4,
     }));
   }, [count]);
+
+  if (shouldReduceMotion) return null;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden">
@@ -319,12 +322,12 @@ export function ImperialSilkBase({
   return (
     <div
       className={cn(
-        "relative w-full min-h-screen text-[var(--is-ink)] antialiased select-none overflow-x-hidden",
+        "relative w-full text-[var(--is-ink)] antialiased select-none overflow-x-hidden",
         !coverGone
           ? contained
             ? "h-full overflow-hidden"
             : "h-screen-dvh max-h-full overflow-hidden"
-          : ""
+          : "min-h-screen-dvh"
       )}
       style={{
         backgroundColor: SAGE_IVORY_BG,

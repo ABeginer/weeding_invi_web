@@ -324,12 +324,12 @@ export default function PhuongLoanGamDoTemplate({
   return (
     <div
       className={cn(
-        "relative w-full min-h-screen text-[#FBF5E8] antialiased select-none overflow-x-hidden",
+        "relative w-full text-[#FBF5E8] antialiased select-none overflow-x-hidden",
         !coverGone
           ? contained
             ? "h-full overflow-hidden"
             : "h-screen-dvh max-h-full overflow-hidden"
-          : ""
+          : "min-h-screen-dvh"
       )}
       style={{
         backgroundColor: CRIMSON_DEEP,

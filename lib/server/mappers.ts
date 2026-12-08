@@ -59,6 +59,7 @@ export interface GuestRow {
   group_label?: string | null;
   phone?: string | null;
   note?: string | null;
+  view_count?: number | null;
   responded_at: string | null;
   created_at: string;
 }
@@ -173,6 +174,10 @@ export function toGuest(row: GuestRow, eventIds?: string[]): Guest {
     groupLabel: row.group_label ?? null,
     phone: row.phone ?? null,
     note: row.note ?? null,
+    viewCount:
+      typeof row.view_count === "number" && Number.isFinite(row.view_count)
+        ? Math.max(0, row.view_count)
+        : 0,
     respondedAt: row.responded_at,
     createdAt: row.created_at,
     ...(eventIds !== undefined ? { eventIds } : {}),

@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, Clock, XCircle } from "lucide-react";
+import { Check, CheckCircle2, Clock, Eye, EyeOff, XCircle } from "lucide-react";
 import type { GuestStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -83,5 +83,41 @@ export function SentBadge({
         </>
       )}
     </button>
+  );
+}
+
+export function ViewCountBadge({
+  viewCount,
+  className,
+}: {
+  viewCount?: number | null;
+  className?: string;
+}) {
+  const count = typeof viewCount === "number" && Number.isFinite(viewCount) ? Math.max(0, viewCount) : 0;
+  const isOpened = count > 0;
+
+  return (
+    <span
+      title={isOpened ? `Khách đã mở link thiệp ${count} lần` : "Khách chưa mở link thiệp"}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        isOpened
+          ? "border-[#BBDBC9] bg-[#ECF5F0] text-[#2F6F4E]"
+          : "border-[#E8E2D9] bg-[#F5F2ED] text-[#78716A]",
+        className,
+      )}
+    >
+      {isOpened ? (
+        <>
+          <Eye className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>Đã xem ({count} lần)</span>
+        </>
+      ) : (
+        <>
+          <EyeOff className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span>Chưa xem</span>
+        </>
+      )}
+    </span>
   );
 }

@@ -92,9 +92,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  // 3. All active template preview routes
+  // 3. All active public template preview routes (exclude placeholder & private custom templates)
   const templateEntries: MetadataRoute.Sitemap = TEMPLATE_REGISTRY.filter(
-    (tpl) => !tpl.isPlaceholder,
+    (tpl) => !tpl.isPlaceholder && !tpl.isPrivate,
   ).map((tpl) => ({
     url: makeUrl(`/mau/${tpl.id}`),
     lastModified: now,

@@ -305,7 +305,7 @@ export function HuongCangDemNeonTemplate({
     <div
       className={cn(
         "relative mx-auto w-full max-w-[500px] overflow-x-hidden text-[#F7F4EE] selection:bg-[#FF2D78]/30 selection:text-[#00F5D4]",
-        contained ? "h-full" : "min-h-screen",
+        contained ? "h-full" : coverGone ? "min-h-screen-dvh" : "",
         !coverGone && (contained ? "overflow-hidden" : "h-screen-dvh max-h-full overflow-hidden"),
       )}
       style={{

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { toAbsoluteSiteUrl } from "@/config/site";
 import { InvitationDesktopStage } from "@/components/invitation/InvitationDesktopStage";
+import { FreeWatermarkBadge } from "@/components/invitation/FreeWatermarkBadge";
 import { TrialBadgePill } from "@/components/invitation/TrialBadgePill";
 import { TrialSoftLockScreen } from "@/components/invitation/TrialSoftLockScreen";
 import { isLikelyCrawler, trackPublicWeddingView } from "@/lib/server/invite-limits";
@@ -112,11 +113,11 @@ export default async function PublicWeddingPage({ params }: PageProps) {
 
   let trialState = getWeddingTrialState(wedding);
 
-  // Thiệp thứ 2 (tách từ thiệp chính) chưa thanh toán phụ phí +39.000đ: khóa mềm link công khai
+  // Phòng vệ cho thiệp phụ cũ chưa được kích hoạt (thiệp phụ mới tạo tự động nhận plan "pro")
   if (wedding.parentWeddingId && wedding.plan === "free") {
     return (
       <TrialSoftLockScreen
-        reason="time"
+        reason="second_pending"
         groomName={wedding.content.couple.groomName}
         brideName={wedding.content.couple.brideName}
       />
@@ -204,6 +205,8 @@ export default async function PublicWeddingPage({ params }: PageProps) {
     trialState.mode === "trial_active" ? (
       <TrialBadgePill daysRemaining={trialState.daysRemaining} />
     ) : null;
+  const showFreeWatermark =
+    wedding.plan === "free" && trialState.mode !== "trial_active";
 
   const templateData = toTemplateData({
     templateId: wedding.templateId,
@@ -224,6 +227,7 @@ export default async function PublicWeddingPage({ params }: PageProps) {
   return (
     <>
       {trialPill}
+      {showFreeWatermark && <FreeWatermarkBadge />}
       <InvitationDesktopStage
         coverPhotoUrl={coverPhoto}
         coupleLabel={coupleLabel}

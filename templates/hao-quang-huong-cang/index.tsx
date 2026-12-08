@@ -296,7 +296,7 @@ export function HaoQuangHuongCangTemplate({
     <div
       className={cn(
         "relative mx-auto w-full max-w-[500px] overflow-x-hidden text-[#F4ECE0] selection:bg-[#D8B15B]/30 selection:text-[#F1D693]",
-        contained ? "h-full" : "min-h-screen",
+        contained ? "h-full" : coverGone ? "min-h-screen-dvh" : "",
         !coverGone && (contained ? "overflow-hidden" : "h-screen-dvh max-h-full overflow-hidden"),
       )}
       style={{

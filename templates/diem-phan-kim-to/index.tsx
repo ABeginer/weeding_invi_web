@@ -159,7 +159,7 @@ function EnvelopeCover({
     <div
       className={cn(
         "relative flex w-full flex-col items-center justify-center overflow-hidden px-4 select-none",
-        contained ? "min-h-full py-6" : "min-h-screen py-10",
+        contained ? "min-h-full py-6" : "min-h-screen-dvh py-10",
       )}
       style={{ backgroundColor: "#F7E8EA" }}
     >

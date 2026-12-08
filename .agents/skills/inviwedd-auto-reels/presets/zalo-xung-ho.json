@@ -1,0 +1,198 @@
+{
+  "slug": "zalo-xung-ho",
+  "baseUrl": "https://inviwedd.date",
+  "ttsProvider": "auto",
+  "voice": "vi-VN-HoaiMyNeural",
+  "rate": "+5%",
+  "whisperModel": "small",
+  "bgm": "assets/bgm/gentle-wedding-bgm.mp3",
+  "bgmVolume": 0.12,
+  "ctaDuration": 3.2,
+  "fadeDuration": 0.4,
+  "scriptCues": [
+    {
+      "display": "Gửi thiệp cưới qua Zalo",
+      "speech": "Gửi thiệp cưới qua Zalo"
+    },
+    {
+      "display": "mà gửi chung một mẫu tin nhắn",
+      "speech": "mà gửi chung một mẫu tin nhắn"
+    },
+    {
+      "display": "cho cả sếp lẫn bạn thân",
+      "speech": "cho cả sếp lẫn bạn thân"
+    },
+    {
+      "display": "thì dễ mất điểm lắm nha.",
+      "speech": "thì dễ mất điểm lắm nha."
+    },
+    {
+      "display": "Trên Inviwedd có sẵn công cụ",
+      "speech": "Trên In-vai-uét có sẵn công cụ"
+    },
+    {
+      "display": "tạo lời mời Zalo chuẩn lễ nghi,",
+      "speech": "tạo lời mời Zalo chuẩn lễ nghi,"
+    },
+    {
+      "display": "tự động đổi cách xưng hô",
+      "speech": "tự động đổi cách xưng hô"
+    },
+    {
+      "display": "theo đúng từng vai vế.",
+      "speech": "theo đúng từng vai vế."
+    },
+    {
+      "display": "Chỉ cần chọn người nhận là sếp,",
+      "speech": "Chỉ cần chọn người nhận là sếp,"
+    },
+    {
+      "display": "cô chú hay bạn thân,",
+      "speech": "cô chú hay bạn thân,"
+    },
+    {
+      "display": "hệ thống tự viết sẵn ba phiên bản",
+      "speech": "hệ thống tự viết sẵn ba phiên bản"
+    },
+    {
+      "display": "từ trang trọng đến gần gũi,",
+      "speech": "từ trang trọng đến gần gũi,"
+    },
+    {
+      "display": "chạm sao chép là gửi ngay.",
+      "speech": "chạm sao chép là gửi ngay."
+    },
+    {
+      "display": "Kết hợp thiệp cưới mở phong bì",
+      "speech": "Kết hợp thiệp cưới mở phong bì"
+    },
+    {
+      "display": "tinh tế trên Inviwedd nữa",
+      "speech": "tinh tế trên In-vai-uét nữa"
+    },
+    {
+      "display": "thì vừa ghi điểm lễ nghĩa,",
+      "speech": "thì vừa ghi điểm lễ nghĩa,"
+    },
+    {
+      "display": "vừa tiết kiệm cả tiếng soạn tin.",
+      "speech": "vừa tiết kiệm cả tiếng soạn tin."
+    },
+    {
+      "display": "Tạo thiệp miễn phí ngay",
+      "speech": "Tạo thiệp miễn phí ngay"
+    },
+    {
+      "display": "tại inviwedd.date nhé!",
+      "speech": "tại In-vai-uét nhé!"
+    }
+  ],
+  "cta": {
+    "eyebrow": "THIỆP CƯỚI ONLINE CHUẨN LỄ NGHI",
+    "titleTop": "Tạo thiệp miễn phí",
+    "titleHighlight": "tại inviwedd.date",
+    "pillUrl": "inviwedd.date",
+    "badges": "Đổi xưng hô tự động · Mở phong bì 3D · Gửi Zalo 1 chạm"
+  },
+  "scenes": [
+    {
+      "action": "goto",
+      "path": "/mau/net-ve-chung-doi?embed=1",
+      "waitMs": 950
+    },
+    {
+      "action": "tap",
+      "selector": "[data-cover-open=\"true\"]",
+      "pauseBeforeMs": 360,
+      "pauseAfterMs": 2300
+    },
+    {
+      "action": "goto",
+      "path": "/cong-cu/tao-loi-moi-zalo",
+      "waitMs": 1400
+    },
+    {
+      "action": "smoothScroll",
+      "deltaY": 240,
+      "durationMs": 850,
+      "pauseAfterMs": 350
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder=\"Minh Khôi & Thảo Nguyên\"]",
+      "text": "Gia Bảo & Bảo Nhi",
+      "delayMs": 35,
+      "pauseAfterMs": 250
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder=\"Nhà hàng White Palace, TP.HCM\"]",
+      "text": "White Palace, TP.HCM",
+      "delayMs": 35,
+      "pauseAfterMs": 250
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder=\"Chú Bảy\"]",
+      "text": "Anh Minh",
+      "delayMs": 45,
+      "pauseAfterMs": 300
+    },
+    {
+      "action": "select",
+      "selector": "select",
+      "value": "peer_formal",
+      "pauseAfterMs": 950
+    },
+    {
+      "action": "smoothScroll",
+      "deltaY": 520,
+      "durationMs": 950,
+      "pauseAfterMs": 1900
+    },
+    {
+      "action": "scrollToSelector",
+      "selector": "select",
+      "durationMs": 650,
+      "offsetY": -220,
+      "pauseAfterMs": 200
+    },
+    {
+      "action": "select",
+      "selector": "select",
+      "value": "close_friend",
+      "pauseAfterMs": 700
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder=\"Chú Bảy\"]",
+      "text": "Huy",
+      "delayMs": 55,
+      "pauseAfterMs": 350
+    },
+    {
+      "action": "scrollToSelector",
+      "selector": "button:has-text(\"Sao chép lời mời\")",
+      "durationMs": 900,
+      "offsetY": -420,
+      "pauseAfterMs": 1200
+    },
+    {
+      "action": "tap",
+      "text": "Sao chép lời mời",
+      "pauseBeforeMs": 350,
+      "pauseAfterMs": 1500
+    },
+    {
+      "action": "goto",
+      "path": "/mau/hy-sac-son-vang?embed=1",
+      "waitMs": 950
+    },
+    {
+      "action": "tap",
+      "selector": "[data-cover-open=\"true\"]",
+      "pauseBeforeMs": 350,
+      "pauseAfterMs": 1700
+    }
+  ]
+}

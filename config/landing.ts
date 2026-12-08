@@ -23,14 +23,14 @@ export const LANDING_COPY = {
     logoutLabel: "Đăng xuất",
   },
   hero: {
-    eyebrow: "Gửi thiệp online một cách nhanh chóng",
+    eyebrow: "Thiệp cưới online chuẩn lễ nghĩa · 159.000đ / 2 thiệp",
     title: "Trao gửi lời mời trân trọng đến từng vị khách quý",
     description:
-      "Tạo thiệp cưới online tự động đổi cách xưng hô theo vai vế, cá nhân hóa ảnh hiển thị Zalo và quản lý bàn tiệc thông minh. Lưu trữ đến 2–3 năm, dùng thử miễn phí cho 20 khách mời.",
+      "Tạo thiệp trong 5 phút, tự động đổi xưng hô theo vai vế, xem ai đã mở thiệp qua Zalo và quản lý RSVP, bàn tiệc thông minh. Gói Standard 159.000đ tặng sẵn 2 thiệp riêng cho Nhà Trai & Nhà Gái.",
     primaryCta: "Tạo thiệp miễn phí",
     secondaryCta: "Xem bộ sưu tập mẫu",
     authenticatedCta: "Tạo thiệp miễn phí",
-    noCardNote: "Miễn phí cho 20 khách, không cần thẻ",
+    noCardNote: "Miễn phí 20 khách mời · Không cần thẻ · 159K tặng sẵn 2 thiệp Nhà Trai & Nhà Gái",
     phoneFrameAriaLabel: "Khung xem thử mẫu thiệp cưới tương tác trên màn hình điện thoại",
     phoneHelperHint: "Vuốt hoặc cuộn ngay trong khung để xem thử",
     quickSwitchLabel: "Đổi nhanh mẫu thiệp:",

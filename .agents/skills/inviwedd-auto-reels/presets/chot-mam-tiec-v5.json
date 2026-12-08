@@ -1,0 +1,201 @@
+{
+  "slug": "chot-mam-tiec-v5",
+  "baseUrl": "https://inviwedd.date",
+  "outFile": "output/chot-mam-tiec-v5.mp4",
+  "ttsProvider": "auto",
+  "voice": "vi-VN-HoaiMyNeural",
+  "rate": "+8%",
+  "whisperModel": "small",
+  "subtitleStyle": "editorial-v5",
+  "subtitleInvertRanges": ["3.80-5.00"],
+  "bgm": "assets/bgm/gentle-wedding-bgm.mp3",
+  "bgmVolume": 0.12,
+  "bgmDelaySec": 5.0,
+  "hookHtml": ".agents/skills/inviwedd-auto-reels/templates/hook-v5.html",
+  "ctaHtml": ".agents/skills/inviwedd-auto-reels/templates/cta-endcard-v5.html",
+  "hookDuration": 5.0,
+  "ctaDuration": 4.1,
+  "fadeDuration": 0.05,
+  "totalDurationSec": 22.0,
+  "hookSfx": true,
+  "scriptCues": [
+    { "display": "Đặt dư ba mâm là bay mười lăm triệu.", "speech": "Đặt dư ba mâm là bay mười lăm triệu.", "minStart": 0.0 },
+    { "display": "Đặt thiếu thì khách không có chỗ ngồi.", "speech": "Đặt thiếu thì khách không có chỗ ngồi.", "minStart": 2.8 },
+    { "display": "Gửi thiệp Inviwedd,", "speech": "Gửi thiệp In-vai-uét,", "minStart": 5.1 },
+    { "display": "khách bấm một cái là xác nhận.", "speech": "khách bấm một cái là xác nhận." },
+    { "display": "Bạn thấy ngay ai đi, ai bận,", "speech": "Bạn thấy ngay ai đi, ai bận,", "minStart": 11.7 },
+    { "display": "bao nhiêu suất mặn, bao nhiêu suất chay.", "speech": "bao nhiêu suất mặn, bao nhiêu suất chay." },
+    { "display": "Chốt mâm sát hơn, đỡ phải đoán.", "speech": "Chốt mâm sát hơn, đỡ phải đoán.", "minStart": 15.8 },
+    { "display": "Tạo thiệp thử miễn phí tại Inviwedd.", "speech": "Tạo thiệp thử miễn phí tại In-vai-uét.", "minStart": 18.6 }
+  ],
+  "cta": {
+    "eyebrow": "CHỐT MÂM TIỆC CHUẨN XÁC",
+    "titleTop": "Tạo thiệp thử miễn phí",
+    "pillUrl": "inviwedd.date",
+    "badges": "Báo đi hay bận một chạm · Thống kê mặn chay tức thì"
+  },
+  "scenes": [
+    {
+      "action": "goto",
+      "path": "/mau/mua-thuong?embed=1",
+      "waitMs": 220
+    },
+    {
+      "action": "cleanDemoUi",
+      "guestName": "Anh Minh Hoàng",
+      "compactForm": true,
+      "hideHeroTail": true
+    },
+    {
+      "action": "setSceneLabel",
+      "text": "Gửi thiệp Inviwedd"
+    },
+    {
+      "action": "frameOpenedHero",
+      "scale": 0.72,
+      "topPx": 102,
+      "clipHeight": 755,
+      "pauseAfterMs": 120
+    },
+    {
+      "action": "tap",
+      "selector": "[data-cover-open=\"true\"]",
+      "cursorAnchor": "right",
+      "noScroll": true,
+      "pauseBeforeMs": 160,
+      "pauseAfterMs": 1480
+    },
+    {
+      "action": "frameOpenedHero",
+      "scale": 0.72,
+      "topPx": 102,
+      "clipHeight": 755,
+      "pauseAfterMs": 1050
+    },
+    {
+      "action": "setSceneLabel",
+      "text": "Khách bấm xác nhận"
+    },
+    {
+      "action": "isolateCard",
+      "selector": "section#rsvp",
+      "background": "#FAF7F2",
+      "padding": "96px 20px 286px",
+      "scale": 0.80,
+      "shadow": false,
+      "clearSelfBg": true,
+      "pauseAfterMs": 120
+    },
+    {
+      "action": "cleanDemoUi",
+      "guestName": "Anh Minh Hoàng",
+      "compactForm": true
+    },
+    {
+      "action": "enableDietToggle"
+    },
+    {
+      "action": "tap",
+      "selector": "button:has-text(\"Tôi sẽ tham dự\")",
+      "cursorAnchor": "right",
+      "noScroll": true,
+      "pauseBeforeMs": 160,
+      "pauseAfterMs": 40
+    },
+    {
+      "action": "cleanDemoUi",
+      "guestName": "Anh Minh Hoàng",
+      "compactForm": true
+    },
+    {
+      "action": "enableDietToggle"
+    },
+    {
+      "action": "select",
+      "selector": "select[id^=\"tpl-plus-ones\"]",
+      "value": "2",
+      "cursorAnchor": "right",
+      "noScroll": true,
+      "pauseAfterMs": 240
+    },
+    {
+      "action": "tap",
+      "selector": "button:has-text(\"Chay\")",
+      "cursorAnchor": "right",
+      "noScroll": true,
+      "pauseBeforeMs": 180,
+      "pauseAfterMs": 240
+    },
+    {
+      "action": "tap",
+      "selector": "button[type=\"submit\"]:has-text(\"Gửi xác nhận\")",
+      "cursorAnchor": "right",
+      "noScroll": true,
+      "pauseBeforeMs": 180,
+      "pauseAfterMs": 120
+    },
+    {
+      "action": "goto",
+      "path": "/",
+      "cleanCut": true,
+      "waitUntil": "load",
+      "waitForSelector": "h3:has-text(\"Quản lý phản hồi tức thì\")",
+      "hydrationMs": 700,
+      "waitMs": 0
+    },
+    {
+      "action": "setSceneLabel",
+      "text": "Bạn thấy ngay ai đi, ăn gì"
+    },
+    {
+      "action": "replaceText",
+      "from": "RSVP",
+      "to": "phản hồi"
+    },
+    {
+      "action": "isolateCard",
+      "selector": "div:has(> div > h3:has-text(\"Quản lý phản hồi tức thì\"))",
+      "background": "#FAF7F2",
+      "padding": "106px 26px 294px",
+      "scale": 0.92,
+      "shadow": false,
+      "footerNote": "Dữ liệu minh họa",
+      "pauseAfterMs": 220
+    },
+    {
+      "action": "statsStep",
+      "cardSelector": "div:has(> div > h3:has-text(\"Quản lý phản hồi tức thì\"))",
+      "zoomOrigin": "50% 34%",
+      "zoomScale": 1.09,
+      "highlightSelector": "div:has(> div > span:has-text(\"Đã xác nhận tham dự\"))",
+      "incrementSelector": "span:has-text(\"48 khách\")",
+      "newText": "49 khách",
+      "barSelector": "div:has(> div > span:has-text(\"Đã xác nhận tham dự\")) .bg-emerald-600",
+      "newBarWidth": "77%",
+      "color": "#8B1E24",
+      "incrementDelayMs": 360,
+      "durationMs": 1850
+    },
+    {
+      "action": "statsStep",
+      "cardSelector": "div:has(> div > h3:has-text(\"Quản lý phản hồi tức thì\"))",
+      "zoomOrigin": "26% 78%",
+      "zoomScale": 1.09,
+      "highlightSelector": "div.rounded-2xl:has(span:has-text(\"Thực đơn mặn\"))",
+      "color": "#8B1E24",
+      "durationMs": 1550
+    },
+    {
+      "action": "statsStep",
+      "cardSelector": "div:has(> div > h3:has-text(\"Quản lý phản hồi tức thì\"))",
+      "zoomOrigin": "74% 78%",
+      "zoomScale": 1.09,
+      "highlightSelector": "div.rounded-2xl:has(span:has-text(\"Thực đơn chay\"))",
+      "incrementSelector": "div.rounded-2xl:has(span:has-text(\"Thực đơn chay\")) p:has-text(\"06\")",
+      "newText": "07",
+      "color": "#8B1E24",
+      "incrementDelayMs": 360,
+      "durationMs": 1950
+    }
+  ]
+}

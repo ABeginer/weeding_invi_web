@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Heart, Sparkles } from "lucide-react";
 
 export interface TrialSoftLockScreenProps {
-  reason: "views" | "time";
+  reason: "views" | "time" | "second_pending";
   groomName: string;
   brideName: string;
 }
@@ -18,18 +18,25 @@ export function TrialSoftLockScreen({
 }: TrialSoftLockScreenProps) {
   const coupleDisplay = `${groomName.trim() || "Chú rể"} & ${brideName.trim() || "Cô dâu"}`;
   const isViewsLimit = reason === "views";
+  const isSecondPending = reason === "second_pending";
 
   const title = isViewsLimit
     ? `Thiệp cưới của ${coupleDisplay} đang được rất nhiều người thân yêu ghé thăm!`
-    : `Thiệp cưới của ${coupleDisplay} đang tạm nghỉ để hoàn thiện bản chính thức`;
+    : isSecondPending
+      ? `Thiệp cưới của ${coupleDisplay} đang chờ hoàn thiện kích hoạt`
+      : `Thiệp cưới của ${coupleDisplay} đang tạm nghỉ để hoàn thiện bản chính thức`;
 
   const description = isViewsLimit
     ? "Bản xem trước của thiệp vừa chạm mốc 50 lượt ghé xem đầu tiên. Cô dâu & chú rể sẽ mở rộng không giới hạn trong giây lát để tiếp tục đón chào bạn."
-    : "Thời gian trải nghiệm 5 ngày của bản xem trước vừa khép lại. Toàn bộ ảnh đẹp và lời chúc vẫn được lưu giữ nguyên vẹn — cô dâu & chú rể có thể kích hoạt bản chính thức bất cứ lúc nào.";
+    : isSecondPending
+      ? "Thiệp phụ Nhà Trai / Nhà Gái đang chờ cô dâu & chú rể kích hoạt từ thiệp chính. Toàn bộ nội dung và ảnh cưới vẫn được lưu giữ nguyên vẹn."
+      : "Thời gian trải nghiệm 5 ngày của bản xem trước vừa khép lại. Toàn bộ ảnh đẹp và lời chúc vẫn được lưu giữ nguyên vẹn — cô dâu & chú rể có thể kích hoạt bản chính thức bất cứ lúc nào.";
 
   const ownerActionLabel = isViewsLimit
     ? "Mở khóa không giới hạn chỉ trong 30 giây →"
-    : "Mở khóa bản chính thức ngay →";
+    : isSecondPending
+      ? "Vào Dashboard kích hoạt thiệp thứ 2 miễn phí →"
+      : "Mở khóa bản chính thức ngay →";
 
   return (
     <main className="flex min-h-screen-dvh items-center justify-center bg-[#FAF8F5] px-4 py-10 text-center text-[#1F1D1A]">

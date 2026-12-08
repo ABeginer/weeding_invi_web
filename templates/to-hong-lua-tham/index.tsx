@@ -281,12 +281,12 @@ export default function ToHongLuaThamTemplate({
   return (
     <div
       className={cn(
-        "relative w-full min-h-screen text-[#FDF5EE] antialiased select-none overflow-x-hidden",
+        "relative w-full text-[#FDF5EE] antialiased select-none overflow-x-hidden",
         !coverGone
           ? contained
             ? "h-full overflow-hidden"
             : "h-screen-dvh max-h-full overflow-hidden"
-          : ""
+          : "min-h-screen-dvh"
       )}
       style={{
         backgroundColor: WINE_DEEP,

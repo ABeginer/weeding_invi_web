@@ -504,6 +504,8 @@ create table if not exists public.orders (
   payos_order_code bigint,
   referral_code text check (referral_code is null or referral_code ~ '^[a-zA-Z0-9_-]{2,32}$'),
   order_type text not null default 'upgrade' check (order_type in ('upgrade', 'second_wedding')),
+  include_concierge boolean not null default false,
+  concierge_fee_vnd integer not null default 0,
   paid_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -511,6 +513,8 @@ create table if not exists public.orders (
 alter table public.orders add column if not exists payos_order_code bigint;
 alter table public.orders add column if not exists referral_code text;
 alter table public.orders add column if not exists order_type text not null default 'upgrade';
+alter table public.orders add column if not exists include_concierge boolean not null default false;
+alter table public.orders add column if not exists concierge_fee_vnd integer not null default 0;
 create unique index if not exists orders_payos_order_code_idx
   on public.orders (payos_order_code) where payos_order_code is not null;
 create index if not exists orders_referral_code_idx

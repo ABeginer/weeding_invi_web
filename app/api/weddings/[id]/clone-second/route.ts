@@ -28,7 +28,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
 
   if (parent.plan !== "pro" && parent.plan !== "vip") {
     return fail(
-      "Chỉ thiệp đã mua gói Standard hoặc Pro mới có thể nhân bản thiệp thứ 2 (+39.000đ).",
+      "Tính năng tặng kèm thiệp thứ 2 (Nhà Trai / Nhà Gái) áp dụng ngay khi thiệp gốc đã kích hoạt gói Standard hoặc Pro.",
       403,
     );
   }
@@ -51,8 +51,22 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
 
   if (existingErr) throw existingErr;
   if (existingChild) {
+    let resolvedChild = existingChild as WeddingRow;
+    // Tự động kích hoạt miễn phí thiệp phụ cũ từng tạo ở gói free
+    if (resolvedChild.plan === "free") {
+      const { data: upgraded, error: upgradeErr } = await client
+        .from("weddings")
+        .update({ plan: "pro", updated_at: new Date().toISOString() })
+        .eq("id", resolvedChild.id)
+        .eq("plan", "free")
+        .select("*")
+        .maybeSingle();
+      if (!upgradeErr && upgraded) {
+        resolvedChild = upgraded as WeddingRow;
+      }
+    }
     return json({
-      wedding: toWedding(existingChild as WeddingRow),
+      wedding: toWedding(resolvedChild),
       alreadyExists: true,
     });
   }
@@ -102,7 +116,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
         owner_id: user.id,
         slug: candidateSlug,
         template_id: parent.template_id,
-        plan: "free",
+        plan: "pro",
         parent_wedding_id: parent.id,
         content: initialChildContent,
       })
@@ -123,8 +137,21 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
         .maybeSingle();
 
       if (racedChild) {
+        let resolvedRaced = racedChild as WeddingRow;
+        if (resolvedRaced.plan === "free") {
+          const { data: upgraded, error: upgradeErr } = await client
+            .from("weddings")
+            .update({ plan: "pro", updated_at: new Date().toISOString() })
+            .eq("id", resolvedRaced.id)
+            .eq("plan", "free")
+            .select("*")
+            .maybeSingle();
+          if (!upgradeErr && upgraded) {
+            resolvedRaced = upgraded as WeddingRow;
+          }
+        }
         return json({
-          wedding: toWedding(racedChild as WeddingRow),
+          wedding: toWedding(resolvedRaced),
           alreadyExists: true,
         });
       }

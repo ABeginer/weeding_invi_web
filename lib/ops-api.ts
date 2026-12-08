@@ -115,6 +115,8 @@ export interface OpsOrder {
   weddingId: string;
   ownerEmail: string;
   referralCode?: string | null;
+  includeConcierge?: boolean;
+  conciergeFee?: number;
   createdAt: string;
   paidAt: string | null;
 }

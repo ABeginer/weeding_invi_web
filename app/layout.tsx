@@ -18,7 +18,7 @@ const beVietnamPro = Be_Vietnam_Pro({
   weight: ["400", "500", "600"],
   variable: "--font-be-vietnam",
   display: "swap",
-  preload: false,
+  preload: true,
   adjustFontFallback: true,
 });
 
@@ -28,7 +28,7 @@ const cormorantGaramond = Cormorant_Garamond({
   style: ["normal", "italic"],
   variable: "--font-cormorant",
   display: "swap",
-  preload: false,
+  preload: true,
   adjustFontFallback: true,
 });
 

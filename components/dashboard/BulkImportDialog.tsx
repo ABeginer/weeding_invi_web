@@ -340,6 +340,13 @@ export function BulkImportDialog({
             </div>
           )}
 
+          {/* Gợi ý mở trên máy tính khi nhập danh sách Excel lớn trên mobile */}
+          <div className="rounded-xl border border-[#E8E2D9] bg-[#FDF6F6] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#5C3A3D] md:hidden">
+            <strong className="font-semibold text-[#7A1C24]">Mẹo cho danh sách lớn (300–500 khách):</strong>{" "}
+            Nếu cần chỉnh sửa hoặc nhập nhiều cột từ Excel / Google Sheets, bạn nên mở trang quản lý này trên{" "}
+            <strong className="font-semibold">máy tính (laptop)</strong> để thao tác nhanh và dễ kiểm tra hơn.
+          </div>
+
           {/* Tải file Excel / CSV trực tiếp (tiện cho cả Mobile & Desktop) */}
           <div className="rounded-xl border border-dashed border-[#B89B72]/70 bg-[#FAF8F5] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -412,8 +419,11 @@ export function BulkImportDialog({
                 </div>
               </div>
             </div>
-            <p className="text-[11px] text-[#6B655E] italic">
-              💡 Bôi đen các cột trong Excel/Google Sheets rồi bấm Ctrl+C và dán vào ô bên dưới.
+            <p className="hidden text-[11px] text-[#6B655E] italic md:block">
+              Mẹo: Bôi đen các cột trong Excel/Google Sheets rồi bấm Ctrl+C và dán vào ô bên dưới.
+            </p>
+            <p className="text-[11px] text-[#6B655E] italic md:hidden">
+              Trên điện thoại: chọn trực tiếp file .xlsx / .csv ở trên, hoặc gõ / dán từng dòng tên khách vào ô bên dưới.
             </p>
           </div>
 

@@ -611,7 +611,7 @@ function FullTemplateDemoViewer({
                       onClick={handleTogglePhoneAutoScroll}
                       aria-pressed={phoneAutoScrolling}
                       className={cn(
-                        "fixed right-3.5 bottom-[74px] z-40 inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium shadow-md transition-colors",
+                        "fixed right-3.5 bottom-[calc(74px+env(safe-area-inset-bottom,0px))] z-40 inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-medium shadow-md transition-colors",
                         phoneAutoScrolling
                           ? "border-[#C8AD7F] bg-[#1F1D1A]/95 text-[#F2D488]"
                           : "border-border bg-surface/95 text-text",

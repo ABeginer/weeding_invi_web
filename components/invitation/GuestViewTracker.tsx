@@ -7,7 +7,7 @@ interface GuestViewTrackerProps {
 }
 
 /**
- * Gửi tín hiệu đếm lượt xem thiệp cá nhân gói Free trong nền (non-blocking).
+ * Gửi tín hiệu đếm lượt xem thiệp cá nhân /m/[slug] trong nền (non-blocking) cho mọi gói.
  * Trình duyệt gửi qua POST /api/invite/[slug]/view với keepalive để không cản trở
  * tốc độ load trang và không bị chặn khi người dùng đóng tab ngay.
  */

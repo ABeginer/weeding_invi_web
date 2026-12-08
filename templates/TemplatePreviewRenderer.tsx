@@ -183,6 +183,36 @@ const DynamicNhungNgayMinhCoNhau = dynamic(() => import("./nhung-ngay-minh-co-nh
 const DynamicMuaThuong = dynamic(() => import("./mua-thuong"), {
   loading: () => <TemplateLoadingFallback />,
 });
+const DynamicChuyenBayTramNam = dynamic(() => import("./chuyen-bay-tram-nam"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicNhatBaoHySu = dynamic(() => import("./nhat-bao-hy-su"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicNetVeChungDoi = dynamic(() => import("./net-ve-chung-doi"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicDauSonTrangLich = dynamic(() => import("./dau-son-trang-lich"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicHoaNetBinhYen = dynamic(() => import("./hoa-net-binh-yen"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicHySacSonVang = dynamic(() => import("./hy-sac-son-vang"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicAnhSangThanhDuong = dynamic(() => import("./anh-sang-thanh-duong"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicThienThanhHoaHue = dynamic(() => import("./thien-thanh-hoa-hue"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicAmApNguyenDuong = dynamic(() => import("./am-ap-nguyen-duong"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicThanhAnTinhKhoi = dynamic(() => import("./thanh-an-tinh-khoi"), {
+  loading: () => <TemplateLoadingFallback />,
+});
 const DynamicLongPhungEp2 = dynamic(() => import("./long-phung-ep2"), {
   loading: () => <TemplateLoadingFallback />,
 });
@@ -355,6 +385,36 @@ function TemplatePreviewRendererInner({
     case "mua-thuong":
     case "mua_thuong":
       return <DynamicMuaThuong {...props} />;
+    case "chuyen-bay-tram-nam":
+    case "chuyen_bay_tram_nam":
+      return <DynamicChuyenBayTramNam {...props} />;
+    case "nhat-bao-hy-su":
+    case "nhat_bao_hy_su":
+      return <DynamicNhatBaoHySu {...props} />;
+    case "net-ve-chung-doi":
+    case "net_ve_chung_doi":
+      return <DynamicNetVeChungDoi {...props} />;
+    case "dau-son-trang-lich":
+    case "dau_son_trang_lich":
+      return <DynamicDauSonTrangLich {...props} />;
+    case "hoa-net-binh-yen":
+    case "hoa_net_binh_yen":
+      return <DynamicHoaNetBinhYen {...props} />;
+    case "hy-sac-son-vang":
+    case "hy_sac_son_vang":
+      return <DynamicHySacSonVang {...props} />;
+    case "anh-sang-thanh-duong":
+    case "anh_sang_thanh_duong":
+      return <DynamicAnhSangThanhDuong {...props} />;
+    case "thien-thanh-hoa-hue":
+    case "thien_thanh_hoa_hue":
+      return <DynamicThienThanhHoaHue {...props} />;
+    case "am-ap-nguyen-duong":
+    case "am_ap_nguyen_duong":
+      return <DynamicAmApNguyenDuong {...props} />;
+    case "thanh-an-tinh-khoi":
+    case "thanh_an_tinh_khoi":
+      return <DynamicThanhAnTinhKhoi {...props} />;
     case "vuonkinh-xanh":
       return <DynamicVuonkinhXanh {...props} />;
     case "basic-1":

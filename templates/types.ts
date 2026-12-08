@@ -60,7 +60,17 @@ export type BaseTemplateId =
   | "the-archive-of-us"
   | "tung-manh-ky-uc"
   | "nhung-ngay-minh-co-nhau"
-  | "mua-thuong";
+  | "mua-thuong"
+  | "chuyen-bay-tram-nam"
+  | "nhat-bao-hy-su"
+  | "net-ve-chung-doi"
+  | "dau-son-trang-lich"
+  | "hoa-net-binh-yen"
+  | "hy-sac-son-vang"
+  | "anh-sang-thanh-duong"
+  | "thien-thanh-hoa-hue"
+  | "am-ap-nguyen-duong"
+  | "thanh-an-tinh-khoi";
 
 export type TemplateId =
   | BaseTemplateId
@@ -76,7 +86,10 @@ export type TemplateCategory =
   | "minimal"
   | "hongkong"
   | "k-minimalist"
-  | "scrapbook";
+  | "scrapbook"
+  | "editorial-print"
+  | "minimal-typo"
+  | "catholic";
 export type TemplateColorGroup =
   | "red"
   | "pink"
@@ -98,6 +111,12 @@ export interface WeddingTemplateMeta {
   };
   hasAdvancedEffects: boolean;
   isPlaceholder?: boolean;
+  /**
+   * Mẫu thiết kế độc quyền riêng cho 1 cặp đôi (Bespoke).
+   * Khi true: ẩn khỏi bộ sưu tập công khai, /thiep-cuoi, /tao-thiep, /mau/[id] và sitemap.xml;
+   * chỉ render khi weddings.template_id trỏ đích danh tới id này.
+   */
+  isPrivate?: boolean;
   accentSwatch: string;
   tone: "bright" | "neutral" | "dark";
   category?: TemplateCategory;

@@ -25,7 +25,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   if (wedding.parent_wedding_id && wedding.plan === "free") {
-    return fail("Vui lòng kích hoạt thiệp thứ 2 (+39.000đ) trước khi thêm khách mời.", 403);
+    return fail("Vui lòng kích hoạt miễn phí thiệp thứ 2 từ thiệp chính trước khi thêm khách mời.", 403);
   }
   if (getWeddingTrialState(wedding).mode === "trial_expired_time") {
     return fail(TRIAL_EXPIRED_GUEST_ADD_MESSAGE, 403);

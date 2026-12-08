@@ -82,6 +82,8 @@ export const GET = authRoute<Ctx>(async (req, user, { params }) => {
   let pending = 0;
   let sent = 0;
   let unsent = 0;
+  let opened = 0;
+  let unopened = 0;
   let veg = 0;
   let unassigned = 0;
   let checkedIn = 0;
@@ -93,6 +95,9 @@ export const GET = authRoute<Ctx>(async (req, user, { params }) => {
 
     if (g.isSent) sent += 1;
     else unsent += 1;
+
+    if ((g.viewCount ?? 0) > 0) opened += 1;
+    else unopened += 1;
 
     if (g.diet === "veg" || g.dietaryPreference === "vegetarian") veg += 1;
     if (!g.tableNumber) unassigned += 1;
@@ -118,6 +123,8 @@ export const GET = authRoute<Ctx>(async (req, user, { params }) => {
     if (filterRaw === "pending" && g.status !== "pending") return false;
     if (filterRaw === "sent" && !g.isSent) return false;
     if (filterRaw === "unsent" && g.isSent) return false;
+    if (filterRaw === "opened" && (g.viewCount ?? 0) <= 0) return false;
+    if (filterRaw === "unopened" && (g.viewCount ?? 0) > 0) return false;
     if (filterRaw === "veg" && g.diet !== "veg" && g.dietaryPreference !== "vegetarian") {
       return false;
     }
@@ -159,6 +166,8 @@ export const GET = authRoute<Ctx>(async (req, user, { params }) => {
       pending,
       sent,
       unsent,
+      opened,
+      unopened,
       veg,
       unassigned,
       checkedIn,
@@ -176,7 +185,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   if (wedding.parent_wedding_id && wedding.plan === "free") {
-    return fail("Vui lòng kích hoạt thiệp thứ 2 (+39.000đ) trước khi thêm khách mời.", 403);
+    return fail("Vui lòng kích hoạt miễn phí thiệp thứ 2 từ thiệp chính trước khi thêm khách mời.", 403);
   }
   if (getWeddingTrialState(wedding).mode === "trial_expired_time") {
     return fail(TRIAL_EXPIRED_GUEST_ADD_MESSAGE, 403);

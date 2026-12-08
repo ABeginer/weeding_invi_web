@@ -10,6 +10,7 @@ import {
   Copy,
   CreditCard,
   Crown,
+  Download,
   ExternalLink,
   Loader2,
   RotateCw,
@@ -22,36 +23,18 @@ import { VIP_SALES_ENABLED } from "@/config/pricing";
 import { SITE_CONFIG, SITE_LINKS, ZALO_SUPPORT_URL } from "@/config/site";
 import { buildLoginHref } from "@/lib/auth-url";
 import { resolveVietnamBankName } from "@/lib/banks";
+import { copyTextToClipboard, saveQrDataUrlImage } from "@/lib/clipboard";
 import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 import { ApiError, createPayosOrder, getOrder, listWeddings } from "@/lib/api";
 import type { PayosOrderResponse, Wedding, WeddingPlan } from "@/lib/types";
 import type { WeddingTemplateMeta } from "@/templates/types";
+import {
+  ConciergeOrderBumpCard,
+  ConciergePaidNextStep,
+} from "@/components/pricing/ConciergeOrderBump";
 
 function formatVnd(amount: number): string {
   return new Intl.NumberFormat("vi-VN").format(amount) + " đ";
-}
-
-async function copyText(text: string): Promise<boolean> {
-  if (!text) return false;
-  try {
-    if (navigator?.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {}
-  try {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.select();
-    const result = document.execCommand("copy");
-    document.body.removeChild(textarea);
-    return result;
-  } catch {
-    return false;
-  }
 }
 
 export interface PaymentTransferModalProps {
@@ -73,16 +56,21 @@ export function PaymentTransferModal({
 }: PaymentTransferModalProps) {
   const router = useRouter();
   const closeRef = React.useRef<HTMLButtonElement | null>(null);
-  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const orderRequestSeqRef = React.useRef(0);
   const titleId = React.useId();
 
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [order, setOrder] = React.useState<PayosOrderResponse | null>(null);
+  const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
+  const [qrSaveNote, setQrSaveNote] = React.useState<string | null>(null);
   const [isPaid, setIsPaid] = React.useState(false);
   const [isTimedOut, setIsTimedOut] = React.useState(false);
+  const [includeConcierge, setIncludeConcierge] = React.useState(false);
+  const [paidWithConcierge, setPaidWithConcierge] = React.useState(false);
 
   const [copiedAccountNo, setCopiedAccountNo] = React.useState(false);
+  const [copiedAmount, setCopiedAmount] = React.useState(false);
   const [copiedContent, setCopiedContent] = React.useState(false);
 
   const [userWeddings, setUserWeddings] = React.useState<Wedding[]>(
@@ -164,8 +152,13 @@ export function PaymentTransferModal({
 
   // Create or load order
   const fetchOrder = React.useCallback(
-    async (targetWeddingId: string, targetPlan: Exclude<WeddingPlan, "free">) => {
+    async (
+      targetWeddingId: string,
+      targetPlan: Exclude<WeddingPlan, "free">,
+      conciergeEnabled: boolean,
+    ) => {
       if (!targetWeddingId) return;
+      const reqSeq = ++orderRequestSeqRef.current;
       setIsLoading(true);
       setError(null);
       setIsPaid(false);
@@ -175,9 +168,12 @@ export function PaymentTransferModal({
         const res = await createPayosOrder({
           weddingId: targetWeddingId,
           plan: targetPlan,
+          includeConcierge: conciergeEnabled,
         });
+        if (reqSeq !== orderRequestSeqRef.current) return;
         setOrder(res);
       } catch (err: unknown) {
+        if (reqSeq !== orderRequestSeqRef.current) return;
         if (err instanceof ApiError) {
           if (err.code === "UNAUTHORIZED" || err.status === 401) {
             window.location.assign(
@@ -194,7 +190,9 @@ export function PaymentTransferModal({
         }
         setError("Không tạo được đơn, vui lòng thử lại.");
       } finally {
-        setIsLoading(false);
+        if (reqSeq === orderRequestSeqRef.current) {
+          setIsLoading(false);
+        }
       }
     },
     [],
@@ -203,26 +201,32 @@ export function PaymentTransferModal({
   // Trigger order creation when selectedWeddingId and plan are ready
   React.useEffect(() => {
     if (!plan) {
+      orderRequestSeqRef.current += 1;
       setOrder(null);
       setError(null);
       setIsPaid(false);
       setIsTimedOut(false);
+      setIncludeConcierge(false);
+      setPaidWithConcierge(false);
       return;
     }
     if (!selectedWeddingId) return;
-    fetchOrder(selectedWeddingId, plan);
-  }, [plan, selectedWeddingId, fetchOrder]);
+    fetchOrder(selectedWeddingId, plan, includeConcierge);
+  }, [plan, selectedWeddingId, includeConcierge, fetchOrder]);
 
-  // Draw QR code onto canvas
+  // Generate VietQR PNG Data URL (supports iOS/In-App long-press save & 1-tap share/download)
   React.useEffect(() => {
-    if (!order?.qrCode || !canvasRef.current) return;
+    if (!order?.qrCode) {
+      setQrDataUrl(null);
+      setQrSaveNote(null);
+      return;
+    }
     let cancelled = false;
 
-    // Desktop: 280-320px, Mobile: 240-280px
     const isMobile = window.innerWidth < 640;
-    const qrWidth = isMobile ? 260 : 300;
+    const qrWidth = isMobile ? 280 : 320;
 
-    QRCode.toCanvas(canvasRef.current, order.qrCode, {
+    QRCode.toDataURL(order.qrCode, {
       errorCorrectionLevel: "M",
       margin: 2,
       width: qrWidth,
@@ -230,11 +234,18 @@ export function PaymentTransferModal({
         dark: "#000000",
         light: "#ffffff",
       },
-    }).catch((err: unknown) => {
-      if (!cancelled) {
-        console.error("Lỗi khi vẽ mã VietQR:", err);
-      }
-    });
+    })
+      .then((url) => {
+        if (!cancelled) {
+          setQrDataUrl(url);
+          setQrSaveNote(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          console.error("Lỗi khi tạo mã VietQR:", err);
+        }
+      });
 
     return () => {
       cancelled = true;
@@ -260,6 +271,7 @@ export function PaymentTransferModal({
         const check = await getOrder(order.orderId);
         if (check.status === "paid") {
           window.clearInterval(intervalId);
+          setPaidWithConcierge(Boolean(check.includeConcierge ?? includeConcierge));
           setIsPaid(true);
           onSuccess?.();
         } else if (check.status === "cancelled") {
@@ -274,27 +286,56 @@ export function PaymentTransferModal({
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [order?.orderId, isPaid, isTimedOut, onSuccess]);
+  }, [order?.orderId, isPaid, isTimedOut, includeConcierge, onSuccess]);
 
   if (!plan) return null;
 
   const planTitle = plan === "vip" ? "Thanh toán gói Pro" : "Thanh toán gói Standard";
+  const selectedWedding = userWeddings.find((w) => w.id === selectedWeddingId);
+  const basePlanAmountVnd =
+    plan === "vip"
+      ? selectedWedding?.plan === "pro"
+        ? 240000
+        : 399000
+      : 159000;
 
   const handleCopyAccountNo = async () => {
     if (!order?.accountNumber) return;
-    const ok = await copyText(order.accountNumber);
+    const ok = await copyTextToClipboard(order.accountNumber);
     if (ok) {
       setCopiedAccountNo(true);
       window.setTimeout(() => setCopiedAccountNo(false), 2000);
     }
   };
 
+  const handleCopyAmount = async () => {
+    if (!order?.amount) return;
+    const ok = await copyTextToClipboard(String(order.amount));
+    if (ok) {
+      setCopiedAmount(true);
+      window.setTimeout(() => setCopiedAmount(false), 2000);
+    }
+  };
+
   const handleCopyContent = async () => {
     if (!order?.description) return;
-    const ok = await copyText(order.description);
+    const ok = await copyTextToClipboard(order.description);
     if (ok) {
       setCopiedContent(true);
       window.setTimeout(() => setCopiedContent(false), 2000);
+    }
+  };
+
+  const handleSaveQrImage = async () => {
+    if (!qrDataUrl || !order) return;
+    const filename = `vietqr-inviwedd-${order.orderCode || "order"}.png`;
+    const result = await saveQrDataUrlImage(qrDataUrl, filename);
+    if (result === "shared") {
+      setQrSaveNote("Đã mở hộp thoại lưu/chia sẻ ảnh QR.");
+    } else if (result === "downloaded") {
+      setQrSaveNote("Đã tải ảnh mã QR. Nếu không thấy trong thư viện, hãy nhấn giữ vào ảnh QR.");
+    } else {
+      setQrSaveNote("Hãy nhấn giữ trực tiếp vào ảnh QR ở trên rồi chọn “Lưu vào Ảnh”.");
     }
   };
 
@@ -315,7 +356,7 @@ export function PaymentTransferModal({
       />
 
       {/* Full-screen sheet on mobile (<640px), centered dialog on desktop (>=640px) */}
-      <div className="relative z-10 flex h-full w-full max-w-full flex-col overflow-y-auto bg-surface p-4 text-text sm:h-auto sm:max-h-[92vh] sm:max-w-lg sm:rounded-2xl sm:border sm:border-border sm:p-6 sm:shadow-2xl">
+      <div className="relative z-10 flex h-full w-full max-w-full flex-col overflow-y-auto bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-text sm:h-auto sm:max-h-[92dvh] sm:max-w-lg sm:rounded-2xl sm:border sm:border-border sm:p-6 sm:shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border pb-3 sm:pb-4">
           <div className="flex items-center gap-2.5">
@@ -395,6 +436,16 @@ export function PaymentTransferModal({
             </div>
           )}
 
+          {/* Order Bump (+149.000đ Hỗ trợ làm hộ) */}
+          {!noWeddingsFound && !isPaid && !error && (
+            <ConciergeOrderBumpCard
+              checked={includeConcierge}
+              disabled={isLoading}
+              baseAmountVnd={basePlanAmountVnd}
+              onToggle={(next) => setIncludeConcierge(next)}
+            />
+          )}
+
           {/* Loading Skeleton */}
           {isLoading && (
             <div
@@ -425,7 +476,7 @@ export function PaymentTransferModal({
               {selectedWeddingId && (
                 <button
                   type="button"
-                  onClick={() => fetchOrder(selectedWeddingId, plan)}
+                  onClick={() => fetchOrder(selectedWeddingId, plan, includeConcierge)}
                   className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-accent px-5 text-xs font-semibold text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -449,6 +500,11 @@ export function PaymentTransferModal({
               <p className="mt-2 text-xs leading-relaxed text-text-muted sm:text-sm">
                 Cảm ơn bạn đã tin tưởng dịch vụ. Mọi tính năng cao cấp đã sẵn sàng trên thiệp cưới của bạn.
               </p>
+              {(paidWithConcierge || includeConcierge) && (
+                <ConciergePaidNextStep
+                  orderCodeLabel={order?.description || (order?.orderCode ? String(order.orderCode) : null)}
+                />
+              )}
               <div className="mt-6 flex justify-center">
                 <button
                   type="button"
@@ -490,7 +546,7 @@ export function PaymentTransferModal({
                   type="button"
                   onClick={() => {
                     if (selectedWeddingId) {
-                      void fetchOrder(selectedWeddingId, plan);
+                      void fetchOrder(selectedWeddingId, plan, includeConcierge);
                     }
                   }}
                   className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-5 text-sm font-semibold text-text transition-colors hover:border-accent"
@@ -512,17 +568,43 @@ export function PaymentTransferModal({
           {/* Active Payment Screen (QR + Details) */}
           {!isLoading && !isPaid && !isTimedOut && !error && order && (
             <div className="space-y-4">
-              {/* QR Canvas Container (Centered) */}
+              {/* QR Image Container (Centered — supports long-press save & 1-tap save/share) */}
               <div className="flex flex-col items-center">
                 <div className="relative flex items-center justify-center rounded-2xl border border-border bg-white p-3 shadow-xs">
-                  <canvas
-                    ref={canvasRef}
-                    role="img"
-                    aria-label={`Mã QR chuyển khoản cho đơn ${order.orderCode}`}
-                    className="mx-auto block aspect-square max-w-full rounded-lg"
-                  />
+                  {qrDataUrl ? (
+                    <img
+                      src={qrDataUrl}
+                      alt={`Mã QR chuyển khoản cho đơn ${order.orderCode}`}
+                      width={260}
+                      height={260}
+                      className="mx-auto block aspect-square w-[240px] max-w-full rounded-lg sm:w-[270px]"
+                    />
+                  ) : (
+                    <div className="flex h-[240px] w-[240px] items-center justify-center sm:h-[270px] sm:w-[270px]">
+                      <Loader2 className="h-6 w-6 animate-spin text-text-muted" aria-hidden="true" />
+                    </div>
+                  )}
                 </div>
-                <p className="mt-2 text-center text-[12px] text-text-muted">
+                {qrDataUrl && (
+                  <button
+                    type="button"
+                    onClick={handleSaveQrImage}
+                    className="mt-2.5 inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-bg px-4 py-1.5 text-xs font-semibold text-text transition-colors hover:border-accent hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Lưu ảnh mã QR</span>
+                  </button>
+                )}
+                {qrSaveNote ? (
+                  <p className="mt-1.5 text-center text-[11px] font-medium text-accent-text">
+                    {qrSaveNote}
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-center text-[11px] text-text-muted">
+                    Mẹo trên điện thoại: bấm <strong>Lưu ảnh mã QR</strong> hoặc nhấn giữ ảnh QR để lưu vào thư viện.
+                  </p>
+                )}
+                <p className="mt-1 text-center text-[12px] text-text-muted">
                   Đơn sẽ được kích hoạt tự động thường trong vài phút sau khi chuyển khoản.
                 </p>
               </div>
@@ -531,9 +613,29 @@ export function PaymentTransferModal({
               <div className="rounded-xl border border-border bg-bg p-3.5 space-y-2.5 sm:p-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs text-text-muted sm:text-sm">Số tiền:</span>
-                  <span className="font-sans text-xl font-bold tracking-tight text-accent-text sm:text-2xl tabular-nums lining-nums">
-                    {formatVnd(order.amount)}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-sans text-xl font-bold tracking-tight text-accent-text sm:text-2xl tabular-nums lining-nums">
+                      {formatVnd(order.amount)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyAmount}
+                      aria-label="Sao chép số tiền chuyển khoản"
+                      className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-text transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    >
+                      {copiedAmount ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+                          <span className="text-accent-text font-semibold">Đã sao chép</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Sao chép</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between gap-3 border-t border-border pt-2.5">

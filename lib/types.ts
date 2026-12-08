@@ -65,7 +65,7 @@ export interface Wedding {
   templateId: string;
   plan: WeddingPlan;
   content: WeddingContent;
-  /** ID thiệp gốc nếu đây là thiệp thứ 2 tách cho Nhà Trai / Nhà Gái (+39k). */
+  /** ID thiệp gốc nếu đây là thiệp thứ 2 tách miễn phí cho Nhà Trai / Nhà Gái. */
   parentWeddingId?: string | null;
   /** Chế độ trải nghiệm Standard 5 ngày (khi `plan === "free"`). */
   trialPlan?: "pro" | null;
@@ -119,6 +119,8 @@ export interface Guest {
   groupLabel?: string | null;
   phone?: string | null;
   note?: string | null;
+  /** Số lượt khách mở link thiệp cá nhân /m/[slug]. */
+  viewCount?: number;
   respondedAt: string | null;
   createdAt: string;
   eventIds?: string[];
@@ -203,6 +205,7 @@ export type PaidPlan = "pro" | "vip";
 export interface CreateOrderInput {
   weddingId: string;
   plan: PaidPlan;
+  includeConcierge?: boolean;
 }
 
 export interface OrderBankInfo {
@@ -229,11 +232,14 @@ export interface OrderStatusResponse {
   plan: PaidPlan;
   status: OrderStatus;
   paidAt: string | null;
+  includeConcierge?: boolean;
+  conciergeFee?: number;
 }
 
 export interface CreatePayosOrderInput {
   weddingId: string;
   plan: PaidPlan;
+  includeConcierge?: boolean;
 }
 
 export interface PayosOrderResponse {
@@ -246,5 +252,7 @@ export interface PayosOrderResponse {
   accountNumber: string;
   bin: string;
   description: string;
+  includeConcierge?: boolean;
+  conciergeFee?: number;
 }
 

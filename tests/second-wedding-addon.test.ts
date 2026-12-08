@@ -6,15 +6,16 @@ import {
 } from "../lib/server/payments.ts";
 import { filterDeletableStorageKeys } from "../lib/server/storage-cleanup.ts";
 
-describe("Prompt 12 — Second Wedding Add-on (+39.000đ) & Shared R2 Protection", () => {
-  it("tính đúng giá 39.000đ khi thiệp cha đã trả phí (Standard/Pro) và thiệp phụ đang ở gói free", () => {
-    assert.equal(SECOND_WEDDING_ADDON_PRICE, 39000);
-    assert.equal(calculateSecondWeddingAmount("pro", "free", "pro"), 39000);
-    assert.equal(calculateSecondWeddingAmount("vip", "free", "pro"), 39000);
+describe("Prompt 01 — Free Second Wedding (159k / 2 thiệp) & Shared R2 Protection", () => {
+  it("miễn phí thiệp thứ 2 lên Standard (trả null, không tạo đơn thu 39k) và vẫn tính 240k khi nâng thiệp thứ 2 lên Pro", () => {
+    assert.equal(SECOND_WEDDING_ADDON_PRICE, 0);
+    assert.equal(calculateSecondWeddingAmount("pro", "free", "pro"), null);
+    assert.equal(calculateSecondWeddingAmount("vip", "free", "pro"), null);
     assert.equal(calculateSecondWeddingAmount("pro", "pro", "vip"), 240000);
+    assert.equal(calculateSecondWeddingAmount("vip", "pro", "vip"), 240000);
   });
 
-  it("từ chối ưu đãi 39.000đ nếu thiệp cha là free hoặc nhân bản dây chuyền từ thiệp phụ", () => {
+  it("từ chối ưu đãi nếu thiệp cha là free hoặc nhân bản dây chuyền từ thiệp phụ", () => {
     assert.equal(calculateSecondWeddingAmount("free", "free", "pro"), null);
     assert.equal(calculateSecondWeddingAmount(null, "free", "pro"), null);
     assert.equal(

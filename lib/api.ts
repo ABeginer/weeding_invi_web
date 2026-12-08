@@ -589,6 +589,8 @@ export interface GuestPageSummary {
   pending: number;
   sent: number;
   unsent: number;
+  opened?: number;
+  unopened?: number;
   veg: number;
   unassigned: number;
   checkedIn: number;

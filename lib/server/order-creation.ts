@@ -3,7 +3,7 @@ import { getUser } from "@/lib/server/auth";
 import { fail, json, readBody } from "@/lib/server/http";
 import { coded, ownedWedding } from "@/lib/server/owner";
 import {
-  calculateSecondWeddingAmount,
+  calculateOrderTotalAmount,
   calculateUpgradeAmount,
   newOrderCode,
 } from "@/lib/server/payments";
@@ -26,10 +26,18 @@ type OrderInsertResult = {
   plan: "pro" | "vip";
   amount_vnd: number;
   payos_order_code?: number | null;
+  include_concierge?: boolean | null;
+  concierge_fee_vnd?: number | null;
 };
 
 function buildOrderResponse(
-  order: { id: string; code: string; plan: "pro" | "vip" },
+  order: {
+    id: string;
+    code: string;
+    plan: "pro" | "vip";
+    includeConcierge: boolean;
+    conciergeFee: number;
+  },
   paymentData: PayosPaymentLinkData,
   legacyFields: boolean,
 ) {
@@ -43,6 +51,8 @@ function buildOrderResponse(
     accountNumber: paymentData.accountNumber,
     bin: paymentData.bin,
     description: paymentData.description,
+    includeConcierge: order.includeConcierge,
+    conciergeFee: order.conciergeFee,
   };
 
   if (!legacyFields) return payosPayload;
@@ -91,10 +101,10 @@ export async function handleCreateOrReusePayosOrder(
   if (!wedding) return coded("Không tìm thấy thiệp.", "NOT_FOUND", 404);
 
   const targetPlan = body.plan;
+  const includeConcierge = body.includeConcierge === true;
   const client = db();
 
-  let orderType: "upgrade" | "second_wedding" = "upgrade";
-  let amount: number | null = null;
+  const orderType = "upgrade" as const;
 
   if (wedding.parent_wedding_id && wedding.plan === "free" && targetPlan === "pro") {
     const { data: parentWedding, error: parentErr } = await client
@@ -106,28 +116,25 @@ export async function handleCreateOrReusePayosOrder(
     if (
       !parentErr &&
       parentWedding &&
-      parentWedding.owner_id === user.id
+      parentWedding.owner_id === user.id &&
+      !parentWedding.parent_wedding_id &&
+      (parentWedding.plan === "pro" || parentWedding.plan === "vip")
     ) {
-      const addonAmount = calculateSecondWeddingAmount(
-        parentWedding.plan as "free" | "pro" | "vip",
-        wedding.plan,
-        targetPlan,
-        { parentIsChild: Boolean(parentWedding.parent_wedding_id) },
+      return coded(
+        "Thiệp thứ 2 đã được tặng miễn phí trong gói Standard của bạn — hãy mở lại nút nhân bản ở thiệp chính hoặc liên hệ hỗ trợ để kích hoạt miễn phí.",
+        "VALIDATION",
+        400,
       );
-      if (addonAmount !== null) {
-        amount = addonAmount;
-        orderType = "second_wedding";
-      }
     }
   }
 
-  if (amount === null) {
-    amount = calculateUpgradeAmount(wedding.plan, targetPlan);
-  }
+  const baseAmount = calculateUpgradeAmount(wedding.plan, targetPlan);
+  const totalSpec = calculateOrderTotalAmount(baseAmount, { includeConcierge });
 
-  if (amount === null) {
+  if (!totalSpec) {
     return coded("Thiệp đã ở gói này hoặc cao hơn.", "VALIDATION", 400);
   }
+  const { totalAmount: amount, conciergeFee } = totalSpec;
   const reuseCutoffIso = new Date(Date.now() - PENDING_REUSE_WINDOW_MS).toISOString();
   const hourAgoIso = new Date(Date.now() - 60 * 60_000).toISOString();
 
@@ -156,7 +163,13 @@ export async function handleCreateOrReusePayosOrder(
     ) {
       return json(
         buildOrderResponse(
-          { id: existingOrder.id, code: existingOrder.code, plan: targetPlan },
+          {
+            id: existingOrder.id,
+            code: existingOrder.code,
+            plan: targetPlan,
+            includeConcierge,
+            conciergeFee,
+          },
           existingLink,
           options.includeLegacyFields,
         ),
@@ -199,6 +212,8 @@ export async function handleCreateOrReusePayosOrder(
       amount_vnd: amount,
       status: "pending",
       order_type: orderType,
+      include_concierge: includeConcierge,
+      concierge_fee_vnd: conciergeFee,
       payos_order_code: orderCode,
       ...(referralCode ? { referral_code: referralCode } : {}),
     };
@@ -222,6 +237,13 @@ export async function handleCreateOrReusePayosOrder(
       }
       if (insertError.message?.includes("order_type")) {
         delete insertPayload.order_type;
+      }
+      if (
+        !insertError.message ||
+        /include_concierge|concierge_fee_vnd/i.test(insertError.message)
+      ) {
+        delete insertPayload.include_concierge;
+        delete insertPayload.concierge_fee_vnd;
       }
       const fallbackInsert = await client
         .from("orders")
@@ -263,7 +285,13 @@ export async function handleCreateOrReusePayosOrder(
 
     return json(
       buildOrderResponse(
-        { id: order.id, code: order.code, plan: targetPlan },
+        {
+          id: order.id,
+          code: order.code,
+          plan: targetPlan,
+          includeConcierge,
+          conciergeFee,
+        },
         paymentData,
         options.includeLegacyFields,
       ),

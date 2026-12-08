@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Copy,
   Crown,
+  Download,
   ExternalLink,
   Loader2,
   ShieldCheck,
@@ -16,34 +17,16 @@ import QRCode from "qrcode";
 import { SITE_CONFIG, ZALO_SUPPORT_URL } from "@/config/site";
 import { createPayosOrder, getOrder } from "@/lib/api";
 import { resolveVietnamBankName } from "@/lib/banks";
+import { copyTextToClipboard, saveQrDataUrlImage } from "@/lib/clipboard";
 import type { PayosOrderResponse, WeddingPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import {
+  ConciergeOrderBumpCard,
+  ConciergePaidNextStep,
+} from "@/components/pricing/ConciergeOrderBump";
 
 function formatVnd(amount: number): string {
   return new Intl.NumberFormat("vi-VN").format(amount) + " đ";
-}
-
-async function copyText(text: string): Promise<boolean> {
-  if (!text) return false;
-  try {
-    if (navigator?.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch { }
-  try {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.select();
-    const result = document.execCommand("copy");
-    document.body.removeChild(textarea);
-    return result;
-  } catch {
-    return false;
-  }
 }
 
 export interface UpgradeModalProps {
@@ -72,7 +55,11 @@ export function UpgradeModal({
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [order, setOrder] = React.useState<PayosOrderResponse | null>(null);
+  const [qrDataUrl, setQrDataUrl] = React.useState<string | null>(null);
+  const [qrSaveNote, setQrSaveNote] = React.useState<string | null>(null);
   const [isPaid, setIsPaid] = React.useState(false);
+  const [includeConcierge, setIncludeConcierge] = React.useState(false);
+  const [paidWithConcierge, setPaidWithConcierge] = React.useState(false);
 
   const [copiedAccount, setCopiedAccount] = React.useState(false);
   const [copiedAmount, setCopiedAmount] = React.useState(false);
@@ -82,7 +69,7 @@ export function UpgradeModal({
   const [isCheckingStatus, setIsCheckingStatus] = React.useState(false);
   const [statusCheckNote, setStatusCheckNote] = React.useState<string | null>(null);
 
-  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const orderRequestSeqRef = React.useRef(0);
 
   const currentOrderId = order?.orderId;
   const handleManualCheckStatus = React.useCallback(async () => {
@@ -92,6 +79,7 @@ export function UpgradeModal({
     try {
       const statusRes = await getOrder(currentOrderId);
       if (statusRes.status === "paid") {
+        setPaidWithConcierge(Boolean(statusRes.includeConcierge ?? includeConcierge));
         setIsPaid(true);
       } else {
         setStatusCheckNote(
@@ -103,7 +91,7 @@ export function UpgradeModal({
     } finally {
       setIsCheckingStatus(false);
     }
-  }, [currentOrderId, isCheckingStatus]);
+  }, [currentOrderId, isCheckingStatus, includeConcierge]);
 
   // Cập nhật targetPlan khi prop hoặc currentPlan thay đổi
   React.useEffect(() => {
@@ -137,7 +125,8 @@ export function UpgradeModal({
 
   // Tạo đơn hàng thanh toán payOS
   const fetchOrder = React.useCallback(
-    async (planToOrder: "pro" | "vip") => {
+    async (planToOrder: "pro" | "vip", conciergeEnabled: boolean) => {
+      const reqSeq = ++orderRequestSeqRef.current;
       setIsLoading(true);
       setError(null);
       setIsPaid(false);
@@ -147,54 +136,75 @@ export function UpgradeModal({
         const res = await createPayosOrder({
           weddingId,
           plan: planToOrder,
+          includeConcierge: conciergeEnabled,
         });
+        if (reqSeq !== orderRequestSeqRef.current) return;
         setOrder(res);
       } catch (err: unknown) {
+        if (reqSeq !== orderRequestSeqRef.current) return;
         setError(
           err instanceof Error
             ? err.message
             : "Không thể khởi tạo cổng thanh toán payOS. Vui lòng thử lại.",
         );
       } finally {
-        setIsLoading(false);
+        if (reqSeq === orderRequestSeqRef.current) {
+          setIsLoading(false);
+        }
       }
     },
     [weddingId],
   );
 
-  // Tự động gọi payOS khi mở modal hoặc đổi targetPlan
+  // Tự động gọi payOS khi mở modal, đổi targetPlan hoặc bật/tắt Order Bump Làm hộ
   React.useEffect(() => {
     const id = window.setTimeout(() => {
       if (!open) {
+        orderRequestSeqRef.current += 1;
         setOrder(null);
         setError(null);
         setIsPaid(false);
         setStatusCheckNote(null);
+        setIncludeConcierge(false);
+        setPaidWithConcierge(false);
         return;
       }
-      void fetchOrder(targetPlan);
+      void fetchOrder(targetPlan, includeConcierge);
     }, 0);
     return () => window.clearTimeout(id);
-  }, [open, targetPlan, fetchOrder]);
+  }, [open, targetPlan, includeConcierge, fetchOrder]);
 
-  // Vẽ mã VietQR từ chuỗi EMVCo của payOS
+  // Tạo ảnh VietQR PNG Data URL từ chuỗi EMVCo của payOS (hỗ trợ nhấn giữ & lưu/chia sẻ trên mobile)
   React.useEffect(() => {
-    if (!order?.qrCode || !canvasRef.current) return;
+    if (!order?.qrCode) {
+      const clearId = window.setTimeout(() => {
+        setQrDataUrl(null);
+        setQrSaveNote(null);
+      }, 0);
+      return () => window.clearTimeout(clearId);
+    }
     let cancelled = false;
 
-    QRCode.toCanvas(canvasRef.current, order.qrCode, {
+    QRCode.toDataURL(order.qrCode, {
       errorCorrectionLevel: "M",
       margin: 2,
-      width: 250,
+      width: 280,
       color: {
         dark: "#1F1D1A",
         light: "#FFFFFF",
       },
-    }).catch((err) => {
-      if (!cancelled) {
-        console.error("Lỗi khi vẽ mã VietQR:", err);
-      }
-    });
+    })
+      .then((url) => {
+        if (!cancelled) {
+          setQrDataUrl(url);
+          setQrSaveNote(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.error("Lỗi khi tạo mã VietQR:", err);
+        }
+      });
 
     return () => {
       cancelled = true;
@@ -221,6 +231,7 @@ export function UpgradeModal({
         const statusRes = await getOrder(order.orderId);
         if (statusRes.status === "paid") {
           window.clearInterval(intervalId);
+          setPaidWithConcierge(Boolean(statusRes.includeConcierge ?? includeConcierge));
           setIsPaid(true);
         }
       } catch {
@@ -232,18 +243,38 @@ export function UpgradeModal({
       window.clearTimeout(resetId);
       window.clearInterval(intervalId);
     };
-  }, [order?.orderId, isPaid, open]);
+  }, [order?.orderId, isPaid, open, includeConcierge]);
 
   if (!open) return null;
+
+  const basePlanAmountVnd =
+    currentPlan === "pro" && targetPlan === "vip"
+      ? 240000
+      : targetPlan === "vip"
+        ? 399000
+        : 159000;
 
   const handleCopy = async (
     text: string,
     setter: React.Dispatch<React.SetStateAction<boolean>>,
   ) => {
-    const success = await copyText(text);
+    const success = await copyTextToClipboard(text);
     if (success) {
       setter(true);
       window.setTimeout(() => setter(false), 2000);
+    }
+  };
+
+  const handleSaveQrImage = async () => {
+    if (!qrDataUrl || !order) return;
+    const filename = `vietqr-inviwedd-${order.orderCode || "order"}.png`;
+    const result = await saveQrDataUrlImage(qrDataUrl, filename);
+    if (result === "shared") {
+      setQrSaveNote("Đã mở hộp thoại lưu/chia sẻ ảnh QR.");
+    } else if (result === "downloaded") {
+      setQrSaveNote("Đã tải ảnh mã QR. Nếu không thấy trong thư viện, hãy nhấn giữ vào ảnh QR.");
+    } else {
+      setQrSaveNote("Hãy nhấn giữ trực tiếp vào ảnh QR ở trên rồi chọn “Lưu vào Ảnh”.");
     }
   };
 
@@ -310,6 +341,11 @@ export function UpgradeModal({
                 </strong>
                 . Thiệp cưới của bạn đã được kích hoạt đặc quyền ngay lập tức.
               </p>
+              {(paidWithConcierge || includeConcierge) && (
+                <ConciergePaidNextStep
+                  orderCodeLabel={order?.description || (order?.orderCode ? String(order.orderCode) : null)}
+                />
+              )}
               <button
                 type="button"
                 onClick={handleFinishSuccess}
@@ -320,20 +356,17 @@ export function UpgradeModal({
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Banner ưu đãi thiệp thứ 2 (39.000đ) */}
+              {/* Thông báo thiệp thứ 2 tặng miễn phí */}
               {currentPlan === "free" && isSecondWedding && (
                 <div className="rounded-xl border border-[#C8AD7F]/60 bg-[#FAF3E3] p-3.5 text-xs text-[#1F1D1A]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#7A1C24] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                      Ưu đãi thiệp thứ 2: 39.000đ
+                      Thiệp thứ 2 · Tặng miễn phí gói Standard
                     </span>
-                    <div className="flex items-baseline gap-1.5 font-sans">
-                      <span className="text-xs text-[#6B655E] line-through">159.000 đ</span>
-                      <strong className="text-base font-bold text-[#7A1C24]">39.000 đ</strong>
-                    </div>
+                    <strong className="font-sans text-sm font-bold text-[#7A1C24]">0 đ</strong>
                   </div>
                   <p className="mt-1.5 leading-relaxed text-[#57524C]">
-                    Kích hoạt gói Standard cho thiệp Nhà Trai / Nhà Gái với giá ưu đãi, giữ nguyên toàn bộ ảnh cưới đã tải lên.
+                    Thiệp thứ 2 (Nhà Trai / Nhà Gái) đã được tặng miễn phí trong gói Standard. Hãy bấm nút kích hoạt ở thiệp chính hoặc chọn Gói Pro nếu muốn mở màn hình LED &amp; Check-in QR cho sảnh tiệc này.
                   </p>
                 </div>
               )}
@@ -412,6 +445,12 @@ export function UpgradeModal({
                     <>
                       <li className="flex items-center gap-1.5">
                         <Check className="h-3.5 w-3.5 text-[#2F6F4E] shrink-0" />
+                        <span className="font-medium text-[#1F1D1A]">
+                          Tặng sẵn thiệp thứ 2 miễn phí (Nhà Trai / Nhà Gái)
+                        </span>
+                      </li>
+                      <li className="flex items-center gap-1.5">
+                        <Check className="h-3.5 w-3.5 text-[#2F6F4E] shrink-0" />
                         <span>Không giới hạn số lượng khách mời &amp; lượt xem</span>
                       </li>
                       <li className="flex items-center gap-1.5">
@@ -450,6 +489,14 @@ export function UpgradeModal({
                 </ul>
               </div>
 
+              {/* Order Bump (+149.000đ Hỗ trợ làm hộ) */}
+              <ConciergeOrderBumpCard
+                checked={includeConcierge}
+                disabled={isLoading}
+                baseAmountVnd={basePlanAmountVnd}
+                onToggle={(next) => setIncludeConcierge(next)}
+              />
+
               {/* Phần quét mã QR payOS */}
               {isLoading ? (
                 <div className="flex flex-col items-center justify-center py-10 text-center">
@@ -463,7 +510,7 @@ export function UpgradeModal({
                   <p>{error}</p>
                   <button
                     type="button"
-                    onClick={() => fetchOrder(targetPlan)}
+                    onClick={() => fetchOrder(targetPlan, includeConcierge)}
                     className="mt-3 inline-flex h-8 items-center justify-center rounded-lg bg-red-600 px-3 font-medium text-white hover:bg-red-700"
                   >
                     Thử lại
@@ -477,9 +524,40 @@ export function UpgradeModal({
                       Quét mã VietQR bằng bất kỳ App ngân hàng nào
                     </p>
                     <div className="mt-3 rounded-lg border border-[#E8E2D9] p-2 bg-white shadow-xs">
-                      <canvas ref={canvasRef} className="max-w-full" />
+                      {qrDataUrl ? (
+                        <img
+                          src={qrDataUrl}
+                          alt={`Mã VietQR cho đơn ${order.orderCode}`}
+                          width={250}
+                          height={250}
+                          className="mx-auto block aspect-square w-[230px] max-w-full rounded sm:w-[250px]"
+                        />
+                      ) : (
+                        <div className="flex h-[230px] w-[230px] items-center justify-center sm:h-[250px] sm:w-[250px]">
+                          <Loader2 className="h-5 w-5 animate-spin text-[#6B655E]" />
+                        </div>
+                      )}
                     </div>
-                    <div className="mt-3 flex items-center gap-1.5 text-[11px] text-[#2F6F4E]">
+                    {qrDataUrl && (
+                      <button
+                        type="button"
+                        onClick={handleSaveQrImage}
+                        className="mt-2.5 inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#E8E2D9] bg-[#FAF8F5] px-4 py-1.5 text-xs font-semibold text-[#1F1D1A] transition hover:border-[#7A1C24] hover:text-[#7A1C24]"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Lưu ảnh mã QR</span>
+                      </button>
+                    )}
+                    {qrSaveNote ? (
+                      <p className="mt-1.5 text-center text-[11px] font-medium text-[#7A1C24]">
+                        {qrSaveNote}
+                      </p>
+                    ) : (
+                      <p className="mt-1.5 text-center text-[11px] text-[#6B655E]">
+                        Trên điện thoại: bấm <strong>Lưu ảnh mã QR</strong> hoặc nhấn giữ ảnh QR để lưu vào thư viện.
+                      </p>
+                    )}
+                    <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-[#2F6F4E]">
                       <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                       <span>Hệ thống tự động kích hoạt sau khi chuyển 1–3 giây</span>
                     </div>

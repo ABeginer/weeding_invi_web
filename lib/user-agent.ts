@@ -10,7 +10,7 @@ export function isEmbeddedInAppBrowser(customUa?: string): boolean {
     (typeof navigator !== "undefined" ? navigator.userAgent || navigator.vendor || "" : "")
   ).toLowerCase();
   if (!ua) return false;
-  return /zalo|fbav|fb_iab|fban|messenger|bytedance|tiktok|instagram|\bline\//i.test(ua);
+  return /zalo|fbav|fb_iab|fban|messenger|bytedance|tiktok|musical_ly|instagram|\bline\//i.test(ua);
 }
 
 /**

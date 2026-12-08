@@ -205,7 +205,7 @@ export function HeroSection() {
             <div className="inline-flex items-center gap-2 rounded-full border border-[#E8E2D9] bg-white/95 px-4 py-1.5 shadow-2xs">
               <span className="h-1.5 w-1.5 rounded-full bg-[#B89B72]" aria-hidden="true" />
               <span className="text-[12px] font-medium tracking-wide text-[#7A1C24] sm:text-[13px]">
-                Thiệp cưới online chuẩn lễ nghĩa
+                Thiệp cưới online chuẩn lễ nghĩa · 159K / 2 thiệp
               </span>
             </div>
 
@@ -215,7 +215,7 @@ export function HeroSection() {
             </h1>
 
             <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#6B655E] sm:text-base lg:mx-0 lg:text-lg">
-              Tạo thiệp trong 5 phút, tự động xưng hô đúng vai vế gia đình, hiển thị tên riêng từng khách ngay khi gửi qua Zalo và theo dõi phản hồi tham dự tức thì.
+              Tạo thiệp trong 5 phút, tự động đổi xưng hô theo vai vế, xem ai đã mở thiệp qua Zalo và quản lý RSVP, bàn tiệc thông minh. Gói Standard 159.000đ tặng sẵn 2 thiệp riêng cho Nhà Trai &amp; Nhà Gái.
             </p>
 
             {/* CTAs */}
@@ -239,11 +239,11 @@ export function HeroSection() {
             {/* Trust Micro-copy */}
             <div className="pt-2">
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[#6B655E] lg:justify-start">
-                <span>Miễn phí tạo & sửa</span>
-                <span className="text-[#B89B72]" aria-hidden="true">·</span>
                 <span>Miễn phí cho 20 khách</span>
                 <span className="text-[#B89B72]" aria-hidden="true">·</span>
-                <span>Tối ưu hiển thị Zalo</span>
+                <span>159K tặng 2 thiệp Nhà Trai &amp; Gái</span>
+                <span className="text-[#B89B72]" aria-hidden="true">·</span>
+                <span>Lưu trữ 2–3 năm</span>
               </p>
             </div>
           </div>

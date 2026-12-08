@@ -5,6 +5,7 @@ import { isLikelyCrawler, trackGuestView } from "@/lib/server/invite-limits";
 import { shouldCountViewForVisitor } from "@/lib/server/trial";
 import { isWeddingSuspendedRow } from "@/lib/server/weddings";
 
+// Đếm lượt mở link thiệp cá nhân /m/[slug] cho mọi gói (chống bot/crawler & chống trùng 10 phút/IP).
 export const POST = route(
   async (req: Request, { params }: { params: Promise<{ slug: string }> }) => {
     const limited = rateLimit(req, "invite-view", 15, 60_000);
@@ -41,10 +42,6 @@ export const POST = route(
 
     if (!weddingData || isWeddingSuspendedRow(weddingData)) {
       return fail("Link không hợp lệ.", 404);
-    }
-
-    if (weddingData.plan && weddingData.plan !== "free") {
-      return json({ ok: true, skipped: true });
     }
 
     const viewerIp =

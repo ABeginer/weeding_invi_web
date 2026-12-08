@@ -300,6 +300,174 @@ const EXTRA_FEATURES: Record<string, TemplateFeature> = {
     id: "harvest-gift-pouch",
     label: "Túi quà giấy Kraft buộc dây gai & dấu sáp đỏ gạch 3 trạng thái",
   },
+  "boarding-pass-cover": {
+    id: "boarding-pass-cover",
+    label: "Cửa sổ khoang máy bay với mây trôi, dập dìu & zoom xuyên kính 60fps",
+  },
+  "sfx-boarding-pass": {
+    id: "sfx-boarding-pass",
+    label: "Âm thanh Pure Foley: trượt mở màn chắn, đóng mộc hộ chiếu & chuông khoang bay",
+  },
+  "flight-scroll-map": {
+    id: "flight-scroll-map",
+    label: "Đồng hồ Split-Flap đếm ngược sân bay & trục đường bay lịch trình",
+  },
+  "luggage-tag-story": {
+    id: "luggage-tag-story",
+    label: "Sổ hộ chiếu \"Chuyện Chúng Mình\" đóng dấu visa & ảnh cưới ô cửa sổ khoang bay",
+  },
+  "aviation-gift-pouch": {
+    id: "aviation-gift-pouch",
+    label: "Thẻ hành lý da xanh navy mừng hỷ sự & hòa âm khoang Hạng Nhất",
+  },
+  "broadsheet-cover-3d": {
+    id: "broadsheet-cover-3d",
+    label: "Bẻ dấu sáp niêm phong trải mở tờ nhật báo gấp ngang 3D 60fps",
+  },
+  "sfx-broadsheet-press": {
+    id: "sfx-broadsheet-press",
+    label: "Âm thanh Pure Foley: tách sáp niêm phong, giở trang báo & đóng mộc bưu điện",
+  },
+  "newspaper-clipping-story": {
+    id: "newspaper-clipping-story",
+    label: "Phóng sự \"Chuyện Chúng Mình\" chạm lật trang & tem thuần Việt",
+  },
+  "press-calendar-stamp": {
+    id: "press-calendar-stamp",
+    label: "Lịch báo chí tự chạm đóng mộc bưu điện & ảnh phóng sự dán băng keo",
+  },
+  "press-gift-parcel": {
+    id: "press-gift-parcel",
+    label: "Bưu kiện báo cột dây mở 3 trạng thái & hòa âm cổ điển",
+  },
+  "pastel-chibi-envelope": {
+    id: "pastel-chibi-envelope",
+    label: "Phong bì 4 lớp kẹp thiệp thật & mở nắp 2 pha WebKit lộ cặp đôi Chibi",
+  },
+  "sfx-pastel-chibi": {
+    id: "sfx-pastel-chibi",
+    label: "Âm thanh Pure Foley: bẻ dấu sáp tim, rút thiệp & hộp nhạc pastel",
+  },
+  "chibi-timeline-stickers": {
+    id: "chibi-timeline-stickers",
+    label: "3 sticker Chibi minh họa lịch trình & lịch vẽ trái tim màu nước",
+  },
+  "chibi-story-gift": {
+    id: "chibi-story-gift",
+    label: "Thẻ kỷ niệm lật 3D & hộp quà nơ hồng 3 trạng thái",
+  },
+  "swiss-calendar-cover": {
+    id: "swiss-calendar-cover",
+    label: "Xé tờ lịch giấy răng cưa 60fps & đóng dấu mộc đỏ thuần Việt",
+  },
+  "sfx-swiss-calendar": {
+    id: "sfx-swiss-calendar",
+    label: "Âm thanh Pure Foley: xé răng cưa tờ lịch sắc nét & đóng mộc cao su",
+  },
+  "swiss-index-story": {
+    id: "swiss-index-story",
+    label: "Chồng thẻ chỉ mục Thụy Sĩ chạm xé từng trang Chuyện Chúng Mình",
+  },
+  "calendar-red-marker": {
+    id: "calendar-red-marker",
+    label: "Lịch tháng bút lông đỏ tương tác & hộp mừng cưới 3 trạng thái",
+  },
+  "vellum-sketch-cover": {
+    id: "vellum-sketch-cover",
+    label: "Hai cánh giấy can mờ 3D tách mở lộ tranh phác thảo vẽ nét bút chì 60fps",
+  },
+  "sfx-vellum-sketch": {
+    id: "sfx-vellum-sketch",
+    label: "Âm thanh Pure Foley: lướt giấy can, nét bút phác & hộp nhạc ban mai",
+  },
+  "sketchbook-story": {
+    id: "sketchbook-story",
+    label: "Sổ phác thảo Chuyện Chúng Mình lật trang mỹ thuật 01 / 04",
+  },
+  "pencil-circle-calendar": {
+    id: "pencil-circle-calendar",
+    label: "Lịch tháng khoanh nét bút chì tương tác & phong thư mừng cưới dây mảnh",
+  },
+  "crimson-brocade-cover": {
+    id: "crimson-brocade-cover",
+    label: "Đôi cánh gấm nhung đỏ 3D mở ấn Song Hỷ vàng đồng kèm dải ánh kim",
+  },
+  "sfx-crimson-brocade": {
+    id: "sfx-crimson-brocade",
+    label: "Âm thanh Pure Foley: mở cửa gấm, đàn tranh ngũ cung & hộp sơn mài đỏ",
+  },
+  "elder-friendly-type": {
+    id: "elder-friendly-type",
+    label: "Bố cục chữ lớn 16–17px, tương phản cao & nút bấm 48px thân thiện người lớn tuổi",
+  },
+  "lunar-solar-calendar": {
+    id: "lunar-solar-calendar",
+    label: "Lịch Âm – Dương song hành chạm đóng ấn Song Hỷ & Hồi ức gia đình",
+  },
+  "gothic-cathedral-doors": {
+    id: "gothic-cathedral-doors",
+    label: "Cánh cửa vòm Gothic 3D mở đón ánh nắng mai rọi khung ảnh thánh đường",
+  },
+  "sfx-gothic-cathedral": {
+    id: "sfx-gothic-cathedral",
+    label: "Âm thanh Pure Foley: cửa gỗ nhà thờ, chuông ngân & đàn ống nguyện đường",
+  },
+  "catholic-mass-split": {
+    id: "catholic-mass-split",
+    label: "Tách bạch Thánh Lễ Hôn Phối tại nhà thờ & Tiệc chung vui kèm Tên Thánh",
+  },
+  "cathedral-book-story": {
+    id: "cathedral-book-story",
+    label: "Trang Sách Kỷ Niệm Chuyện Chúng Mình & hộp quà trắng ngà khóa vàng",
+  },
+  "lily-silk-ribbon-cover": {
+    id: "lily-silk-ribbon-cover",
+    label: "Tháo dải ruy băng lụa thiên thanh & cánh hoa huệ trắng trôi nhẹ 60fps",
+  },
+  "sfx-lily-silk": {
+    id: "sfx-lily-silk",
+    label: "Âm thanh Pure Foley: tháo nơ lụa, nét cọ màu nước & hợp âm piano thánh ca",
+  },
+  "watercolor-postcard-story": {
+    id: "watercolor-postcard-story",
+    label: "Bưu thiếp màu nước lật 3D WebKit & lịch tháng tự vẽ vòng xanh thiên thanh",
+  },
+  "lily-satin-gift": {
+    id: "lily-satin-gift",
+    label: "Hộp quà lụa xanh thắt nơ 3 trạng thái & lịch sử Thánh lễ song song",
+  },
+  "chapel-candle-cover": {
+    id: "chapel-candle-cover",
+    label: "Trượt tháo đai giấy nâu gỗ, lật bìa cổ ấm & bừng sáng ánh nến giáo đường",
+  },
+  "sfx-chapel-candle": {
+    id: "sfx-chapel-candle",
+    label: "Âm thanh Pure Foley: trượt đai giấy, bật lửa nến sáp & hợp âm acoustic ấm",
+  },
+  "candle-journal-story": {
+    id: "candle-journal-story",
+    label: "Nhật ký nguyện đường ánh nến dịu, lịch đóng dấu đồng & hộp gỗ sáp đồng",
+  },
+  "chapel-wood-arch": {
+    id: "chapel-wood-arch",
+    label: "Tranh khắc gỗ nhà nguyện cổ & khung vòm nhánh ô liu bông lúa mì",
+  },
+  "cotton-book-cover": {
+    id: "cotton-book-cover",
+    label: "Bìa sách giấy cotton lật mở 3D bản lề trái & nét Thánh Giá ánh sáng 60fps",
+  },
+  "sfx-cotton-minimal": {
+    id: "sfx-cotton-minimal",
+    label: "Âm thanh Pure Foley: gáy sách cotton dày, chuông ngân & phong thư dập nổi",
+  },
+  "swiss-lookbook-story": {
+    id: "swiss-lookbook-story",
+    label: "Lookbook Chuyện Chúng Mình đánh số trang 01 — 04 & lịch vòng cát ấm",
+  },
+  "cotton-pure-minimal": {
+    id: "cotton-pure-minimal",
+    label: "Kiến trúc Pure Minimalism khoảng trắng tinh tế & phân tách Thánh lễ – Tiệc",
+  },
 };
 
 export interface TemplateFeatureGroups {

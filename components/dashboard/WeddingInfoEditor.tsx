@@ -142,7 +142,9 @@ export function WeddingInfoEditor({
   const selectedPlan = selectedTemplate?.plan;
 
   const pickerTemplates = React.useMemo<PickerTemplate[]>(() => {
-    return TEMPLATE_REGISTRY.map((tpl) => ({
+    return TEMPLATE_REGISTRY.filter(
+      (tpl) => !tpl.isPrivate || tpl.id === draftTemplateId,
+    ).map((tpl) => ({
       id: tpl.id,
       name: tpl.name,
       subtitle: tpl.subtitle,
@@ -151,7 +153,7 @@ export function WeddingInfoEditor({
       styleTags: tpl.styleTags,
       thumbnail: tpl.snapshotImage || tpl.previewImage,
     }));
-  }, []);
+  }, [draftTemplateId]);
 
   const filteredTemplates = pickerTemplates.filter((tpl) => {
     const searchable = [tpl.name, tpl.subtitle ?? "", ...(tpl.styleTags ?? [])]
@@ -806,6 +808,16 @@ export function WeddingInfoEditor({
                   placeholder="Ví dụ: Trưởng nam"
                   hint="Hiển thị trước tên trong phần gia đình."
                 />
+                {(templateSections.saintNameSupported || Boolean(draftContent.couple.groomSaintName?.trim())) && (
+                  <Input
+                    label="Tên Thánh chú rể (tùy chọn)"
+                    value={draftContent.couple.groomSaintName ?? ""}
+                    onChange={(e) => updateCouple({ groomSaintName: e.target.value })}
+                    maxLength={40}
+                    placeholder="Ví dụ: Giuse, Phêrô, Gioan..."
+                    hint="Hiển thị in nghiêng màu nhấn trước tên chú rể trên mẫu Công Giáo."
+                  />
+                )}
                 <Input
                   label="Tên ngắn gọn"
                   value={draftContent.couple.groomName}
@@ -846,6 +858,16 @@ export function WeddingInfoEditor({
                   placeholder="Ví dụ: Ái nữ"
                   hint="Hiển thị trước tên trong phần gia đình."
                 />
+                {(templateSections.saintNameSupported || Boolean(draftContent.couple.brideSaintName?.trim())) && (
+                  <Input
+                    label="Tên Thánh cô dâu (tùy chọn)"
+                    value={draftContent.couple.brideSaintName ?? ""}
+                    onChange={(e) => updateCouple({ brideSaintName: e.target.value })}
+                    maxLength={40}
+                    placeholder="Ví dụ: Maria, Têrêsa, Anna..."
+                    hint="Hiển thị in nghiêng màu nhấn trước tên cô dâu trên mẫu Công Giáo."
+                  />
+                )}
                 <Input
                   label="Tên ngắn gọn"
                   value={draftContent.couple.brideName}

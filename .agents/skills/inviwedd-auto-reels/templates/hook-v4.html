@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chuyện Đặt Bàn Tiệc Cưới v4</title>
+    <style>
+      @font-face {
+        font-family: "Be Vietnam Pro";
+        src: url("../assets/fonts/BeVietnamPro-Regular.ttf") format("truetype");
+        font-weight: 400;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Be Vietnam Pro";
+        src: url("../assets/fonts/BeVietnamPro-SemiBold.ttf") format("truetype");
+        font-weight: 600;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Playfair Display";
+        src: url("../assets/fonts/PlayfairDisplay-Bold.ttf") format("truetype");
+        font-weight: 400 900;
+        font-style: normal;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #FAF7F2;
+        color: #1C1917;
+        font-family: "Be Vietnam Pro", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .stage {
+        width: 100%;
+        height: 100%;
+        padding: 60px 36px 270px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background-color: #FAF7F2;
+        transition: none;
+      }
+      .stage.inverted {
+        background-color: #8B1E24;
+      }
+      .kicker {
+        font-family: "Be Vietnam Pro", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #78716C;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #E7E0D6;
+        margin-bottom: 28px;
+      }
+      .stage.inverted .kicker {
+        color: rgba(250, 247, 242, 0.78);
+        border-bottom-color: rgba(250, 247, 242, 0.28);
+      }
+
+      /* Nhịp 1: 0.0s – 2.8s */
+      .beat1-wrap {
+        transform-origin: left center;
+      }
+      .beat1-wrap.slow-push {
+        transition: transform 1200ms linear;
+        transform: scale(1.03);
+      }
+      .beat1-wrap.shake {
+        animation: frameShake 200ms steps(4, end) 1;
+      }
+      @keyframes frameShake {
+        0% { transform: translate(0, 0); }
+        25% { transform: translate(-4px, 2px); }
+        50% { transform: translate(4px, -2px); }
+        75% { transform: translate(-3px, 1px); }
+        100% { transform: translate(0, 0); }
+      }
+      .line-mams {
+        font-family: "Be Vietnam Pro", sans-serif;
+        font-size: 36px;
+        font-weight: 600;
+        line-height: 1.18;
+        letter-spacing: -0.01em;
+        color: #1C1917;
+        transform-origin: left center;
+        animation: slamLead 150ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+      }
+      @keyframes slamLead {
+        0% { transform: scale(1.3); }
+        100% { transform: scale(1); }
+      }
+      .bay-word {
+        margin-top: 14px;
+        font-family: "Be Vietnam Pro", sans-serif;
+        font-size: 28px;
+        font-weight: 400;
+        line-height: 1.2;
+        color: #78716C;
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      .bay-word.show {
+        opacity: 1;
+        transform: translateY(0);
+        transition: opacity 90ms ease-out, transform 120ms cubic-bezier(0.2, 0.9, 0.3, 1);
+      }
+      .money-stamp {
+        margin-top: 4px;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 64px;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        color: #8B1E24;
+        opacity: 0;
+        transform-origin: left center;
+        transform: scale(1.35);
+      }
+      .money-stamp.stamp-in {
+        opacity: 1;
+        transform: scale(1);
+        transition: transform 130ms cubic-bezier(0.18, 0.95, 0.35, 1), opacity 80ms linear;
+      }
+      .rule-gap {
+        margin-top: 24px;
+        width: 56px;
+        height: 1px;
+        background-color: #E7E0D6;
+        opacity: 0;
+      }
+      .rule-gap.show {
+        opacity: 1;
+      }
+      .sub-note {
+        margin-top: 16px;
+        font-family: "Be Vietnam Pro", sans-serif;
+        font-size: 16px;
+        font-weight: 400;
+        line-height: 1.45;
+        color: #78716C;
+        opacity: 0;
+      }
+      .sub-note.show {
+        opacity: 1;
+      }
+
+      /* Nhịp 2: 2.8s – 4.8s */
+      .beat2-wrap {
+        display: none;
+      }
+      .beat2-wrap.active {
+        display: block;
+      }
+      .beat1-wrap.hidden {
+        display: none;
+      }
+      .type-line {
+        font-family: "Be Vietnam Pro", sans-serif;
+        font-size: 36px;
+        font-weight: 600;
+        line-height: 1.25;
+        color: #1C1917;
+      }
+      .stage.inverted .type-line {
+        color: rgba(250, 247, 242, 0.84);
+      }
+      .type-word {
+        display: inline-block;
+        margin-right: 9px;
+        opacity: 0;
+      }
+      .type-word.show {
+        opacity: 1;
+      }
+      .crisis-line {
+        margin-top: 18px;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 52px;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        color: #FAF7F2;
+        opacity: 0;
+        transform-origin: left center;
+        transform: scale(1.16);
+      }
+      .crisis-line.slam {
+        opacity: 1;
+        transform: scale(1);
+        transition: transform 140ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 60ms linear;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage" class="stage">
+      <p class="kicker">CHUYỆN ĐẶT BÀN TIỆC CƯỚI</p>
+
+      <div id="beat1" class="beat1-wrap">
+        <h1 class="line-mams">Đặt dư 3 mâm.</h1>
+        <p id="bay-word" class="bay-word">Bay</p>
+        <p id="money-stamp" class="money-stamp">15 triệu.</p>
+        <div id="rule-gap" class="rule-gap"></div>
+        <p id="sub-note" class="sub-note">Vừa tốn tiền, vừa lãng phí bàn tiệc.</p>
+      </div>
+
+      <div id="beat2" class="beat2-wrap">
+        <p class="type-line">
+          <span id="w1" class="type-word">Đặt</span>
+          <span id="w2" class="type-word">thiếu</span>
+          <span id="w3" class="type-word">mâm?</span>
+        </p>
+        <p id="crisis-line" class="crisis-line">Khách không có chỗ ngồi.</p>
+      </div>
+    </main>
+
+    <script>
+      window.__startHookTimeline = () => {
+        if (window.__hookStarted) return;
+        window.__hookStarted = true;
+        const stage = document.getElementById("stage");
+        const beat1 = document.getElementById("beat1");
+        const beat2 = document.getElementById("beat2");
+        const bayWord = document.getElementById("bay-word");
+        const moneyStamp = document.getElementById("money-stamp");
+        const ruleGap = document.getElementById("rule-gap");
+        const subNote = document.getElementById("sub-note");
+        const w1 = document.getElementById("w1");
+        const w2 = document.getElementById("w2");
+        const w3 = document.getElementById("w3");
+        const crisis = document.getElementById("crisis-line");
+
+        // 0.80s: "Bay"
+        setTimeout(() => bayWord?.classList.add("show"), 800);
+
+        // 1.10s: "15 triệu." stamps + 0.2s shake
+        setTimeout(() => {
+          moneyStamp?.classList.add("stamp-in");
+          ruleGap?.classList.add("show");
+          subNote?.classList.add("show");
+          beat1?.classList.add("shake");
+        }, 1100);
+
+        // 1.55s: slow 1.0 -> 1.03 drift
+        setTimeout(() => {
+          beat1?.classList.remove("shake");
+          beat1?.classList.add("slow-push");
+        }, 1550);
+
+        // 2.80s: Hard cut to Beat 2, word by word ("Đặt" -> "thiếu" -> "mâm?")
+        setTimeout(() => {
+          beat1?.classList.add("hidden");
+          beat2?.classList.add("active");
+          w1?.classList.add("show");
+        }, 2800);
+        setTimeout(() => w2?.classList.add("show"), 3100);
+        setTimeout(() => w3?.classList.add("show"), 3400);
+
+        // 3.80s: Flip background to #8B1E24 + slam "Khách không có chỗ ngồi."
+        setTimeout(() => {
+          stage?.classList.add("inverted");
+          crisis?.classList.add("slam");
+        }, 3800);
+      };
+
+      if (document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+          window.__startHookTimeline();
+        });
+      } else {
+        window.__startHookTimeline();
+      }
+    </script>
+  </body>
+</html>

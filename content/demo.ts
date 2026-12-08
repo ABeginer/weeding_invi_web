@@ -62,6 +62,101 @@ const SEN_NGOC_EVENTS: WeddingEvent[] = [
   },
 ];
 
+const CATHOLIC_DEMO_EVENTS: WeddingEvent[] = [
+  {
+    id: "cath-event-1",
+    title: "Thành Lễ",
+    startsAt: "2027-05-15T09:00:00+07:00",
+    lunarDate: "09 tháng 04 năm Đinh Mùi",
+    venueName: "Giáo Xứ Tân Định — Thánh Đường Chính",
+    venueAddress: "289 Hai Bà Trưng, Phường 8, Quận 3, TP. Hồ Chí Minh",
+    mapEmbedUrl: null,
+    mapDirectionsUrl:
+      "https://www.google.com/maps/search/?api=1&query=Nha+Tho+Tan+Dinh+289+Hai+Ba+Trung+Quan+3",
+    position: 0,
+  },
+  {
+    id: "cath-event-2",
+    title: "Tiệc Mừng Cưới",
+    startsAt: "2027-05-15T18:00:00+07:00",
+    lunarDate: "09 tháng 04 năm Đinh Mùi",
+    venueName: "Trung tâm Hội nghị White Palace — Sảnh Alabaster",
+    venueAddress: "194 Hoàng Văn Thụ, Phường 9, Quận Phú Nhuận, TP. Hồ Chí Minh",
+    mapEmbedUrl: null,
+    mapDirectionsUrl:
+      "https://www.google.com/maps/search/?api=1&query=194+Hoang+Van+Thu+Phu+Nhuan+Ho+Chi+Minh",
+    position: 1,
+  },
+];
+
+const AVIATION_DEMO_EVENTS: WeddingEvent[] = [
+  {
+    id: "avi-event-1",
+    title: "Lễ Thành Hôn (Hà Nội)",
+    startsAt: "2027-06-12T10:30:00+07:00",
+    lunarDate: "08 tháng 05 năm Đinh Mùi",
+    venueName: "Khách sạn Metropole — Sảnh Thăng Long",
+    venueAddress: "15 Ngô Quyền, Hoàn Kiếm, Hà Nội",
+    mapEmbedUrl: null,
+    mapDirectionsUrl:
+      "https://www.google.com/maps/search/?api=1&query=15+Ngo+Quyen+Hoan+Kiem+Ha+Noi",
+    position: 0,
+  },
+  {
+    id: "avi-event-2",
+    title: "Tiệc Báo Hỷ Đoàn Viên (TP.HCM)",
+    startsAt: "2027-06-19T18:00:00+07:00",
+    lunarDate: "15 tháng 05 năm Đinh Mùi",
+    venueName: "Park Hyatt Saigon — Ballroom",
+    venueAddress: "02 Công Trường Lam Sơn, Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+    mapEmbedUrl: null,
+    mapDirectionsUrl:
+      "https://www.google.com/maps/search/?api=1&query=Park+Hyatt+Saigon+Quan+1",
+    position: 1,
+  },
+];
+
+const CRIMSON_DEMO_EVENTS: WeddingEvent[] = [
+  {
+    id: "crim-event-1",
+    title: "Lễ Vu Quy (Nhà Gái)",
+    startsAt: "2027-04-24T09:00:00+07:00",
+    lunarDate: "18 tháng 03 năm Đinh Mùi",
+    venueName: "Tư Gia Nhà Gái",
+    venueAddress: "68 Trần Hưng Đạo, Hoàn Kiếm, Hà Nội",
+    mapEmbedUrl: null,
+    mapDirectionsUrl:
+      "https://www.google.com/maps/search/?api=1&query=68+Tran+Hung+Dao+Hoan+Kiem+Ha+Noi",
+    position: 0,
+  },
+  {
+    id: "crim-event-2",
+    title: "Lễ Thành Hôn & Tiệc Mừng",
+    startsAt: "2027-04-24T17:30:00+07:00",
+    lunarDate: "18 tháng 03 năm Đinh Mùi",
+    venueName: "Trung tâm Tiệc Cưới Hoàng Gia — Sảnh Kim Cương",
+    venueAddress: "120 Lê Duẩn, Hải Châu, Đà Nẵng",
+    mapEmbedUrl: null,
+    mapDirectionsUrl:
+      "https://www.google.com/maps/search/?api=1&query=120+Le+Duan+Hai+Chau+Da+Nang",
+    position: 1,
+  },
+];
+
+const CATHOLIC_TEMPLATE_IDS = new Set([
+  "anh-sang-thanh-duong",
+  "thien-thanh-hoa-hue",
+  "am-ap-nguyen-duong",
+  "thanh-an-tinh-khoi",
+]);
+
+const PURE_TYPO_NO_ALBUM_IDS = new Set([
+  "dau-son-trang-lich",
+  "hoa-net-binh-yen",
+  "hy-sac-son-vang",
+  "thanh-an-tinh-khoi",
+]);
+
 const HONGKONG_GALLERY_PHOTOS: WeddingPhoto[] = [
   { id: "demo-gal-hk-1", kind: "gallery", url: "/demo/hongkong/04_album_mercedes_couple.webp", position: 0 },
   { id: "demo-gal-hk-2", kind: "gallery", url: "/demo/hongkong/05_album_hotel_corridor.webp", position: 1 },
@@ -128,6 +223,16 @@ const STANDARD_PHOTO_SETS: Record<string, DemoPhotoSet> = {
   "nhat-ky-mua-yeu": buildFolderPhotoSet("nhat-ky-mua-yeu", 5),
   "ho-phach-mat-thu": buildFolderPhotoSet("ho-phach-mat-thu", 5),
   "hac-vu-luu-ly": buildFolderPhotoSet("hac-vu-luu-ly", 5),
+  "chuyen-bay-tram-nam": buildFolderPhotoSet("aviation-trip", 5),
+  "nhat-bao-hy-su": buildFolderPhotoSet("editorial-press", 5),
+  "net-ve-chung-doi": buildFolderPhotoSet("pastel-chibi", 5),
+  "dau-son-trang-lich": buildFolderPhotoSet("minimal-studio", 5),
+  "hoa-net-binh-yen": buildFolderPhotoSet("minimal-studio", 5),
+  "hy-sac-son-vang": buildFolderPhotoSet("crimson-gold", 5),
+  "anh-sang-thanh-duong": buildFolderPhotoSet("catholic-cathedral", 5),
+  "thien-thanh-hoa-hue": buildFolderPhotoSet("catholic-minimal", 5),
+  "am-ap-nguyen-duong": buildFolderPhotoSet("catholic-cathedral", 5),
+  "thanh-an-tinh-khoi": buildFolderPhotoSet("catholic-minimal", 5),
 };
 
 const FREE_PHOTO_SETS: Record<string, DemoPhotoSet> = {
@@ -788,8 +893,13 @@ const NEW_TEMPLATE_DEMO_COUPLES: Record<
   {
     groomName: string;
     brideName: string;
+    groomSaintName?: string;
+    brideSaintName?: string;
     groomFullName: string;
     brideFullName: string;
+    groomParents?: string;
+    brideParents?: string;
+    quote?: string;
     story?: Array<{ year: string; title: string; content: string }>;
   }
 > = {
@@ -1061,6 +1171,306 @@ const NEW_TEMPLATE_DEMO_COUPLES: Record<
       },
     ],
   },
+  "chuyen-bay-tram-nam": {
+    groomName: "Đức Anh",
+    brideName: "Khánh Vân",
+    groomFullName: "Nguyễn Đức Anh",
+    brideFullName: "Phạm Khánh Vân",
+    story: [
+      {
+        year: "2022",
+        title: "Chuyến bay định mệnh",
+        content: "Số ghế 14A & 14B trên chuyến bay đêm Hà Nội — Sài Gòn vô tình nối hai cuộc đời bận rộn thành một điểm hẹn chung.",
+      },
+      {
+        year: "2024",
+        title: "Những dặm bay xa",
+        content: "Hai năm yêu xa nối dài bằng những tấm thẻ lên máy bay ép phẳng trong sổ tay và những buổi đón nhau ở ga đến.",
+      },
+      {
+        year: "2026",
+        title: "Lời cầu hôn lúc hoàng hôn",
+        content: "Chiếc nhẫn trao nhau bên khung cửa sổ nhìn ra đường băng rực nắng, khép lại mọi chuyến đi một mình.",
+      },
+      {
+        year: "2027",
+        title: "Hạ cánh về chung một nhà",
+        content: "Trân trọng mời bạn lên chuyến bay đặc biệt mang tên Hạnh Phúc cùng tụi mình trong ngày trọng đại.",
+      },
+    ],
+  },
+  "nhat-bao-hy-su": {
+    groomName: "Tuấn Kiệt",
+    brideName: "Minh Thư",
+    groomFullName: "Lê Tuấn Kiệt",
+    brideFullName: "Trần Minh Thư",
+    story: [
+      {
+        year: "2021",
+        title: "Bản tin đầu tiên",
+        content: "Buổi sáng cà phê bên sạp báo góc phố, anh mượn cây bút chì của em để giải ô chữ còn bỏ ngỏ.",
+      },
+      {
+        year: "2023",
+        title: "Những trang viết chung",
+        content: "Từ những mẩu tin nhắn hỏi thăm mỗi tối đến những chuyến dạo chơi cuối tuần qua từng con hẻm nhỏ.",
+      },
+      {
+        year: "2025",
+        title: "Lời hẹn trang nhất",
+        content: "Một cái gật đầu dịu dàng bên bàn trà quen, chính thức mở ra chuyên mục mới cho hai gia đình.",
+      },
+      {
+        year: "2027",
+        title: "Ấn bản Ngày Cưới",
+        content: "Hân hạnh gửi tới bạn số báo đặc biệt ghi dấu ngày tụi mình chính thức nên duyên vợ chồng.",
+      },
+    ],
+  },
+  "net-ve-chung-doi": {
+    groomName: "Gia Bảo",
+    brideName: "Bảo Nhi",
+    groomFullName: "Trần Gia Bảo",
+    brideFullName: "Nguyễn Bảo Nhi",
+    story: [
+      {
+        year: "2021",
+        title: "Bức phác họa đầu tiên",
+        content: "Em vẽ tặng anh tấm thiệp màu nước nhỏ trong chiều mưa ở xưởng vẽ, mở đầu cho bao buổi hẹn hò dễ thương.",
+      },
+      {
+        year: "2023",
+        title: "Khu vườn mùa xuân",
+        content: "Những cuối tuần dạo công viên, chụp ảnh vui nhộn và tích góp từng món đồ gốm xinh cho tổ ấm tương lai.",
+      },
+      {
+        year: "2025",
+        title: "Hộp nhẫn màu pastel",
+        content: "Giữa cánh đồng hoa cúc họa mi nở rộ, lời hứa bên nhau trọn đời được viết nắn nót trên tấm thiệp tay.",
+      },
+      {
+        year: "2027",
+        title: "Về chung một mái ấm",
+        content: "Mong được đón tất cả bạn bè thân thương đến chia vui cùng đám cưới nhỏ xinh của hai đứa.",
+      },
+    ],
+  },
+  "dau-son-trang-lich": {
+    groomName: "Minh Đăng",
+    brideName: "Thanh Trúc",
+    groomFullName: "Phạm Minh Đăng",
+    brideFullName: "Võ Thanh Trúc",
+    story: [
+      {
+        year: "2021",
+        title: "Ngày đánh dấu đầu tiên",
+        content: "Cuộc gặp gỡ tình cờ trong buổi triển lãm thiết kế tối giản vào một chiều tháng Tư đầy nắng.",
+      },
+      {
+        year: "2023",
+        title: "Cùng chung nhịp sống",
+        content: "Những tờ lịch bàn đánh dấu từng kỷ niệm nhỏ, từng chuyến đi và những bữa tối tự nấu ấm áp.",
+      },
+      {
+        year: "2025",
+        title: "Khoanh tròn một ngày hẹn",
+        content: "Anh chọn ngày đẹp nhất trong năm để khoanh bút đỏ, ngỏ lời mời em đồng hành suốt quãng đời còn lại.",
+      },
+      {
+        year: "2027",
+        title: "Trang lịch trọng đại",
+        content: "Trân trọng kính mời bạn cùng lật sang tờ lịch đẹp nhất đánh dấu ngày chung đôi của chúng mình.",
+      },
+    ],
+  },
+  "hoa-net-binh-yen": {
+    groomName: "Nhật Huy",
+    brideName: "An Nhiên",
+    groomFullName: "Đặng Nhật Huy",
+    brideFullName: "Lê An Nhiên",
+    story: [
+      {
+        year: "2020",
+        title: "Nét chì đầu tiên",
+        content: "Hai người bạn chung sở thích hội họa gặp nhau bên giá vẽ và những trang giấy mỹ thuật còn thơm mùi gỗ.",
+      },
+      {
+        year: "2023",
+        title: "Bình yên mỗi ngày",
+        content: "Không ồn ào phô trương, tình yêu lớn lên nhẹ nhàng như từng nét mực mảnh nối liền thành hình.",
+      },
+      {
+        year: "2025",
+        title: "Bức chân dung trọn vẹn",
+        content: "Chiếc nhẫn giản đơn lồng vào tay trong căn phòng tràn ngập nắng sớm và hương trà nhài dịu nhẹ.",
+      },
+      {
+        year: "2027",
+        title: "Họa nét trăm năm",
+        content: "Rất hân hạnh được đón tiếp bạn đến chung vui trong ngày khởi đầu an yên của hai gia đình.",
+      },
+    ],
+  },
+  "hy-sac-son-vang": {
+    groomName: "Thành Đạt",
+    brideName: "Ngọc Mai",
+    groomFullName: "Nguyễn Thành Đạt",
+    brideFullName: "Hoàng Ngọc Mai",
+    story: [
+      {
+        year: "2022",
+        title: "Mùa xuân gặp gỡ",
+        content: "Nhờ sự se duyên của hai bên gia đình trong dịp đầu xuân, hai đứa có buổi trò chuyện thân tình đầu tiên.",
+      },
+      {
+        year: "2024",
+        title: "Thương nhau từ nếp nhà",
+        content: "Càng tìm hiểu càng trân trọng sự hiếu thảo, chân thành và nếp sống ấm áp của hai gia đình.",
+      },
+      {
+        year: "2026",
+        title: "Lễ Dạm Ngõ ấm cúng",
+        content: "Trầu cau thắm đượm trong ngày hai họ chính thức nhận mặt, định ngày lành tháng tốt cho đôi trẻ.",
+      },
+      {
+        year: "2027",
+        title: "Ngày vui sum vầy",
+        content: "Kính mời quý quan khách, bà con họ hàng cùng đến dự lễ thành hôn và chung vui cùng hai họ.",
+      },
+    ],
+  },
+  "anh-sang-thanh-duong": {
+    groomSaintName: "Giuse",
+    brideSaintName: "Maria",
+    groomName: "Minh Quân",
+    brideName: "Thảo Vy",
+    groomFullName: "Nguyễn Minh Quân",
+    brideFullName: "Trần Thảo Vy",
+    groomParents: "*Gioan Baotixita* Nguyễn Văn An & *Maria* Lê Thị Bình",
+    brideParents: "*Phêrô* Trần Văn Cường & *Anna* Phạm Thị Dung",
+    quote: "“Sự gì Thiên Chúa đã kết hợp, loài người không được phân ly.” — Mt 19, 6",
+    story: [
+      {
+        year: "2021",
+        title: "Gặp nhau trong ca đoàn",
+        content: "Từ những buổi tập hát cuối tuần nơi góc giáo đường bình yên, hai trái tim lặng lẽ tìm thấy sự đồng điệu.",
+      },
+      {
+        year: "2023",
+        title: "Cùng bước trong đức tin",
+        content: "Chia sẻ với nhau từng lời cầu nguyện, nâng đỡ nhau qua bao thử thách để tình yêu ngày càng vững bền.",
+      },
+      {
+        year: "2025",
+        title: "Lời thưa trước Bàn Thờ",
+        content: "Dưới ánh nắng rọi qua khung kính màu thánh đường, cả hai trao nhau lời hứa thủy chung suốt đời.",
+      },
+      {
+        year: "2027",
+        title: "Thành Lễ",
+        content: "Hân hạnh kính mời quý Cha, quý Tu sĩ cùng gia đình và bạn bè đến hiệp dâng Thành lễ cầu nguyện cho đôi tân hôn.",
+      },
+    ],
+  },
+  "thien-thanh-hoa-hue": {
+    groomSaintName: "Phêrô",
+    brideSaintName: "Têrêsa",
+    groomName: "Hoàng Nam",
+    brideName: "Bảo Ngọc",
+    groomFullName: "Phạm Hoàng Nam",
+    brideFullName: "Lê Bảo Ngọc",
+    groomParents: "*Giuse* Phạm Văn Đức & *Têrêsa* Hoàng Thị Hoa",
+    brideParents: "*Đaminh* Lê Văn Hùng & *Mácta* Đặng Thị Lan",
+    quote: "“Đức mến thì nhẫn nhục, hiền hậu… Đức mến không bao giờ mất được.” — 1 Cr 13, 4–8",
+    story: [
+      {
+        year: "2022",
+        title: "Bó hoa huệ tháng Năm",
+        content: "Cuộc gặp gỡ dịu dàng sau Thánh Lễ sáng Chúa Nhật mở đầu cho những buổi sẻ chia chân thành.",
+      },
+      {
+        year: "2024",
+        title: "Bình an bên nhau",
+        content: "Tình yêu lớn lên trong sự dịu dàng, bao dung và niềm tin tưởng vững chắc dưới ơn lành của Chúa.",
+      },
+      {
+        year: "2026",
+        title: "Giao ước yêu thương",
+        content: "Cùng hai gia đình chuẩn bị cho ngày trọng đại, nâng niu từng nhành hoa huệ trắng tinh khôi.",
+      },
+      {
+        year: "2027",
+        title: "Hồng ân kết hợp",
+        content: "Kính mời quý khách đến hiệp thông Thành lễ và chung chia niềm vui cùng hai gia đình.",
+      },
+    ],
+  },
+  "am-ap-nguyen-duong": {
+    groomSaintName: "Gioan",
+    brideSaintName: "Anna",
+    groomName: "Bảo Khang",
+    brideName: "Ngọc Hân",
+    groomFullName: "Đỗ Bảo Khang",
+    brideFullName: "Vũ Ngọc Hân",
+    groomParents: "*Antôn* Đỗ Văn Khải & *Maria* Ngô Thị Liên",
+    brideParents: "*Phaolô* Vũ Văn Minh & *Anna* Bùi Thị Nga",
+    quote: "“Còn tôi và gia đình tôi, chúng tôi sẽ phụng sự Đức Chúa.” — Gs 24, 15",
+    story: [
+      {
+        year: "2021",
+        title: "Ánh nến đêm vọng",
+        content: "Trong bầu khí ấm áp của ngôi nguyện đường cổ, ánh nhìn đầu tiên đã neo lại một kỷ niệm khó quên.",
+      },
+      {
+        year: "2023",
+        title: "Đồng hành mỗi chặng đường",
+        content: "Từ những bức thư tay mộc mạc đến những buổi chiều cùng nhau chăm chút cho mái ấm tương lai.",
+      },
+      {
+        year: "2025",
+        title: "Nhẫn cưới khắc lời nguyện",
+        content: "Đôi nhẫn vàng trao tay trước sự chứng giám của song thân hai họ trong buổi chiều tràn đầy ân sủng.",
+      },
+      {
+        year: "2027",
+        title: "Chung một đức tin",
+        content: "Rất hân hạnh được đón tiếp quý khách đến chung vui trong Thành lễ và bữa tiệc thân mật.",
+      },
+    ],
+  },
+  "thanh-an-tinh-khoi": {
+    groomSaintName: "Phaolô",
+    brideSaintName: "Mácta",
+    groomName: "Gia Huy",
+    brideName: "Minh Anh",
+    groomFullName: "Ngô Gia Huy",
+    brideFullName: "Bùi Minh Anh",
+    groomParents: "*Tôma* Ngô Văn Phúc & *Cecilia* Lý Thị Quỳnh",
+    brideParents: "*Luca* Bùi Văn Sơn & *Catarina* Đinh Thị Trang",
+    quote: "“Thiên Chúa là tình yêu; ai ở lại trong tình yêu thì ở lại trong Thiên Chúa.” — 1 Ga 4, 16",
+    story: [
+      {
+        year: "2022",
+        title: "Khởi đầu tinh khôi",
+        content: "Một buổi sáng Chúa Nhật nắng nhẹ nơi sân nhà thờ, câu chào đơn sơ trở thành điểm khởi đầu cho cả hành trình.",
+      },
+      {
+        year: "2024",
+        title: "Giản đơn mà sâu sắc",
+        content: "Không cần những lời hoa mỹ, hai đứa học cách lắng nghe và trân trọng từng phút giây bình yên bên nhau.",
+      },
+      {
+        year: "2026",
+        title: "Lời thề trọn đời",
+        content: "Chọn sự thanh khiết của sắc trắng làm dấu ấn cho ngày đôi ta chính thức bước vào đời sống hôn nhân.",
+      },
+      {
+        year: "2027",
+        title: "Tạ ơn hồng ân",
+        content: "Trân trọng kính mời quý khách đến tham dự Thành lễ và nâng ly chúc mừng cùng hai gia đình.",
+      },
+    ],
+  },
 };
 
 DEMO_PRESETS["basic-1"] = DEMO_PRESETS["vuon-o-liu"];
@@ -1090,13 +1500,16 @@ export function getDemoTemplateData(
         couple: {
           groomName: newCouple.groomName,
           brideName: newCouple.brideName,
+          ...(newCouple.groomSaintName ? { groomSaintName: newCouple.groomSaintName } : {}),
+          ...(newCouple.brideSaintName ? { brideSaintName: newCouple.brideSaintName } : {}),
           groomFullName: newCouple.groomFullName,
           brideFullName: newCouple.brideFullName,
-          groomParents: "Ông Nguyễn Văn A & Bà Trần Thị B",
-          brideParents: "Ông Lê Văn C & Bà Phạm Thị D",
+          groomParents: newCouple.groomParents || "Ông Nguyễn Văn A & Bà Trần Thị B",
+          brideParents: newCouple.brideParents || "Ông Lê Văn C & Bà Phạm Thị D",
         },
         date: "2027-03-20T10:00:00+07:00",
         quote:
+          newCouple.quote ||
           "Giữa muôn ngàn ngã rẽ của cuộc đời, điều bình yên nhất là hai ta chọn đi cùng nhau tới suốt chặng đường sau.",
         ...(newCouple.story ? { story: newCouple.story } : {}),
         heroPhotoId: "demo-hero",
@@ -1127,26 +1540,29 @@ export function getDemoTemplateData(
   const isSenNgoc =
     resolvedKey === "sen-ngoc-tram-nam" || templateId === "sen-ngoc-tram-nam";
 
+  const isPureTypoNoAlbum = PURE_TYPO_NO_ALBUM_IDS.has(resolvedKey);
   const photoSet = resolveDemoPhotoSet(resolvedKey, isHongKong, isSenNgoc);
   preset = {
     ...preset,
-    heroUrl: photoSet.heroUrl,
+    heroUrl: isPureTypoNoAlbum ? "" : photoSet.heroUrl,
     ...(isSenNgoc ? { plan: "pro" } : {}),
   };
 
-  const portraitsSource = photoSet.portraits;
-  const gallerySource = photoSet.gallery;
+  const portraitsSource = isPureTypoNoAlbum ? [] : photoSet.portraits;
+  const gallerySource = isPureTypoNoAlbum ? [] : photoSet.gallery;
 
   const uniqueGalleryPhotos = gallerySource.filter(
     (p) => p.url !== preset.heroUrl,
   );
 
-  const photos: WeddingPhoto[] = [
-    { id: "demo-hero", kind: "banner", url: preset.heroUrl, position: 0 },
-    ...portraitsSource,
-    ...DEMO_GIFT_QR_PHOTOS,
-    ...uniqueGalleryPhotos,
-  ];
+  const photos: WeddingPhoto[] = isPureTypoNoAlbum
+    ? [...DEMO_GIFT_QR_PHOTOS]
+    : [
+        { id: "demo-hero", kind: "banner", url: preset.heroUrl, position: 0 },
+        ...portraitsSource,
+        ...DEMO_GIFT_QR_PHOTOS,
+        ...uniqueGalleryPhotos,
+      ];
 
   const effectivePlan: WeddingPlan = isSenNgoc ? "pro" : preset.plan;
   const demoSectionOrder =
@@ -1154,15 +1570,39 @@ export function getDemoTemplateData(
       ? CANONICAL_SECTION_ORDER.filter((key) => key !== "story" && key !== "albumQr")
       : [...CANONICAL_SECTION_ORDER];
 
+  const isCrimson = resolvedKey === "hy-sac-son-vang";
+  const isAviation = resolvedKey === "chuyen-bay-tram-nam";
+  const isCatholic = CATHOLIC_TEMPLATE_IDS.has(resolvedKey);
+  const resolvedEvents = isSenNgoc
+    ? SEN_NGOC_EVENTS
+    : isCatholic
+      ? CATHOLIC_DEMO_EVENTS
+      : isAviation
+        ? AVIATION_DEMO_EVENTS
+        : isCrimson
+          ? CRIMSON_DEMO_EVENTS
+          : DEMO_EVENTS;
+
+  const resolvedContent = isPureTypoNoAlbum
+    ? {
+        ...preset.content,
+        heroPhotoId: null,
+        groomPhotoId: null,
+        bridePhotoId: null,
+        hiddenSections: ["album"],
+        sectionOrder: demoSectionOrder,
+      }
+    : {
+        ...preset.content,
+        sectionOrder: demoSectionOrder,
+      };
+
   return toTemplateData({
     weddingSlug: effectivePlan !== "free" ? `demo-${resolvedKey}` : undefined,
     templateId: resolvedKey,
     plan: effectivePlan,
-    content: {
-      ...preset.content,
-      sectionOrder: demoSectionOrder,
-    },
-    events: isSenNgoc ? SEN_NGOC_EVENTS : DEMO_EVENTS,
+    content: resolvedContent,
+    events: resolvedEvents,
     photos,
     musicOverrides: meta?.defaultMusic,
     uiOverrides: {

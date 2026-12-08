@@ -1,4 +1,5 @@
 import { isTemplateAllowedForPlan } from "@/config/plans";
+import { filterPublicTemplates } from "@/lib/custom-theme";
 import type { WeddingPlan } from "@/lib/types";
 import type { WeddingTemplateMeta } from "./types";
 
@@ -1095,6 +1096,258 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     ],
   },
   {
+    id: "chuyen-bay-tram-nam",
+    name: "Chuyến Bay Trăm Năm",
+    subtitle: "Thẻ Lên Máy Bay Hạng Nhất",
+    description:
+      "Thiệp cưới phong cách Chuyên Cơ Hạng Nhất: vách khoang máy bay đục rỗng, mây trôi dập dìu, trượt mở màn chắn zoom xuyên cửa sổ 60fps, đồng hồ Split-Flap sân bay, sổ hộ chiếu đóng dấu visa và thẻ hành lý vát góc.",
+    plan: "pro",
+    coverImage: "/templates/chuyen-bay-tram-nam/cover.webp",
+    defaultMusic: {
+      src: "/media/prio2.mp3",
+      title: "Giai Điệu Hành Trình Hạnh Phúc",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#C8A25B",
+    tone: "dark",
+    category: "editorial-print",
+    color: "blue-purple",
+    extraFeatureIds: [
+      "boarding-pass-cover",
+      "sfx-boarding-pass",
+      "flight-scroll-map",
+      "luggage-tag-story",
+      "aviation-gift-pouch",
+    ],
+    styleTags: ["Ấn Phẩm Độc Bản", "Hàng Không", "Sang trọng", "Standard"],
+  },
+  {
+    id: "nhat-bao-hy-su",
+    name: "Nhật Báo Hỷ Sự",
+    subtitle: "Ấn Bản Báo Cưới Cổ Điển",
+    description:
+      "Thiệp cưới Nhật Báo Hỷ Sự kết hợp giấy kem báo in cổ điển, nếp gấp dọc mở báo 3D hai cánh, dấu sáp niêm phong, phóng sự lật trang Chuyện Chúng Mình và ảnh phóng sự dán băng keo góc.",
+    plan: "pro",
+    coverImage: "/templates/nhat-bao-hy-su/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai Điệu Báo Hỷ Cổ Điển",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#9E2A2B",
+    tone: "neutral",
+    category: "editorial-print",
+    color: "neutral",
+    extraFeatureIds: [
+      "broadsheet-cover-3d",
+      "sfx-broadsheet-press",
+      "newspaper-clipping-story",
+      "press-calendar-stamp",
+      "press-gift-parcel",
+    ],
+    styleTags: ["Ấn Phẩm Độc Bản", "Báo giấy", "Vintage", "Standard"],
+  },
+  {
+    id: "net-ve-chung-doi",
+    name: "Nét Vẽ Chung Đôi",
+    subtitle: "Chibi Màu Nước Pastel",
+    description:
+      "Thiệp cưới phong cách Chibi màu nước Hàn Quốc: phong bì 4 lớp mở nắp 2 pha kẹp thiệp thật, cặp đôi Chibi trong khung vòm hoa pastel, lịch trình sticker minh họa, thẻ kỷ niệm lật 3D và lịch vẽ trái tim.",
+    plan: "pro",
+    coverImage: "/templates/net-ve-chung-doi/cover.webp",
+    defaultMusic: {
+      src: "/media/well-be-okay.mp3",
+      title: "Giai Điệu Ngày Chung Đôi",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#D48C8C",
+    tone: "bright",
+    category: "editorial-print",
+    color: "pink",
+    extraFeatureIds: [
+      "pastel-chibi-envelope",
+      "sfx-pastel-chibi",
+      "chibi-timeline-stickers",
+      "chibi-story-gift",
+    ],
+    styleTags: ["Ấn Phẩm Độc Bản", "Chibi", "Pastel", "Standard"],
+  },
+  {
+    id: "dau-son-trang-lich",
+    name: "Dấu Son Trang Lịch",
+    subtitle: "Thuần Typography & Lịch Tháng Hiện Đại",
+    description:
+      "Thiệp cưới kiến trúc Swiss Editorial tối giản: bìa tờ lịch xé răng cưa 60fps, con dấu mộc đỏ thuần Việt, chồng thẻ chỉ mục Chuyện Chúng Mình, lịch bút lông đỏ tương tác và hộp mừng cưới 3 trạng thái.",
+    plan: "pro",
+    coverImage: "/templates/dau-son-trang-lich/cover.webp",
+    defaultMusic: {
+      src: "/media/moonlight.mp3",
+      title: "Giai Điệu Tối Giản",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#8B1E24",
+    tone: "bright",
+    category: "minimal-typo",
+    color: "red",
+    extraFeatureIds: [
+      "swiss-calendar-cover",
+      "sfx-swiss-calendar",
+      "swiss-index-story",
+      "calendar-red-marker",
+    ],
+    styleTags: ["Nét Chữ Tinh Giản", "Editorial", "Lịch xé", "Standard"],
+  },
+  {
+    id: "hoa-net-binh-yen",
+    name: "Họa Nét Bình Yên",
+    subtitle: "Line-art Tối Giản & Giấy Can Sáp Ngọc Trai",
+    description:
+      "Thiệp cưới Fine-Art vẽ nét bút chì: mở 2 cánh giấy can qua dấu sáp ngọc trai kèm monogram, hiệu ứng vẽ nét cô dâu chú rể 60fps, sổ phác thảo Chuyện Chúng Mình và lịch khoanh nét tay.",
+    plan: "pro",
+    coverImage: "/templates/hoa-net-binh-yen/cover.webp",
+    defaultMusic: {
+      src: "/media/san-vuon.mp3",
+      title: "Giai Điệu Ban Mai",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#C5B396",
+    tone: "bright",
+    category: "minimal-typo",
+    color: "neutral",
+    extraFeatureIds: [
+      "vellum-sketch-cover",
+      "sfx-vellum-sketch",
+      "sketchbook-story",
+      "pencil-circle-calendar",
+    ],
+    styleTags: ["Nét Chữ Tinh Giản", "Line-art", "Giấy can", "Standard"],
+  },
+  {
+    id: "hy-sac-son-vang",
+    name: "Hỷ Sắc Son Vàng",
+    subtitle: "Gấm Nhung Đỏ Ép Kim & Lịch Âm Dương Truyền Thống",
+    description:
+      "Thiệp cưới gấm nhung đỏ 3D mở ấn Song Hỷ vàng kim: chữ lớn 16–17px độ tương phản cao thân thiện ông bà cha mẹ, lịch Âm – Dương song hành và hộp sơn mài mừng cưới.",
+    plan: "pro",
+    coverImage: "/templates/hy-sac-son-vang/cover.webp",
+    defaultMusic: {
+      src: "/media/sen-viet.mp3",
+      title: "Khúc Nhạc Hỷ Sự",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#8A1C1C",
+    tone: "bright",
+    category: "minimal-typo",
+    color: "red",
+    extraFeatureIds: [
+      "crimson-brocade-cover",
+      "sfx-crimson-brocade",
+      "elder-friendly-type",
+      "lunar-solar-calendar",
+    ],
+    styleTags: ["Nét Chữ Tinh Giản", "Truyền thống", "Dễ đọc", "Standard"],
+  },
+  {
+    id: "anh-sang-thanh-duong",
+    name: "Ánh Sáng Thánh Đường",
+    subtitle: "Kiến Trúc Gothic Trắng Ngà & Vàng Kim Công Giáo",
+    description:
+      "Thiệp cưới Công Giáo flagship: đôi cửa vòm Gothic 3D mở đón ánh nắng mai, khung vòm hoa huệ lồng ảnh cưới, Trang Sách Kỷ Niệm và chuông lễ tương tác.",
+    plan: "pro",
+    coverImage: "/templates/anh-sang-thanh-duong/cover.webp",
+    defaultMusic: {
+      src: "/media/moonlight.mp3",
+      title: "Thánh Ca Hôn Phối",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#B8964C",
+    tone: "bright",
+    category: "catholic",
+    color: "neutral",
+    extraFeatureIds: [
+      "gothic-cathedral-doors",
+      "sfx-gothic-cathedral",
+      "catholic-mass-split",
+      "cathedral-book-story",
+    ],
+    styleTags: ["Thánh Lễ Công Giáo", "Gothic", "Vàng kim", "Standard"],
+  },
+  {
+    id: "thien-thanh-hoa-hue",
+    name: "Thiên Thanh Hoa Huệ",
+    subtitle: "Màu Nước Xanh Thiên Thanh & Hoa Huệ Trắng Công Giáo",
+    description:
+      "Thiệp cưới Công Giáo trong trẻo: mở dải ruy băng lụa qua dấu sáp ngọc trai, cánh hoa huệ trôi, bưu thiếp màu nước lật 3D và lịch vòng xanh pastel.",
+    plan: "pro",
+    coverImage: "/templates/thien-thanh-hoa-hue/cover.webp",
+    defaultMusic: {
+      src: "/media/san-vuon.mp3",
+      title: "Khúc Nhạc Thiên Thanh",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#8CA9C4",
+    tone: "bright",
+    category: "catholic",
+    color: "blue-purple",
+    extraFeatureIds: [
+      "lily-silk-ribbon-cover",
+      "sfx-lily-silk",
+      "watercolor-postcard-story",
+      "lily-satin-gift",
+    ],
+    styleTags: ["Thánh Lễ Công Giáo", "Màu nước", "Hoa huệ", "Standard"],
+  },
+  {
+    id: "am-ap-nguyen-duong",
+    name: "Ấm Áp Nguyện Đường",
+    subtitle: "Kem Ấm Nâu Gỗ Giáo Đường & Tranh Khắc Vintage",
+    description:
+      "Thiệp cưới Công Giáo mộc mạc ấm áp: tháo đai giấy nâu gỗ trượt xuống, lật bìa đón ánh nến giáo đường, khung vòm ô liu bông lúa và Nhật ký nguyện đường.",
+    plan: "pro",
+    coverImage: "/templates/am-ap-nguyen-duong/cover.webp",
+    defaultMusic: {
+      src: "/media/san-vuon.mp3",
+      title: "Thánh Ca Ấm Áp",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#5C4033",
+    tone: "bright",
+    category: "catholic",
+    color: "neutral",
+    extraFeatureIds: [
+      "chapel-candle-cover",
+      "sfx-chapel-candle",
+      "candle-journal-story",
+      "chapel-wood-arch",
+    ],
+    styleTags: ["Thánh Lễ Công Giáo", "Vintage", "Nâu gỗ", "Standard"],
+  },
+  {
+    id: "thanh-an-tinh-khoi",
+    name: "Thánh Ân Tinh Khôi",
+    subtitle: "Pure Minimalism Trắng Cotton & Thánh Giá Nét Mảnh",
+    description:
+      "Thiệp cưới Công Giáo tối giản hiện đại: lật bìa sách giấy cotton 3D bản lề trái, nét Thánh Giá ánh sáng, Lookbook Chuyện Chúng Mình và vòng cát ấm.",
+    plan: "pro",
+    coverImage: "/templates/thanh-an-tinh-khoi/cover.webp",
+    defaultMusic: {
+      src: "/media/moonlight.mp3",
+      title: "Thánh Ân Tinh Khôi",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#1A1A1A",
+    tone: "bright",
+    category: "catholic",
+    color: "neutral",
+    extraFeatureIds: [
+      "cotton-book-cover",
+      "sfx-cotton-minimal",
+      "swiss-lookbook-story",
+      "cotton-pure-minimal",
+    ],
+    styleTags: ["Thánh Lễ Công Giáo", "Tối giản", "Trắng cotton", "Standard"],
+  },
+  {
     id: "vuonkinh-xanh",
     name: "Vườn Kính Xanh",
     subtitle: "Dạ Khúc Vườn Kính",
@@ -1116,9 +1369,13 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
 ];
 
 export const HERO_PREVIEW_TEMPLATES: WeddingTemplateMeta[] = [
-  ...TEMPLATE_REGISTRY.filter((tpl) => tpl.id === "ho-phach-mat-thu"),
-  ...TEMPLATE_REGISTRY.filter((tpl) => tpl.id !== "ho-phach-mat-thu" && !tpl.isPlaceholder),
+  ...TEMPLATE_REGISTRY.filter((tpl) => tpl.id === "ho-phach-mat-thu" && !tpl.isPrivate),
+  ...TEMPLATE_REGISTRY.filter(
+    (tpl) => tpl.id !== "ho-phach-mat-thu" && !tpl.isPlaceholder && !tpl.isPrivate,
+  ),
 ];
+
+export { filterPublicTemplates };
 
 /** Mẫu đã đủ dữ liệu để hiển thị trong bộ sưu tập (kèm đường dẫn ảnh mặc định). */
 export interface TemplateCollectionItem extends WeddingTemplateMeta {
@@ -1128,24 +1385,26 @@ export interface TemplateCollectionItem extends WeddingTemplateMeta {
 }
 
 export function getTemplateCollection(): TemplateCollectionItem[] {
-  return TEMPLATE_REGISTRY.map((tpl) => ({
-    ...tpl,
-    previewImage:
-      tpl.previewImage ??
-      tpl.coverImage ??
-      `/templates/${tpl.id}/preview.webp`,
-    snapshotImage:
-      tpl.snapshotImage ??
-      tpl.coverImage ??
-      `/templates/${tpl.id}/snapshot.webp`,
-    demoUrl: tpl.demoUrl ?? (tpl.isPlaceholder ? undefined : `/mau/${tpl.id}`),
-  })).sort(
-    (a, b) => Number(Boolean(a.isPlaceholder)) - Number(Boolean(b.isPlaceholder)),
-  );
+  return filterPublicTemplates(TEMPLATE_REGISTRY)
+    .map((tpl) => ({
+      ...tpl,
+      previewImage:
+        tpl.previewImage ??
+        tpl.coverImage ??
+        `/templates/${tpl.id}/preview.webp`,
+      snapshotImage:
+        tpl.snapshotImage ??
+        tpl.coverImage ??
+        `/templates/${tpl.id}/snapshot.webp`,
+      demoUrl: tpl.demoUrl ?? (tpl.isPlaceholder ? undefined : `/mau/${tpl.id}`),
+    }))
+    .sort(
+      (a, b) => Number(Boolean(a.isPlaceholder)) - Number(Boolean(b.isPlaceholder)),
+    );
 }
 
 export const SELECTABLE_DASHBOARD_TEMPLATES: WeddingTemplateMeta[] =
-  TEMPLATE_REGISTRY.filter((tpl) => !tpl.isPlaceholder);
+  TEMPLATE_REGISTRY.filter((tpl) => !tpl.isPlaceholder && !tpl.isPrivate);
 
 export function getTemplateMeta(templateId: string): WeddingTemplateMeta | undefined {
   const normalizedId =

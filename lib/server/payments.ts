@@ -3,7 +3,29 @@ export const PLAN_PRICES: Record<"pro" | "vip", number> = {
   vip: 399000,
 };
 
-export const SECOND_WEDDING_ADDON_PRICE = 39000;
+// Thiệp thứ 2 (Nhà Trai / Nhà Gái) được tặng miễn phí gói Standard ("pro") khi nhân bản từ thiệp cha pro/vip.
+export const SECOND_WEDDING_ADDON_PRICE = 0;
+
+// Phí Order Bump "Hỗ trợ làm hộ trọn gói" (+149.000đ) — luôn tính ở server.
+export const CONCIERGE_ADDON_PRICE = 149000;
+
+export function calculateOrderTotalAmount(
+  baseAmount: number | null,
+  options?: { includeConcierge?: boolean },
+): { totalAmount: number; conciergeFee: number } | null {
+  if (
+    baseAmount === null ||
+    !Number.isSafeInteger(baseAmount) ||
+    baseAmount <= 0
+  ) {
+    return null;
+  }
+  const conciergeFee = options?.includeConcierge ? CONCIERGE_ADDON_PRICE : 0;
+  return {
+    totalAmount: baseAmount + conciergeFee,
+    conciergeFee,
+  };
+}
 
 export const PLAN_RANK: Record<"free" | "pro" | "vip", number> = {
   free: 0,
@@ -30,9 +52,9 @@ export function calculateUpgradeAmount(
 }
 
 /**
- * Tính giá ưu đãi cho thiệp thứ 2 (tách Nhà Trai / Nhà Gái):
+ * Tính giá cho thiệp thứ 2 (tách Nhà Trai / Nhà Gái):
  * - Chỉ áp dụng khi thiệp cha đang ở gói trả phí (`pro` hoặc `vip`) và không phải thiệp con.
- * - Thiệp thứ 2 từ `free` lên `pro` (Standard): `39.000đ`.
+ * - Thiệp thứ 2 được tặng miễn phí lên `pro` (Standard) ngay lúc nhân bản nên trả về `null` (không tạo đơn thu phí).
  * - Thiệp thứ 2 nâng tiếp từ `pro` lên `vip` (Pro): chênh lệch chuẩn `240.000đ`.
  */
 export function calculateSecondWeddingAmount(
@@ -44,7 +66,7 @@ export function calculateSecondWeddingAmount(
   if (options?.parentIsChild) return null;
   if (parentPlan !== "pro" && parentPlan !== "vip") return null;
   if (childCurrentPlan === "free" && targetPlan === "pro") {
-    return SECOND_WEDDING_ADDON_PRICE;
+    return null;
   }
   if (childCurrentPlan === "pro" && targetPlan === "vip") {
     return 240000;

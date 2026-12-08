@@ -21,8 +21,9 @@
 .dev.vars
 worker-configuration.d.ts
 
-# local scratch scripts (không phải mã sản phẩm)
+# local scratch scripts & rendered reels output (không phải mã sản phẩm)
 /scratch/
+/output/
 
 # production
 /build

@@ -103,10 +103,10 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
 
   if (templateId !== undefined) {
     const meta = getTemplateMeta(templateId);
-    if (!meta || meta.isPlaceholder) {
+    const keepingAssignedTemplate = Boolean(meta && meta.id === wedding.template_id);
+    if (!meta || meta.isPlaceholder || (meta.isPrivate && !keepingAssignedTemplate)) {
       return fail("Mẫu thiệp không tồn tại hoặc chưa mở sử dụng.");
     }
-    const keepingAssignedTemplate = meta.id === wedding.template_id;
     const effectivePlan = getWeddingTrialState(wedding).effectivePlan;
     if (!keepingAssignedTemplate && !isTemplateAllowedForPlan(effectivePlan, meta.plan)) {
       return fail(getTemplateLockedMessage(effectivePlan, meta.plan), 403);
@@ -202,12 +202,16 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
     ...content,
   };
   delete mergedContent.photoModeration;
+  delete mergedContent.customTheme;
   delete mergedContent.suspended;
   delete mergedContent.sharePinFailCount;
   delete mergedContent.sharePinLockedUntil;
 
   if (previousContent.photoModeration) {
     mergedContent.photoModeration = previousContent.photoModeration;
+  }
+  if (previousContent.customTheme) {
+    mergedContent.customTheme = previousContent.customTheme;
   }
   if (typeof rawPrevContent.suspended === "boolean") {
     mergedContent.suspended = rawPrevContent.suspended;

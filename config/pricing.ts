@@ -4,10 +4,10 @@ import { getTemplateCollection } from "@/templates/registry";
 const AVAILABLE_TEMPLATES = getTemplateCollection().filter(
   (template) => !template.isPlaceholder,
 );
-const FREE_TEMPLATE_COUNT = AVAILABLE_TEMPLATES.filter(
+export const FREE_TEMPLATE_COUNT = AVAILABLE_TEMPLATES.filter(
   (template) => template.plan === "free",
 ).length;
-const TOTAL_TEMPLATE_COUNT = AVAILABLE_TEMPLATES.length;
+export const TOTAL_TEMPLATE_COUNT = AVAILABLE_TEMPLATES.length;
 
 export interface PricingTier {
   id: WeddingPlan;
@@ -48,7 +48,7 @@ export const PRICING_TIERS: PricingTier[] = [
     price: "159.000đ",
     originalPrice: "199.000đ",
     promoNote: "Ưu đãi giai đoạn ra mắt",
-    tagline: "Trọn vẹn cho khâu mời cưới & chốt mâm tiệc.",
+    tagline: "159.000đ trọn gói 2 thiệp riêng (Nhà Trai & Nhà Gái) · Không giới hạn khách.",
     badge: "PHỔ BIẾN NHẤT",
     ctaLabel: "Chọn gói Standard",
     highlighted: true,
@@ -87,12 +87,48 @@ export const PRICING_ROWS: PricingRow[] = [
     },
   },
   {
+    id: "events",
+    feature: "Số buổi lễ (Vu Quy / Thành Hôn / Tiệc)",
+    values: {
+      free: { text: "Tối đa 2 lễ" },
+      pro: { text: "Tối đa 10 lễ" },
+      vip: { text: "Tối đa 20 lễ" },
+    },
+  },
+  {
     id: "music",
     feature: "Nhạc nền",
     values: {
       free: { text: "Nhạc nền có sẵn theo mẫu" },
       pro: { text: "Nhạc có sẵn + Tải nhạc MP3 riêng" },
       vip: { text: "Nhạc có sẵn + Tải nhạc MP3 riêng" },
+    },
+  },
+  {
+    id: "story-video",
+    feature: "Chuyện chúng mình & Video Pre-wedding",
+    values: {
+      free: { text: "Mở khi dùng thử 5 ngày" },
+      pro: { text: "Đầy đủ mốc thời gian & nút Video" },
+      vip: { text: "Đầy đủ mốc thời gian & nút Video" },
+    },
+  },
+  {
+    id: "video-export",
+    feature: "Xuất Video thiệp 9:16 (Story / TikTok)",
+    values: {
+      free: { text: "Không có" },
+      pro: { text: "Xuất video MP4/WebM kèm nhạc" },
+      vip: { text: "Xuất video MP4/WebM kèm nhạc" },
+    },
+  },
+  {
+    id: "collaborators",
+    feature: "Đồng quản lý (Cô dâu / Chú rể / Gia đình)",
+    values: {
+      free: { text: "Không có" },
+      pro: { text: "Tối đa 3 tài khoản" },
+      vip: { text: "Tối đa 3 tài khoản" },
     },
   },
   {
@@ -123,12 +159,21 @@ export const PRICING_ROWS: PricingRow[] = [
     },
   },
   {
+    id: "watermark",
+    feature: "Watermark thương hiệu",
+    values: {
+      free: { text: "Có nhãn nhỏ Inviwedd" },
+      pro: { text: "Xóa hoàn toàn watermark" },
+      vip: { text: "Xóa hoàn toàn watermark" },
+    },
+  },
+  {
     id: "retention",
     feature: "Lưu trữ",
     values: {
-      free: { text: "6 tháng" },
-      pro: { text: "2 năm" },
-      vip: { text: "3 năm" },
+      free: { text: "6 tháng (180 ngày)" },
+      pro: { text: "2 năm (+30 ngày ân hạn)" },
+      vip: { text: "3 năm (+30 ngày ân hạn)" },
     },
   },
   {
@@ -153,9 +198,9 @@ export const PRICING_ROWS: PricingRow[] = [
     id: "second-wedding",
     feature: "Thiệp thứ 2 (Nhà Trai / Nhà Gái)",
     values: {
-      free: { text: "—" },
-      pro: { text: "+39.000đ (nhân bản 1 chạm)" },
-      vip: { text: "+39.000đ (nhân bản 1 chạm)" },
+      free: { text: "1 thiệp" },
+      pro: { text: "Tặng miễn phí (Tổng 2 thiệp riêng)" },
+      vip: { text: "Tặng miễn phí (Tổng 2 thiệp riêng)" },
     },
   },
   {

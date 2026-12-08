@@ -136,15 +136,22 @@ export default function OpsOrdersPage() {
     {
       header: "Gói",
       cell: (order: OpsOrder) => (
-        <span
-          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-            order.plan === "vip"
-              ? "bg-vip-bg text-vip-fg border border-vip-border"
-              : "bg-accent-soft text-accent-text border border-border"
-          }`}
-        >
-          {order.plan}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+              order.plan === "vip"
+                ? "bg-vip-bg text-vip-fg border border-vip-border"
+                : "bg-accent-soft text-accent-text border border-border"
+            }`}
+          >
+            {order.plan}
+          </span>
+          {order.includeConcierge && (
+            <span className="inline-flex rounded-full border border-[#B89B72]/70 bg-[#FAF3E3] px-2 py-0.5 text-[11px] font-semibold text-[#7A1C24]">
+              Kèm Làm hộ (+149k)
+            </span>
+          )}
+        </div>
       ),
     },
     {

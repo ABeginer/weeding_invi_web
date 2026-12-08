@@ -17,6 +17,7 @@ import {
   isAndroidUserAgent,
   isEmailOtpEnabled,
 } from "@/lib/auth-url";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 import {
   ApiError,
@@ -72,14 +73,12 @@ export function SaveDraftPageClient({ userEmail }: SaveDraftPageClientProps) {
   }, []);
 
   const handleCopyExternalUrl = React.useCallback(async () => {
-    try {
-      const targetUrl = typeof window !== "undefined" ? window.location.href : "";
-      if (!targetUrl) return;
-      await navigator.clipboard.writeText(targetUrl);
+    const targetUrl = typeof window !== "undefined" ? window.location.href : "";
+    if (!targetUrl) return;
+    const ok = await copyTextToClipboard(targetUrl);
+    if (ok) {
       setCopiedPageUrl(true);
       window.setTimeout(() => setCopiedPageUrl(false), 2500);
-    } catch {
-      // Bỏ qua nếu trình duyệt chặn clipboard
     }
   }, []);
 
@@ -95,6 +94,8 @@ export function SaveDraftPageClient({ userEmail }: SaveDraftPageClientProps) {
             couple: {
               groomName: targetDraft.groomName,
               brideName: targetDraft.brideName,
+              groomSaintName: targetDraft.groomSaintName ?? "",
+              brideSaintName: targetDraft.brideSaintName ?? "",
               groomFullName: "",
               brideFullName: "",
               groomParents: targetDraft.groomParents ?? "",

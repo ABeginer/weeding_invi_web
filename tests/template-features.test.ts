@@ -38,8 +38,8 @@ function readRegistryProTemplates(): RegistrySummaryItem[] {
 describe("config/template-features.ts — chuẩn hóa mô tả riêng mẫu Standard", () => {
   const proTemplates = readRegistryProTemplates();
 
-  it("toàn bộ 17/17 mẫu Standard (pro) đều có extraFeatureIds đầy đủ và resolve được nhãn", () => {
-    assert.equal(proTemplates.length, 17);
+  it("toàn bộ các mẫu Standard (pro) đều có extraFeatureIds đầy đủ và resolve được nhãn", () => {
+    assert.ok(proTemplates.length >= 27);
     for (const tpl of proTemplates) {
       assert.ok(tpl.extraFeatureIds.length > 0, `${tpl.id} thiếu extraFeatureIds`);
       const features = getTemplateFeatures(tpl.plan, tpl.extraFeatureIds);
@@ -65,6 +65,16 @@ describe("config/template-features.ts — chuẩn hóa mô tả riêng mẫu Sta
       "tung-manh-ky-uc",
       "nhung-ngay-minh-co-nhau",
       "mua-thuong",
+      "chuyen-bay-tram-nam",
+      "nhat-bao-hy-su",
+      "net-ve-chung-doi",
+      "dau-son-trang-lich",
+      "hoa-net-binh-yen",
+      "hy-sac-son-vang",
+      "anh-sang-thanh-duong",
+      "thien-thanh-hoa-hue",
+      "am-ap-nguyen-duong",
+      "thanh-an-tinh-khoi",
     ];
     const hkOnlyPattern = /K♥|Q♥|vali|cửa\s*(đôi\s*)?VIP|kéo rèm|nhũ vàng 24K|Hương Cảng/i;
 

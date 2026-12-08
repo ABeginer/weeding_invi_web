@@ -471,8 +471,8 @@ export function MacLamKimTuyenTemplate({
   return (
     <div
       className={cn(
-        "relative w-full min-h-screen text-[#F4EFE6] select-none overflow-x-clip",
-        !coverGone && "h-screen overflow-hidden"
+        "relative w-full min-h-screen-dvh text-[#F4EFE6] select-none overflow-x-clip",
+        !coverGone && "h-screen-dvh max-h-full overflow-hidden"
       )}
       style={{
         backgroundColor: NAVY_BG,

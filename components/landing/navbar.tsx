@@ -2,13 +2,18 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Mail, Menu, X } from "lucide-react";
 import { useUser } from "@auth0/nextjs-auth0";
 import { ProfileMenu } from "@/components/theme/ProfileMenu";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LANDING_COPY } from "@/config/landing";
 import { AUTH0_EMAIL_CLAIM, SITE_LINKS, SITE_NAME } from "@/config/site";
-import { buildLoginHref } from "@/lib/auth-url";
+import {
+  buildAndroidChromeIntentUrl,
+  buildLoginHref,
+  isAndroidUserAgent,
+} from "@/lib/auth-url";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 
 interface LandingNavbarProps {
@@ -33,15 +38,44 @@ function LandingNavbarContent({
 }: LandingNavbarContentProps) {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [scrolledPastHero, setScrolledPastHero] = React.useState(false);
+  const [inAppBrowser, setInAppBrowser] = React.useState(false);
+  const [isAndroidUa, setIsAndroidUa] = React.useState(false);
+  const [androidIntentUrl, setAndroidIntentUrl] = React.useState<string | null>(null);
+  const [inAppLoginOpen, setInAppLoginOpen] = React.useState(false);
+  const [copiedExternalLink, setCopiedExternalLink] = React.useState(false);
   const [loginHref, setLoginHref] = React.useState<string>(SITE_LINKS.login);
 
   React.useEffect(() => {
     const id = window.setTimeout(() => {
-      if (isEmbeddedInAppBrowser()) {
+      const embedded = isEmbeddedInAppBrowser();
+      setInAppBrowser(embedded);
+      if (embedded) {
         setLoginHref(buildLoginHref(SITE_LINKS.dashboard, { inAppBrowser: true }));
+        setIsAndroidUa(isAndroidUserAgent());
+        setAndroidIntentUrl(buildAndroidChromeIntentUrl(window.location.href));
       }
     }, 0);
     return () => window.clearTimeout(id);
+  }, []);
+
+  const handleLoginClick = React.useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (!inAppBrowser) return;
+      e.preventDefault();
+      setMenuOpen(false);
+      setInAppLoginOpen(true);
+    },
+    [inAppBrowser],
+  );
+
+  const handleCopyExternalLink = React.useCallback(async () => {
+    const targetUrl = typeof window !== "undefined" ? window.location.href : "";
+    if (!targetUrl) return;
+    const ok = await copyTextToClipboard(targetUrl);
+    if (ok) {
+      setCopiedExternalLink(true);
+      window.setTimeout(() => setCopiedExternalLink(false), 2500);
+    }
   }, []);
 
   React.useEffect(() => {
@@ -111,6 +145,7 @@ function LandingNavbarContent({
           ) : (
             <a
               href={loginHref}
+              onClick={handleLoginClick}
               className="text-sm font-medium text-[#1F1D1A]/85 transition-colors hover:text-[#7A1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
             >
               {LANDING_COPY.navbar.loginLabel}
@@ -215,11 +250,93 @@ function LandingNavbarContent({
             ) : (
               <a
                 href={loginHref}
+                onClick={handleLoginClick}
                 className="inline-flex h-10 items-center justify-center rounded-full border border-[#E8E2D9] bg-white px-5 text-sm font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
               >
                 {LANDING_COPY.navbar.loginLabel}
               </a>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal hỗ trợ đăng nhập trong trình duyệt nhúng TikTok / Facebook / Zalo */}
+      {inAppLoginOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Đăng nhập trong trình duyệt ứng dụng"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F1D1A]/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
+          onClick={() => setInAppLoginOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-[#E8E2D9] bg-[#FAF8F5] p-5 text-[#1F1D1A] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7A1C24]">
+                  Đăng nhập nhanh
+                </p>
+                <h2 className="mt-1 font-serif text-xl font-semibold text-[#1F1D1A]">
+                  Bạn đang mở trong ứng dụng
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInAppLoginOpen(false)}
+                aria-label="Đóng"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E8E2D9] bg-white text-[#6B655E]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="mt-2.5 text-xs leading-relaxed text-[#6B655E]">
+              Google thường chặn đăng nhập trực tiếp trong TikTok / Facebook / Zalo. Bạn có thể nhận{" "}
+              <strong className="font-semibold text-[#1F1D1A]">mã OTP 6 số qua Email</strong> ngay tại đây hoặc mở trang bằng trình duyệt ngoài.
+            </p>
+
+            <div className="mt-4 flex flex-col gap-2.5">
+              <a
+                href={buildLoginHref(SITE_LINKS.dashboard, {
+                  inAppBrowser: true,
+                  preferEmailOtp: true,
+                })}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#7A1C24] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#5E141B]"
+              >
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                <span>Đăng nhập bằng Email (OTP)</span>
+              </a>
+
+              {isAndroidUa && androidIntentUrl ? (
+                <a
+                  href={androidIntentUrl}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#E8E2D9] bg-white px-4 text-sm font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA]"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  <span>Mở bằng Chrome</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCopyExternalLink}
+                  className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E8E2D9] bg-white px-4 text-sm font-medium text-[#1F1D1A] transition-colors hover:bg-[#F4EFEA]"
+                >
+                  {copiedExternalLink ? (
+                    <>
+                      <Check className="h-4 w-4 text-[#2F6F4E]" aria-hidden="true" />
+                      <span className="text-[#2F6F4E]">Đã chép link — Dán vào Safari</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                      <span>Sao chép link để mở bằng Safari</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

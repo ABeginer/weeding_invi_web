@@ -1,4 +1,16 @@
 import { formatWeddingDateParts } from "./utils";
+import { normalizeCustomTheme } from "./custom-theme";
+import type {
+  TemplateData,
+  WeddingContent,
+  WeddingEvent,
+  WeddingGiftInfo,
+  WeddingPhoto,
+  WeddingPlan,
+  WeddingTimelineItem,
+  WeddingStoryMilestone,
+} from "./wedding-types";
+export { normalizeCustomTheme } from "./custom-theme";
 import {
   emptyGiftInfo,
   GIFT_ACCOUNT_MAX_LENGTH,
@@ -6,14 +18,6 @@ import {
   NAME_MAX_LENGTH,
   QUOTE_MAX_LENGTH,
   toIsoPlus07,
-  type TemplateData,
-  type WeddingContent,
-  type WeddingEvent,
-  type WeddingGiftInfo,
-  type WeddingPhoto,
-  type WeddingPlan,
-  type WeddingTimelineItem,
-  type WeddingStoryMilestone,
 } from "./wedding-types";
 
 const DEFAULT_ISO_DATE = "2027-01-01T10:00:00+07:00";
@@ -58,7 +62,7 @@ function normalizeStory(raw: unknown): WeddingStoryMilestone[] | undefined {
       const rawImg = typeof item.imageUrl === "string" ? item.imageUrl.trim() : "";
       const safeImg =
         rawImg.length > 0 &&
-        (rawImg.startsWith("/media/weddings/") || /^https:\/\//i.test(rawImg))
+          (rawImg.startsWith("/media/weddings/") || /^https:\/\//i.test(rawImg))
           ? clampString(rawImg, 1000)
           : undefined;
       return {
@@ -171,6 +175,8 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
         brideName: clampString(c.brideName, NAME_MAX_LENGTH) || defaults.couple.brideName,
         groomFullName: clampString(c.groomFullName, NAME_MAX_LENGTH),
         brideFullName: clampString(c.brideFullName, NAME_MAX_LENGTH),
+        groomSaintName: clampString(c.groomSaintName, 40),
+        brideSaintName: clampString(c.brideSaintName, 40),
         groomTitle: clampString(c.groomTitle, 40),
         brideTitle: clampString(c.brideTitle, 40),
         groomParents: clampString(c.groomParents, NAME_MAX_LENGTH),
@@ -220,6 +226,7 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
       preWeddingVideoUrl: clampString(raw.preWeddingVideoUrl, 500),
       showPreWeddingVideo: raw.showPreWeddingVideo !== false,
       notifyRsvpEmail: raw.notifyRsvpEmail === true,
+      customTheme: normalizeCustomTheme(raw.customTheme),
     };
   }
 
@@ -369,6 +376,8 @@ export function toTemplateData({
     couple: {
       groomName,
       brideName,
+      groomSaintName: content.couple.groomSaintName?.trim() || undefined,
+      brideSaintName: content.couple.brideSaintName?.trim() || undefined,
       groomTitle: content.couple.groomTitle?.trim() || "Trưởng nam",
       brideTitle: content.couple.brideTitle?.trim() || "Ái nữ",
       groomFullName,
@@ -411,6 +420,7 @@ export function toTemplateData({
     mealMode: content.mealMode === "veg" || content.mealMode === "both" ? content.mealMode : "meat",
     preWeddingVideoUrl: content.preWeddingVideoUrl?.trim() || null,
     showPreWeddingVideo: content.showPreWeddingVideo !== false,
+    customTheme: normalizeCustomTheme(content.customTheme),
     music: {
       src:
         plan !== "free" && content.musicPreset === "custom" && content.musicUrl

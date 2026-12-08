@@ -13,7 +13,7 @@ import {
   type InteractionSfxId,
   type StandardCoverFoleyId,
   type StandardGiftFoleyId,
-} from "./sfx-foley";
+} from "./sfx-foley.ts";
 
 /**
  * Gói Miễn phí dùng SFX đại trà 1 pha;
@@ -64,6 +64,16 @@ export const COVER_SFX_MAP: Record<CoverSfxType, string> = {
   "memory-journal-unfold": "/sfx/open-envelope.mp3",
   "diary-polaroid-cover": "/sfx/open-envelope.mp3",
   "harvest-linen-cover": "/sfx/open-envelope.mp3",
+  "boarding-pass-tear": "/sfx/open-ticket-tear.mp3",
+  "newspaper-broadsheet-unfold": "/sfx/open-envelope.mp3",
+  "pastel-chibi-envelope": "/sfx/open-envelope.mp3",
+  "swiss-calendar-tear": "/sfx/open-ticket-tear.mp3",
+  "vellum-sketch-reveal": "/sfx/open-silk.mp3",
+  "crimson-brocade-trifold": "/sfx/open-royal.mp3",
+  "gothic-cathedral-doors": "/sfx/open-royal.mp3",
+  "lily-silk-ribbon": "/sfx/open-silk.mp3",
+  "chapel-candle-unfold": "/sfx/open-envelope.mp3",
+  "cotton-book-unfold": "/sfx/open-envelope.mp3",
 };
 
 export const GIFT_SFX_MAP: Record<GiftSfxType, string> = {
@@ -87,6 +97,16 @@ export const GIFT_SFX_MAP: Record<GiftSfxType, string> = {
   "memory-envelope-gift": "/sfx/gift-envelope.mp3",
   "diary-cotton-gift": "/sfx/gift-box.mp3",
   "harvest-pouch-gift": "/sfx/gift-pouch.mp3",
+  "aviation-pouch-gift": "/sfx/gift-pouch.mp3",
+  "press-parcel-gift": "/sfx/gift-box.mp3",
+  "chibi-ribbon-gift": "/sfx/gift-box.mp3",
+  "editorial-box-gift": "/sfx/gift-box.mp3",
+  "vellum-envelope-gift": "/sfx/gift-envelope.mp3",
+  "lacquer-red-gift": "/sfx/gift-box.mp3",
+  "cathedral-casket-gift": "/sfx/gift-box.mp3",
+  "lily-satin-gift": "/sfx/gift-box.mp3",
+  "wood-wax-gift": "/sfx/gift-box.mp3",
+  "cotton-minimal-gift": "/sfx/gift-envelope.mp3",
 };
 
 const STANDARD_COVER_FOLEY_SET = new Set<string>([
@@ -107,6 +127,16 @@ const STANDARD_COVER_FOLEY_SET = new Set<string>([
   "memory-journal-unfold",
   "diary-polaroid-cover",
   "harvest-linen-cover",
+  "boarding-pass-tear",
+  "newspaper-broadsheet-unfold",
+  "pastel-chibi-envelope",
+  "swiss-calendar-tear",
+  "vellum-sketch-reveal",
+  "crimson-brocade-trifold",
+  "gothic-cathedral-doors",
+  "lily-silk-ribbon",
+  "chapel-candle-unfold",
+  "cotton-book-unfold",
 ]);
 
 const STANDARD_GIFT_FOLEY_SET = new Set<string>([
@@ -125,6 +155,16 @@ const STANDARD_GIFT_FOLEY_SET = new Set<string>([
   "memory-envelope-gift",
   "diary-cotton-gift",
   "harvest-pouch-gift",
+  "aviation-pouch-gift",
+  "press-parcel-gift",
+  "chibi-ribbon-gift",
+  "editorial-box-gift",
+  "vellum-envelope-gift",
+  "lacquer-red-gift",
+  "cathedral-casket-gift",
+  "lily-satin-gift",
+  "wood-wax-gift",
+  "cotton-minimal-gift",
 ]);
 
 /**
@@ -141,6 +181,16 @@ const PURE_FOLEY_COVER_SET = new Set<string>([
   "memory-journal-unfold",
   "diary-polaroid-cover",
   "harvest-linen-cover",
+  "boarding-pass-tear",
+  "newspaper-broadsheet-unfold",
+  "pastel-chibi-envelope",
+  "swiss-calendar-tear",
+  "vellum-sketch-reveal",
+  "crimson-brocade-trifold",
+  "gothic-cathedral-doors",
+  "lily-silk-ribbon",
+  "chapel-candle-unfold",
+  "cotton-book-unfold",
 ]);
 const PURE_FOLEY_GIFT_SET = new Set<string>([
   "vintage-kraft-gift",
@@ -153,6 +203,16 @@ const PURE_FOLEY_GIFT_SET = new Set<string>([
   "memory-envelope-gift",
   "diary-cotton-gift",
   "harvest-pouch-gift",
+  "aviation-pouch-gift",
+  "press-parcel-gift",
+  "chibi-ribbon-gift",
+  "editorial-box-gift",
+  "vellum-envelope-gift",
+  "lacquer-red-gift",
+  "cathedral-casket-gift",
+  "lily-satin-gift",
+  "wood-wax-gift",
+  "cotton-minimal-gift",
 ]);
 
 let lastPureCoverFoleyTimestamp = 0;

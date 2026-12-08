@@ -33,12 +33,14 @@ import {
   isTemplateAllowedForPlan,
 } from "@/config/plans";
 import { SITE_LINKS, ZALO_SUPPORT_URL } from "@/config/site";
+import { getTemplateSections } from "@/config/template-sections";
 import {
   buildAndroidChromeIntentUrl,
   buildLoginHref,
   isAndroidUserAgent,
   isEmailOtpEnabled,
 } from "@/lib/auth-url";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { isEmbeddedInAppBrowser } from "@/lib/user-agent";
 import {
   ApiError,
@@ -198,6 +200,8 @@ export function CreateWeddingBuilder({
   // Tab 1: Info inputs
   const [groomName, setGroomName] = React.useState("");
   const [brideName, setBrideName] = React.useState("");
+  const [groomSaintName, setGroomSaintName] = React.useState("");
+  const [brideSaintName, setBrideSaintName] = React.useState("");
   const [groomParents, setGroomParents] = React.useState("");
   const [brideParents, setBrideParents] = React.useState("");
   const [quote, setQuote] = React.useState("");
@@ -219,14 +223,12 @@ export function CreateWeddingBuilder({
   }, []);
 
   const handleCopyBuilderUrl = React.useCallback(async () => {
-    try {
-      const targetUrl = typeof window !== "undefined" ? window.location.href : "";
-      if (!targetUrl) return;
-      await navigator.clipboard.writeText(targetUrl);
+    const targetUrl = typeof window !== "undefined" ? window.location.href : "";
+    if (!targetUrl) return;
+    const ok = await copyTextToClipboard(targetUrl);
+    if (ok) {
       setCopiedBuilderLink(true);
       window.setTimeout(() => setCopiedBuilderLink(false), 2500);
-    } catch {
-      // Bỏ qua nếu trình duyệt chặn clipboard
     }
   }, []);
 
@@ -396,6 +398,8 @@ export function CreateWeddingBuilder({
     }
     if (saved.groomName) setGroomName(saved.groomName);
     if (saved.brideName) setBrideName(saved.brideName);
+    if (saved.groomSaintName) setGroomSaintName(saved.groomSaintName);
+    if (saved.brideSaintName) setBrideSaintName(saved.brideSaintName);
     if (saved.date) {
       setDate(toIsoPlus07(saved.date) || parsedInitialDateIso || DEFAULT_WEDDING_DATE_ISO);
     } else if (parsedInitialDateIso) {
@@ -430,6 +434,8 @@ export function CreateWeddingBuilder({
           templateId,
           groomName: cleanGroom,
           brideName: cleanBride,
+          groomSaintName: groomSaintName.trim(),
+          brideSaintName: brideSaintName.trim(),
           date: isoDate,
           quote: quote.trim(),
           slug: slug.trim(),
@@ -455,11 +461,13 @@ export function CreateWeddingBuilder({
     bank,
     brideName,
     brideParents,
+    brideSaintName,
     date,
     eventAddress,
     eventLocation,
     groomName,
     groomParents,
+    groomSaintName,
     mapUrl,
     quote,
     selectedMusic,
@@ -544,6 +552,8 @@ export function CreateWeddingBuilder({
           templateId,
           groom: groomName.trim(),
           bride: brideName.trim(),
+          groomSaintName: groomSaintName.trim(),
+          brideSaintName: brideSaintName.trim(),
           date: toIsoPlus07(date) || DEFAULT_WEDDING_DATE_ISO,
           quote: quote.trim(),
           opened: previewOpened,
@@ -570,12 +580,14 @@ export function CreateWeddingBuilder({
     bank,
     brideName,
     brideParents,
+    brideSaintName,
     coverPhotoUrl,
     date,
     eventAddress,
     eventLocation,
     groomName,
     groomParents,
+    groomSaintName,
     mapUrl,
     previewOpened,
     quote,
@@ -768,6 +780,8 @@ export function CreateWeddingBuilder({
           templateId,
           groomName: cleanGroom,
           brideName: cleanBride,
+          groomSaintName: groomSaintName.trim(),
+          brideSaintName: brideSaintName.trim(),
           date: isoDate,
           quote: cleanQuote,
           slug: slugCheck.slug,
@@ -804,6 +818,8 @@ export function CreateWeddingBuilder({
               couple: {
                 groomName: draft.groomName,
                 brideName: draft.brideName,
+                groomSaintName: draft.groomSaintName,
+                brideSaintName: draft.brideSaintName,
                 groomFullName: "",
                 brideFullName: "",
                 groomParents: draft.groomParents,
@@ -1067,7 +1083,7 @@ export function CreateWeddingBuilder({
               </div>
 
               {/* Form Scroll Viewport */}
-              <div className="flex-1 overflow-y-auto px-4 py-6 pb-28 sm:px-6 lg:pb-8">
+              <div className="flex-1 overflow-y-auto scroll-pb-24 px-4 py-6 pb-8 sm:px-6">
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {!isAuthenticated && inAppBrowser && (
                     emailOtpEnabled ? (
@@ -1265,6 +1281,37 @@ export function CreateWeddingBuilder({
                           )}
                         </div>
                       </div>
+
+                      {getTemplateSections(templateId, "pro").saintNameSupported && (
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-medium text-[#1F1D1A]">
+                              Tên Thánh Chú rể (Tùy chọn)
+                            </label>
+                            <input
+                              type="text"
+                              value={groomSaintName}
+                              onChange={(e) => setGroomSaintName(e.target.value)}
+                              placeholder="Vd: Giuse, Phêrô, Gioan..."
+                              maxLength={40}
+                              className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-[#1F1D1A]">
+                              Tên Thánh Cô dâu (Tùy chọn)
+                            </label>
+                            <input
+                              type="text"
+                              value={brideSaintName}
+                              onChange={(e) => setBrideSaintName(e.target.value)}
+                              placeholder="Vd: Maria, Têrêsa, Anna..."
+                              maxLength={40}
+                              className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-white px-3.5 text-base text-[#1F1D1A] outline-none transition-colors focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
+                            />
+                          </div>
+                        </div>
+                      )}
 
                       {/* Gia đình hai bên */}
                       <div className="rounded-2xl border border-[#E8E2D9] bg-white p-4 space-y-4">
@@ -1986,8 +2033,8 @@ export function CreateWeddingBuilder({
             </div>
           </div>
 
-          {/* D. Sticky Bottom Bar on Mobile (< lg) */}
-          <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between border-t border-[#E8E2D9] bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:backdrop-blur-md lg:hidden">
+          {/* D. Sticky Bottom Bar on Mobile (< lg) — in-flow shrink-0 footer to avoid covering virtual keyboard */}
+          <div className="relative z-40 flex shrink-0 items-center justify-between border-t border-[#E8E2D9] bg-white/95 px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] md:backdrop-blur-md lg:hidden">
             {/* Segmented Toggle: Chỉnh sửa | Xem trước */}
             <div className="relative flex rounded-full border border-[#E8E2D9] bg-[#FAF8F5] p-1">
               {/* First-Time "Xem trước" Floating Nudge */}

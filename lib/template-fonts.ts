@@ -5,6 +5,7 @@ import {
   EB_Garamond,
   Fraunces,
   Great_Vibes,
+  IBM_Plex_Mono,
   Lora,
   Mali,
   Montserrat,
@@ -124,6 +125,14 @@ const mali = Mali({
   preload: false,
 });
 
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600"],
+  variable: "--font-ibm-mono",
+  display: "swap",
+  preload: false,
+});
+
 export const TEMPLATE_FONT_VARIABLES = [
   lora.variable,
   playfairDisplay.variable,
@@ -138,4 +147,5 @@ export const TEMPLATE_FONT_VARIABLES = [
   courierPrime.variable,
   newsreader.variable,
   mali.variable,
+  ibmPlexMono.variable,
 ].join(" ");

@@ -64,7 +64,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
-import { SentBadge, StatusBadge } from "./StatusBadge";
+import { SentBadge, StatusBadge, ViewCountBadge } from "./StatusBadge";
 
 const AddGuestDialog = dynamic(
   () => import("./AddGuestDialog").then((m) => m.AddGuestDialog),
@@ -83,6 +83,8 @@ export type QuickFilter =
   | "all"
   | "unsent"
   | "sent"
+  | "opened"
+  | "unopened"
   | "accepted"
   | "pending"
   | "declined"
@@ -190,6 +192,8 @@ export function GuestTable({
     pending: number;
     sent: number;
     unsent: number;
+    opened?: number;
+    unopened?: number;
     veg: number;
     unassigned: number;
     checkedIn: number;
@@ -417,7 +421,7 @@ export function GuestTable({
       setGuests((prev) =>
         prev.map((g) => (g.id === guest.id ? { ...g, isSent: true } : g)),
       );
-      void updateGuest(weddingId, guest.id, { isSent: true }).catch(() => {});
+      void updateGuest(weddingId, guest.id, { isSent: true }).catch(() => { });
     }
 
     setCopiedInviteId(guest.id);
@@ -500,6 +504,8 @@ export function GuestTable({
   const filterCounts = React.useMemo(() => {
     let sent = 0;
     let unsent = 0;
+    let opened = 0;
+    let unopened = 0;
     let accepted = 0;
     let pending = 0;
     let declined = 0;
@@ -511,6 +517,9 @@ export function GuestTable({
       const isSent = sentGuestIds.has(g.id);
       if (isSent) sent++;
       else unsent++;
+
+      if ((g.viewCount ?? 0) > 0) opened++;
+      else unopened++;
 
       if (g.status === "accepted") accepted++;
       else if (g.status === "declined") declined++;
@@ -531,6 +540,8 @@ export function GuestTable({
       total: eventFilteredGuests.length,
       sent,
       unsent,
+      opened,
+      unopened,
       accepted,
       pending,
       declined,
@@ -554,6 +565,8 @@ export function GuestTable({
       const isSent = sentGuestIds.has(g.id);
       if (filterTab === "unsent") return !isSent;
       if (filterTab === "sent") return isSent;
+      if (filterTab === "opened") return (g.viewCount ?? 0) > 0;
+      if (filterTab === "unopened") return (g.viewCount ?? 0) === 0;
       if (filterTab === "accepted") return g.status === "accepted";
       if (filterTab === "pending") return g.status === "pending";
       if (filterTab === "declined") return g.status === "declined";
@@ -586,6 +599,8 @@ export function GuestTable({
     switch (tab) {
       case "unsent": return "Chưa gửi";
       case "sent": return "Đã gửi";
+      case "opened": return "Đã xem";
+      case "unopened": return "Chưa xem";
       case "accepted": return "Đã xác nhận";
       case "pending": return "Chờ phản hồi";
       case "declined": return "Từ chối";
@@ -609,8 +624,10 @@ export function GuestTable({
         unsent: Math.max(
           0,
           serverSummary.total -
-            Math.max(serverSummary.sent, Math.min(sentGuestIds.size, serverSummary.total)),
+          Math.max(serverSummary.sent, Math.min(sentGuestIds.size, serverSummary.total)),
         ),
+        opened: serverSummary.opened ?? filterCounts.opened,
+        unopened: serverSummary.unopened ?? filterCounts.unopened,
         accepted: serverSummary.accepted,
         pending: serverSummary.pending,
         declined: serverSummary.declined,
@@ -626,6 +643,8 @@ export function GuestTable({
         total: tot,
         sent: s,
         unsent: Math.max(0, tot - s),
+        opened: filterCounts.opened,
+        unopened: filterCounts.unopened,
         accepted: stats?.accepted ?? filterCounts.accepted,
         pending: stats?.pending ?? filterCounts.pending,
         declined: stats?.declined ?? filterCounts.declined,
@@ -1285,249 +1304,281 @@ export function GuestTable({
         </div>
 
         <div className={cn("space-y-2.5", mobileFiltersOpen ? "block" : "hidden sm:block")}>
-        {/* Bộ lọc Bên mời (Nhà trai / Nhà gái) */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-[#8C827A] uppercase tracking-wider mr-1">
-            Bên mời:
-          </span>
-          {(
-            [
-              { id: "all", label: "Tất cả" },
-              { id: "groom", label: "Nhà trai" },
-              { id: "bride", label: "Nhà gái" },
-              { id: "both", label: "Chung" },
-            ] as const
-          ).map((opt) => (
+          {/* Bộ lọc Bên mời (Nhà trai / Nhà gái) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-[#8C827A] uppercase tracking-wider mr-1">
+              Bên mời:
+            </span>
+            {(
+              [
+                { id: "all", label: "Tất cả" },
+                { id: "groom", label: "Nhà trai" },
+                { id: "bride", label: "Nhà gái" },
+                { id: "both", label: "Chung" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setSideFilter(opt.id);
+                  setPage(1);
+                }}
+                className={cn(
+                  "inline-flex cursor-pointer items-center rounded-full px-2.5 py-1 text-[11px] font-medium transition-all",
+                  sideFilter === opt.id
+                    ? "bg-[#7A1C24] text-white font-semibold"
+                    : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#7A1C24]/30",
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Tier 1: Ceremony / Event Filter (Shown when wedding has > 1 event) */}
+          {events.length > 1 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:gap-2">
+              <div className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#8C827A] uppercase tracking-wider mr-1">
+                <CalendarHeart className="h-3.5 w-3.5 text-[#B89B72]" />
+                <span>Lễ:</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedEventId("all")}
+                className={cn(
+                  "inline-flex cursor-pointer shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                  selectedEventId === "all"
+                    ? "bg-[#7A1C24] text-white shadow-xs font-semibold"
+                    : "border border-[#E8E2D9] bg-white text-[#6B655E] hover:border-[#7A1C24]/30 hover:text-[#1F1D1A]",
+                )}
+              >
+                <span>Tất cả lễ</span>
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.2 text-[10px] tabular-nums",
+                    selectedEventId === "all"
+                      ? "bg-white/20 text-white font-bold"
+                      : "bg-black/5 text-[#6B655E]",
+                  )}
+                >
+                  {events.length}
+                </span>
+              </button>
+              {events.map((evt) => {
+                const isSelected = selectedEventId === evt.id;
+                const countForEvent = guests.filter(
+                  (g) => !g.eventIds || g.eventIds.length === 0 || g.eventIds.includes(evt.id),
+                ).length;
+                return (
+                  <button
+                    key={evt.id}
+                    type="button"
+                    onClick={() => setSelectedEventId(evt.id)}
+                    className={cn(
+                      "inline-flex cursor-pointer shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                      isSelected
+                        ? "bg-[#7A1C24] text-white shadow-xs font-semibold"
+                        : "border border-[#E8E2D9] bg-white text-[#6B655E] hover:border-[#7A1C24]/30 hover:text-[#1F1D1A]",
+                    )}
+                  >
+                    <span>{evt.title}</span>
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.2 text-[10px] tabular-nums",
+                        isSelected
+                          ? "bg-white/20 text-white font-bold"
+                          : "bg-black/5 text-[#6B655E]",
+                      )}
+                    >
+                      {countForEvent}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Tier 2: Quick Filter Pills (Wrapping layout - 100% visible on Desktop without scrolling) */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
-              key={opt.id}
               type="button"
-              onClick={() => {
-                setSideFilter(opt.id);
-                setPage(1);
-              }}
+              onClick={() => setFilterTab("all")}
               className={cn(
-                "inline-flex cursor-pointer items-center rounded-full px-2.5 py-1 text-[11px] font-medium transition-all",
-                sideFilter === opt.id
-                  ? "bg-[#7A1C24] text-white font-semibold"
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "all"
+                  ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
+                  : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#1F1D1A]/30",
+              )}
+            >
+              <span>Tất cả</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
+                {pillCounts.total}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("unsent")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "unsent"
+                  ? "bg-[#8A6D3B] text-white shadow-xs font-semibold"
+                  : "border border-[#E8DAC0] bg-[#FAF3E3] text-[#8A6D3B] hover:bg-[#f5e9d0]",
+              )}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#8A6D3B] animate-pulse" />
+              <span>Chưa gửi</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] font-bold tabular-nums">
+                {pillCounts.unsent}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("sent")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "sent"
+                  ? "bg-[#2F6F4E] text-white shadow-xs font-semibold"
+                  : "border border-[#BBDBC9] bg-[#ECF5F0] text-[#2F6F4E] hover:bg-[#d8ece0]",
+              )}
+            >
+              <span>Đã gửi</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
+                {pillCounts.sent}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("opened")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "opened"
+                  ? "bg-[#2F6F4E] text-white shadow-xs font-semibold"
+                  : "border border-[#BBDBC9] bg-[#ECF5F0] text-[#2F6F4E] hover:bg-[#d8ece0]",
+              )}
+            >
+              <span>Đã xem</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
+                {pillCounts.opened}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("unopened")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "unopened"
+                  ? "bg-[#57524C] text-white shadow-xs font-semibold"
+                  : "border border-[#E8E2D9] bg-[#F5F2ED] text-[#57524C] hover:bg-[#ebe6de]",
+              )}
+            >
+              <span>Chưa xem</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
+                {pillCounts.unopened}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("accepted")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "accepted"
+                  ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
+                  : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#1F1D1A]/30",
+              )}
+            >
+              <span>Đã xác nhận</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
+                {pillCounts.accepted}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("pending")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "pending"
+                  ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
+                  : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#1F1D1A]/30",
+              )}
+            >
+              <span>Chờ phản hồi</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
+                {pillCounts.pending}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("declined")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "declined"
+                  ? "bg-[#9E3B3B] text-white shadow-xs"
+                  : "border border-[#ECCFCF] bg-[#FBEFEF] text-[#9E3B3B] hover:bg-[#f6dfdf]",
+              )}
+            >
+              <span>Từ chối</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
+                {pillCounts.declined}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("veg")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "veg"
+                  ? "bg-[#2F6F4E] text-white shadow-xs"
+                  : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#1F1D1A]/30",
+              )}
+            >
+              <span>Ăn chay</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px]">
+                {pillCounts.veg}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("unassigned")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "unassigned"
+                  ? "bg-[#7A1C24] text-white shadow-xs font-semibold"
                   : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#7A1C24]/30",
               )}
             >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Tier 1: Ceremony / Event Filter (Shown when wedding has > 1 event) */}
-        {events.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:gap-2">
-            <div className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#8C827A] uppercase tracking-wider mr-1">
-              <CalendarHeart className="h-3.5 w-3.5 text-[#B89B72]" />
-              <span>Lễ:</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedEventId("all")}
-              className={cn(
-                "inline-flex cursor-pointer shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-                selectedEventId === "all"
-                  ? "bg-[#7A1C24] text-white shadow-xs font-semibold"
-                  : "border border-[#E8E2D9] bg-white text-[#6B655E] hover:border-[#7A1C24]/30 hover:text-[#1F1D1A]",
-              )}
-            >
-              <span>Tất cả lễ</span>
-              <span
-                className={cn(
-                  "rounded-full px-1.5 py-0.2 text-[10px] tabular-nums",
-                  selectedEventId === "all"
-                    ? "bg-white/20 text-white font-bold"
-                    : "bg-black/5 text-[#6B655E]",
-                )}
-              >
-                {events.length}
+              <span>Chưa xếp bàn</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px]">
+                {pillCounts.unassigned}
               </span>
             </button>
-            {events.map((evt) => {
-              const isSelected = selectedEventId === evt.id;
-              const countForEvent = guests.filter(
-                (g) => !g.eventIds || g.eventIds.length === 0 || g.eventIds.includes(evt.id),
-              ).length;
-              return (
-                <button
-                  key={evt.id}
-                  type="button"
-                  onClick={() => setSelectedEventId(evt.id)}
-                  className={cn(
-                    "inline-flex cursor-pointer shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-                    isSelected
-                      ? "bg-[#7A1C24] text-white shadow-xs font-semibold"
-                      : "border border-[#E8E2D9] bg-white text-[#6B655E] hover:border-[#7A1C24]/30 hover:text-[#1F1D1A]",
-                  )}
-                >
-                  <span>{evt.title}</span>
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 py-0.2 text-[10px] tabular-nums",
-                      isSelected
-                        ? "bg-white/20 text-white font-bold"
-                        : "bg-black/5 text-[#6B655E]",
-                    )}
-                  >
-                    {countForEvent}
-                  </span>
-                </button>
-              );
-            })}
+
+            <button
+              type="button"
+              onClick={() => setFilterTab("checkedIn")}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                filterTab === "checkedIn"
+                  ? "bg-[#2F6F4E] text-white shadow-xs font-semibold"
+                  : "border border-[#BBDBC9] bg-[#ECF5F0] text-[#2F6F4E] hover:bg-[#d8ece0]",
+              )}
+            >
+              <Check className="h-3 w-3" />
+              <span>Đã đến</span>
+              <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px]">
+                {pillCounts.checkedIn}
+              </span>
+            </button>
           </div>
-        )}
-
-        {/* Tier 2: Quick Filter Pills (Wrapping layout - 100% visible on Desktop without scrolling) */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => setFilterTab("all")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-              filterTab === "all"
-                ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
-                : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#1F1D1A]/30",
-            )}
-          >
-            <span>Tất cả</span>
-            <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
-              {pillCounts.total}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab("unsent")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-              filterTab === "unsent"
-                ? "bg-[#8A6D3B] text-white shadow-xs font-semibold"
-                : "border border-[#E8DAC0] bg-[#FAF3E3] text-[#8A6D3B] hover:bg-[#f5e9d0]",
-            )}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#8A6D3B] animate-pulse" />
-            <span>Chưa gửi</span>
-            <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] font-bold tabular-nums">
-              {pillCounts.unsent}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab("sent")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-              filterTab === "sent"
-                ? "bg-[#2F6F4E] text-white shadow-xs font-semibold"
-                : "border border-[#BBDBC9] bg-[#ECF5F0] text-[#2F6F4E] hover:bg-[#d8ece0]",
-            )}
-          >
-            <span>Đã gửi</span>
-            <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
-              {pillCounts.sent}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab("accepted")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-              filterTab === "accepted"
-                ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
-                : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#1F1D1A]/30",
-            )}
-          >
-            <span>Đã xác nhận</span>
-            <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
-              {pillCounts.accepted}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab("pending")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-              filterTab === "pending"
-                ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
-                : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#1F1D1A]/30",
-            )}
-          >
-            <span>Chờ phản hồi</span>
-            <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
-              {pillCounts.pending}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab("declined")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-              filterTab === "declined"
-                ? "bg-[#9E3B3B] text-white shadow-xs"
-                : "border border-[#ECCFCF] bg-[#FBEFEF] text-[#9E3B3B] hover:bg-[#f6dfdf]",
-            )}
-          >
-            <span>Từ chối</span>
-            <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px] tabular-nums">
-              {pillCounts.declined}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab("veg")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-              filterTab === "veg"
-                ? "bg-[#2F6F4E] text-white shadow-xs"
-                : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#1F1D1A]/30",
-            )}
-          >
-            <span>Ăn chay</span>
-            <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px]">
-              {pillCounts.veg}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab("unassigned")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-              filterTab === "unassigned"
-                ? "bg-[#7A1C24] text-white shadow-xs font-semibold"
-                : "border border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E] hover:border-[#7A1C24]/30",
-            )}
-          >
-            <span>Chưa xếp bàn</span>
-            <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px]">
-              {pillCounts.unassigned}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab("checkedIn")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-              filterTab === "checkedIn"
-                ? "bg-[#2F6F4E] text-white shadow-xs font-semibold"
-                : "border border-[#BBDBC9] bg-[#ECF5F0] text-[#2F6F4E] hover:bg-[#d8ece0]",
-            )}
-          >
-            <Check className="h-3 w-3" />
-            <span>Đã đến</span>
-            <span className="rounded-full bg-black/10 px-1.5 py-0.2 text-[10px]">
-              {pillCounts.checkedIn}
-            </span>
-          </button>
-        </div>
         </div>
 
         {/* Tier 3: Active Filter Summary & Reset Bar */}
@@ -1926,12 +1977,15 @@ export function GuestTable({
                           )}
                         </td>
 
-                        {/* Sent status badge (clickable toggle) */}
+                        {/* Sent status & view count badges */}
                         <td className="whitespace-nowrap px-3 py-3.5">
-                          <SentBadge
-                            isSent={isSent}
-                            onClick={() => toggleSentStatus(guest.id, guest.name)}
-                          />
+                          <div className="flex flex-col items-start gap-1">
+                            <SentBadge
+                              isSent={isSent}
+                              onClick={() => toggleSentStatus(guest.id, guest.name)}
+                            />
+                            <ViewCountBadge viewCount={guest.viewCount} />
+                          </div>
                         </td>
 
                         {/* RSVP & Table */}
@@ -2240,10 +2294,13 @@ export function GuestTable({
                       </div>
                     </div>
 
-                    <SentBadge
-                      isSent={isSent}
-                      onClick={() => toggleSentStatus(guest.id, guest.name)}
-                    />
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <SentBadge
+                        isSent={isSent}
+                        onClick={() => toggleSentStatus(guest.id, guest.name)}
+                      />
+                      <ViewCountBadge viewCount={guest.viewCount} />
+                    </div>
                   </div>
 
                   {/* Middle row: RSVP status, headcount, menu type */}

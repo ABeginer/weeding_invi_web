@@ -8,6 +8,8 @@ export interface WeddingDraft {
   templateId: string;
   groomName: string;
   brideName: string;
+  groomSaintName?: string;
+  brideSaintName?: string;
   date: string;
   quote: string;
   slug: string;
@@ -52,6 +54,8 @@ export function readWeddingDraft(templateSlug?: string): WeddingDraft | null {
       templateId: obj.templateId,
       groomName: obj.groomName,
       brideName: obj.brideName,
+      groomSaintName: typeof obj.groomSaintName === "string" ? obj.groomSaintName : undefined,
+      brideSaintName: typeof obj.brideSaintName === "string" ? obj.brideSaintName : undefined,
       date: obj.date,
       quote: typeof obj.quote === "string" ? obj.quote : "",
       slug: obj.slug,

@@ -141,7 +141,7 @@ export const POST = authRoute(async (req, user) => {
       return fail("Mẫu thiệp không hợp lệ.");
     }
     const meta = getTemplateMeta(parsed);
-    if (!meta || meta.isPlaceholder) {
+    if (!meta || meta.isPlaceholder || meta.isPrivate) {
       return fail("Mẫu thiệp này chưa sẵn sàng hoặc không tồn tại.");
     }
     if (meta.plan === "pro") {

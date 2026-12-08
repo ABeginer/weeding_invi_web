@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { toAbsoluteSiteUrl } from "@/config/site";
 import { FreeInviteLimit } from "@/components/invitation/FreeInviteLimit";
+import { FreeWatermarkBadge } from "@/components/invitation/FreeWatermarkBadge";
 import { GuestViewTracker } from "@/components/invitation/GuestViewTracker";
 import { InvitePageClient } from "@/components/invitation/InvitePageClient";
 import { TrialBadgePill } from "@/components/invitation/TrialBadgePill";
@@ -80,19 +81,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     getTemplateMeta(templateId)?.coverImage;
   const ogImageUrl = showGuestName && wedding?.guestName
     ? await (async () => {
-        const cleanCouple = coupleLabel.trim().slice(0, 80) || "Thiệp cưới online";
-        const cleanGuest = wedding.guestName.trim().slice(0, 60);
-        const cleanDate = dateLabel.trim().slice(0, 20);
-        const sig = await signOgInviteParams({
-          couple: cleanCouple,
-          guest: cleanGuest,
-          date: cleanDate,
-          style: "olive",
-        });
-        return toAbsoluteSiteUrl(
-          `/api/og/invite?couple=${encodeURIComponent(cleanCouple)}&guest=${encodeURIComponent(cleanGuest)}&date=${encodeURIComponent(cleanDate)}&style=olive&sig=${encodeURIComponent(sig)}`,
-        );
-      })()
+      const cleanCouple = coupleLabel.trim().slice(0, 80) || "Thiệp cưới online";
+      const cleanGuest = wedding.guestName.trim().slice(0, 60);
+      const cleanDate = dateLabel.trim().slice(0, 20);
+      const sig = await signOgInviteParams({
+        couple: cleanCouple,
+        guest: cleanGuest,
+        date: cleanDate,
+        style: "olive",
+      });
+      return toAbsoluteSiteUrl(
+        `/api/og/invite?couple=${encodeURIComponent(cleanCouple)}&guest=${encodeURIComponent(cleanGuest)}&date=${encodeURIComponent(cleanDate)}&style=olive&sig=${encodeURIComponent(sig)}`,
+      );
+    })()
     : rawOgImage
       ? toAbsoluteSiteUrl(rawOgImage)
       : undefined;
@@ -113,14 +114,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: pageUrl,
       images: ogImageUrl
         ? [
-            {
-              url: ogImageUrl,
-              width: 1200,
-              height: 630,
-              alt: title,
-              type: inferOgImageType(ogImageUrl),
-            },
-          ]
+          {
+            url: ogImageUrl,
+            width: 1200,
+            height: 630,
+            alt: title,
+            type: inferOgImageType(ogImageUrl),
+          },
+        ]
         : undefined,
     },
     twitter: {
@@ -138,11 +139,11 @@ export default async function PersonalInvitePage({ params }: PageProps) {
   const content = wedding?.content ?? createDefaultWeddingContent();
   const trialState = wedding ? getWeddingTrialState(wedding) : null;
 
-  // Thiệp thứ 2 (tách từ thiệp chính) chưa thanh toán phụ phí +39.000đ: khóa mềm cả link cá nhân
+  // Phòng vệ cho thiệp phụ cũ chưa được kích hoạt (thiệp phụ mới tạo tự động nhận plan "pro")
   if (wedding?.parentWeddingId && wedding.plan === "free") {
     return (
       <TrialSoftLockScreen
-        reason="time"
+        reason="second_pending"
         groomName={content.couple.groomName}
         brideName={content.couple.brideName}
       />
@@ -187,13 +188,14 @@ export default async function PersonalInvitePage({ params }: PageProps) {
   }
 
   const effectivePlan = trialState?.effectivePlan ?? wedding?.plan ?? "free";
-  const shouldTrackFreePersonalViews = Boolean(
-    wedding && (isExpiredTrial || (!trialState?.isTrial && wedding.plan === "free")),
-  );
+  const shouldTrackPersonalViews = Boolean(wedding);
   const trialPill =
     trialState?.mode === "trial_active" ? (
       <TrialBadgePill daysRemaining={trialState.daysRemaining} />
     ) : null;
+  const showFreeWatermark = Boolean(
+    wedding && wedding.plan === "free" && trialState?.mode !== "trial_active",
+  );
 
   const initialData = toTemplateData({
     templateId: wedding?.templateId ?? "vuon-o-liu",
@@ -206,25 +208,26 @@ export default async function PersonalInvitePage({ params }: PageProps) {
 
   const initialInvite = wedding
     ? {
-        name: wedding.guestName,
-        status: wedding.rsvpStatus,
-        plusOnes: wedding.plusOnes,
-        diet: wedding.diet,
-        songRequest: wedding.songRequest,
-        rideNeeded: wedding.rideNeeded,
-        tableNumber: wedding.tableNumber,
-        relationshipGroup: wedding.guestSalutation.relationshipGroup,
-        customPronounHost: wedding.guestSalutation.customPronounHost,
-        customPronounGuest: wedding.guestSalutation.customPronounGuest,
-        dietaryPreference: wedding.dietaryPreference,
-        events: wedding.events,
-      }
+      name: wedding.guestName,
+      status: wedding.rsvpStatus,
+      plusOnes: wedding.plusOnes,
+      diet: wedding.diet,
+      songRequest: wedding.songRequest,
+      rideNeeded: wedding.rideNeeded,
+      tableNumber: wedding.tableNumber,
+      relationshipGroup: wedding.guestSalutation.relationshipGroup,
+      customPronounHost: wedding.guestSalutation.customPronounHost,
+      customPronounGuest: wedding.guestSalutation.customPronounGuest,
+      dietaryPreference: wedding.dietaryPreference,
+      events: wedding.events,
+    }
     : null;
 
   return (
     <>
       {trialPill}
-      {shouldTrackFreePersonalViews && <GuestViewTracker slug={slug} />}
+      {showFreeWatermark && <FreeWatermarkBadge />}
+      {shouldTrackPersonalViews && <GuestViewTracker slug={slug} />}
       <InvitePageClient
         slug={slug}
         weddingSlug={wedding?.slug}

@@ -1,0 +1,189 @@
+{
+  "slug": "chot-mam-tiec",
+  "baseUrl": "https://inviwedd.date",
+  "outFile": "output/chot-mam-tiec-v3.mp4",
+  "ttsProvider": "auto",
+  "voice": "vi-VN-HoaiMyNeural",
+  "rate": "+5%",
+  "whisperModel": "small",
+  "bgm": "assets/bgm/gentle-wedding-bgm.mp3",
+  "bgmVolume": 0.12,
+  "bgmDelaySec": 5.2,
+  "hookHtml": ".agents/skills/inviwedd-auto-reels/templates/hook-canh-bao-mam-tiec.html",
+  "hookDuration": 5.2,
+  "ctaDuration": 3.8,
+  "fadeDuration": 0.12,
+  "scriptCues": [
+    {
+      "display": "Đặt dư 3 mâm tiệc cưới",
+      "speech": "Đặt dư ba mâm tiệc cưới"
+    },
+    {
+      "display": "là bay ngay 15 triệu!",
+      "speech": "là bay ngay mười lăm triệu!"
+    },
+    {
+      "display": "Nhưng đặt thiếu mâm",
+      "speech": "Nhưng đặt thiếu mâm"
+    },
+    {
+      "display": "thì lại mất mặt với khách.",
+      "speech": "thì lại mất mặt với khách."
+    },
+    {
+      "display": "Đừng đoán mò số khách nữa.",
+      "speech": "Đừng đoán mò số khách nữa."
+    },
+    {
+      "display": "Với thiệp cưới Inviwedd,",
+      "speech": "Với thiệp cưới In-vai-uét,"
+    },
+    {
+      "display": "khách chỉ cần một chạm",
+      "speech": "khách chỉ cần một chạm"
+    },
+    {
+      "display": "để xác nhận đi hay bận.",
+      "speech": "để xác nhận đi hay bận."
+    },
+    {
+      "display": "Hệ thống tự động thống kê",
+      "speech": "Hệ thống tự động thống kê"
+    },
+    {
+      "display": "bao nhiêu người chắc chắn đến,",
+      "speech": "bao nhiêu người chắc chắn đến,"
+    },
+    {
+      "display": "bao nhiêu suất ăn mặn,",
+      "speech": "bao nhiêu suất ăn mặn,"
+    },
+    {
+      "display": "bao nhiêu suất ăn chay.",
+      "speech": "bao nhiêu suất ăn chay."
+    },
+    {
+      "display": "Chốt mâm với nhà hàng",
+      "speech": "Chốt mâm với nhà hàng"
+    },
+    {
+      "display": "chuẩn đến từng ghế ngồi!",
+      "speech": "chuẩn đến từng ghế ngồi!"
+    },
+    {
+      "display": "Tạo thiệp thử miễn phí",
+      "speech": "Tạo thiệp thử miễn phí"
+    },
+    {
+      "display": "ngay tại Inviwedd nhé!",
+      "speech": "ngay tại In-vai-uét nhé!"
+    }
+  ],
+  "cta": {
+    "eyebrow": "CHỐT MÂM TIỆC CHUẨN XÁC",
+    "titleTop": "Tạo thiệp thử miễn phí",
+    "titleHighlight": "tại inviwedd.date",
+    "pillUrl": "inviwedd.date",
+    "badges": "Báo đi hay bận 1 chạm · Thống kê mặn chay tự động"
+  },
+  "scenes": [
+    {
+      "action": "goto",
+      "path": "/mau/net-ve-chung-doi?embed=1",
+      "waitMs": 250
+    },
+    {
+      "action": "tap",
+      "selector": "[data-cover-open=\"true\"]",
+      "pauseBeforeMs": 200,
+      "pauseAfterMs": 1680
+    },
+    {
+      "action": "wait",
+      "ms": 600
+    },
+    {
+      "action": "smoothScroll",
+      "deltaY": 1450,
+      "durationMs": 1300,
+      "pauseAfterMs": 60
+    },
+    {
+      "action": "isolateCard",
+      "selector": "section#rsvp",
+      "background": "#FAF7F2",
+      "padding": "20px 20px 180px",
+      "scale": 0.94,
+      "shadow": false,
+      "clearSelfBg": true,
+      "pauseAfterMs": 220
+    },
+    {
+      "action": "tap",
+      "selector": "button:has-text(\"Tôi sẽ tham dự\")",
+      "pauseBeforeMs": 240,
+      "pauseAfterMs": 260
+    },
+    {
+      "action": "enableDietToggle"
+    },
+    {
+      "action": "tap",
+      "selector": "button:has-text(\"Chay\")",
+      "pauseBeforeMs": 240,
+      "pauseAfterMs": 550
+    },
+    {
+      "action": "goto",
+      "path": "/",
+      "waitUntil": "domcontentloaded",
+      "waitForSelector": "h3:has-text(\"Quản lý phản hồi tức thì\")",
+      "waitMs": 100
+    },
+    {
+      "action": "replaceText",
+      "from": "RSVP",
+      "to": "phản hồi"
+    },
+    {
+      "action": "isolateCard",
+      "selector": "div.rounded-3xl:has(h3:has-text(\"Quản lý phản hồi tức thì\"))",
+      "background": "#FAF7F2",
+      "padding": "24px 26px 190px",
+      "scale": 1.03,
+      "shadow": false,
+      "pauseAfterMs": 320
+    },
+    {
+      "action": "highlight",
+      "selector": "div:has(> div > span:has-text(\"Đã xác nhận tham dự\"))",
+      "durationMs": 1650,
+      "scale": 1.03,
+      "color": "#8B1E24",
+      "editorial": true,
+      "showCursor": false
+    },
+    {
+      "action": "highlight",
+      "selector": "div.rounded-2xl:has(span:has-text(\"Thực đơn mặn\"))",
+      "durationMs": 1400,
+      "scale": 1.03,
+      "color": "#8B1E24",
+      "editorial": true,
+      "showCursor": false
+    },
+    {
+      "action": "highlight",
+      "selector": "div.rounded-2xl:has(span:has-text(\"Thực đơn chay\"))",
+      "durationMs": 1750,
+      "scale": 1.03,
+      "color": "#8B1E24",
+      "editorial": true,
+      "showCursor": false
+    },
+    {
+      "action": "wait",
+      "ms": 3100
+    }
+  ]
+}

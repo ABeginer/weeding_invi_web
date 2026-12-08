@@ -1,7 +1,7 @@
 const DEFAULT_FALLBACK_RETURN_TO = "/dashboard";
 
 export function isEmailOtpEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_AUTH0_EMAIL_OTP_ENABLED === "true";
+  return process.env.NEXT_PUBLIC_AUTH0_EMAIL_OTP_ENABLED !== "false";
 }
 
 /**

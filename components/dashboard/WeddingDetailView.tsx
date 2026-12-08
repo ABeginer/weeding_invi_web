@@ -281,8 +281,8 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
         showToast("Đã mở thiệp thứ 2 của bạn.", "info");
         router.push(`/dashboard/weddings/${res.wedding.id}`);
       } else {
-        showToast("Đã tạo thiệp thứ 2! Hãy thanh toán 39.000đ để kích hoạt.", "success");
-        router.push(`/dashboard/weddings/${res.wedding.id}?upgrade=second`);
+        showToast("Đã tạo & kích hoạt miễn phí thiệp thứ 2! Bạn có thể chỉnh sửa và gửi ngay.", "success");
+        router.push(`/dashboard/weddings/${res.wedding.id}`);
       }
     } catch (err) {
       showToast(
@@ -697,16 +697,33 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
             {wedding.plan !== "vip" && !getWeddingTrialState(wedding).isTrial && (
               <button
                 type="button"
-                onClick={() => {
+                disabled={cloningSecond}
+                onClick={async () => {
+                  if (wedding.parentWeddingId && wedding.plan === "free") {
+                    setCloningSecond(true);
+                    try {
+                      await cloneSecondWedding(wedding.parentWeddingId);
+                      showToast("Đã kích hoạt miễn phí thiệp thứ 2!", "success");
+                      await loadWedding();
+                    } catch (err) {
+                      showToast(
+                        err instanceof Error ? err.message : "Không thể kích hoạt thiệp thứ 2 lúc này.",
+                        "error",
+                      );
+                    } finally {
+                      setCloningSecond(false);
+                    }
+                    return;
+                  }
                   setUpgradeTargetPlan(wedding.plan === "free" ? "pro" : "vip");
                   setUpgradeModalOpen(true);
                 }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#B89B72]/50 bg-[#F4EFEA] px-3 py-0.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#FAF8F5]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#B89B72]/50 bg-[#F4EFEA] px-3 py-0.5 text-xs font-semibold text-[#7A1C24] transition hover:bg-[#FAF8F5] disabled:opacity-60"
               >
                 <Crown className="h-3.5 w-3.5 text-[#B89B72]" aria-hidden="true" />
                 <span>
                   {wedding.parentWeddingId && wedding.plan === "free"
-                    ? "Kích hoạt thiệp thứ 2 (39.000đ)"
+                    ? "Kích hoạt miễn phí thiệp thứ 2"
                     : `Nâng cấp ${wedding.plan === "free" ? "Standard / Pro" : "lên Pro"}`}
                 </span>
               </button>
@@ -822,7 +839,7 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
                       <span>
                         {cloningSecond
                           ? "Đang tạo thiệp thứ 2..."
-                          : "Tách thiệp Nhà Gái / Nhà Trai (+39k)"}
+                          : "Tạo thiệp thứ 2 miễn phí (Nhà Trai / Nhà Gái)"}
                       </span>
                     </button>
                   )
@@ -1401,18 +1418,18 @@ export function WeddingDetailView({ weddingId }: WeddingDetailViewProps) {
         </div>
       </Dialog>
 
-      {/* Hộp thoại xác nhận tách thiệp Nhà Gái / Nhà Trai (+39.000đ) */}
+      {/* Hộp thoại xác nhận tạo thiệp thứ 2 miễn phí (Nhà Trai / Nhà Gái) */}
       <Dialog
         open={cloneConfirmOpen}
         onClose={() => !cloningSecond && setCloneConfirmOpen(false)}
-        title="Tách thiệp Nhà Gái / Nhà Trai (+39.000đ)"
+        title="Tạo thiệp thứ 2 miễn phí (Nhà Trai / Nhà Gái)"
         description="Hệ thống sẽ tạo thêm một thiệp độc lập với đường dẫn riêng để bạn gửi riêng cho khách nhà gái / nhà trai."
       >
         <div className="space-y-3 text-xs leading-relaxed text-fg-muted">
           <ul className="list-disc space-y-1.5 pl-4 text-fg">
             <li>Sao chép sẵn mẫu thiệp, ảnh cưới, lời mời và tự động đảo thứ tự hiển thị Nhà Trai ↔ Nhà Gái.</li>
             <li>Danh sách khách mời, lời chúc và sổ mừng sẽ bắt đầu mới hoàn toàn (không lẫn với thiệp 1).</li>
-            <li>Sau khi tạo, bạn chỉ cần thanh toán <strong>39.000đ</strong> (1 lần duy nhất) để kích hoạt đầy đủ tính năng ngang gói hiện tại.</li>
+            <li><strong>Hoàn toàn miễn phí</strong> trong gói Standard — thiệp thứ 2 được kích hoạt ngay để bạn chỉnh sửa và gửi cho khách.</li>
           </ul>
           <div className="flex justify-end gap-2 pt-2">
             <Button

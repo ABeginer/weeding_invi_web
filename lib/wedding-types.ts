@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  CUSTOM_HEX_COLOR_RE,
+  isSafeMonogramUrl,
+  type WeddingCustomTheme,
+} from "./custom-theme.ts";
+
+export type { WeddingCustomTheme };
 
 export type WeddingPlan = "free" | "pro" | "vip";
 export type PhotoKind = "banner" | "couple" | "gallery" | "og" | "gift" | "album";
@@ -45,6 +52,8 @@ export type WeddingContent = {
   couple: {
     groomName: string;
     brideName: string;
+    groomSaintName?: string;
+    brideSaintName?: string;
     groomTitle?: string;
     brideTitle?: string;
     groomFullName: string;
@@ -100,6 +109,8 @@ export type WeddingContent = {
   showPreWeddingVideo?: boolean;
   /** Gửi email thông báo qua Resend khi có khách xác nhận RSVP. */
   notifyRsvpEmail?: boolean;
+  /** Tùy chỉnh màu sắc, font chữ, monogram riêng cho cặp đôi. */
+  customTheme?: WeddingCustomTheme;
 };
 
 export type WeddingEvent = {
@@ -138,6 +149,8 @@ export type TemplateData = {
   couple: {
     groomName: string;
     brideName: string;
+    groomSaintName?: string;
+    brideSaintName?: string;
     groomTitle: string;
     brideTitle: string;
     groomFullName: string;
@@ -178,6 +191,7 @@ export type TemplateData = {
   mealMode: "meat" | "veg" | "both";
   preWeddingVideoUrl?: string | null;
   showPreWeddingVideo?: boolean;
+  customTheme?: WeddingCustomTheme;
   music: {
     src: string;
     title: string;
@@ -347,6 +361,8 @@ export const weddingContentInputSchema = z.object({
       .string()
       .trim()
       .max(NAME_MAX_LENGTH, `Họ tên đầy đủ cô dâu tối đa ${NAME_MAX_LENGTH} ký tự.`),
+    groomSaintName: z.string().trim().max(40).optional(),
+    brideSaintName: z.string().trim().max(40).optional(),
     groomTitle: z.string().trim().max(40).optional(),
     brideTitle: z.string().trim().max(40).optional(),
     groomParents: z
@@ -473,6 +489,35 @@ export const weddingContentInputSchema = z.object({
     .or(z.literal("")),
   showPreWeddingVideo: z.boolean().optional(),
   notifyRsvpEmail: z.boolean().optional(),
+  customTheme: z
+    .object({
+      primaryColor: z
+        .string()
+        .trim()
+        .regex(CUSTOM_HEX_COLOR_RE)
+        .optional(),
+      accentColor: z
+        .string()
+        .trim()
+        .regex(CUSTOM_HEX_COLOR_RE)
+        .optional(),
+      bgColor: z
+        .string()
+        .trim()
+        .regex(CUSTOM_HEX_COLOR_RE)
+        .optional(),
+      fontFamily: z.string().trim().max(80).optional(),
+      monogramUrl: z
+        .string()
+        .trim()
+        .max(500)
+        .refine(
+          (val) => isSafeMonogramUrl(val),
+          "URL monogram không hợp lệ hoặc không an toàn.",
+        )
+        .optional(),
+    })
+    .optional(),
 });
 
 export const weddingContentPatchSchema = z.object({

@@ -87,7 +87,7 @@ export const GET = route(
       return fail("Link không hợp lệ.", 404);
     }
     if (weddingCheck.parent_wedding_id && weddingCheck.plan === "free") {
-      return fail("Thiệp thứ 2 cần kích hoạt phụ phí 39.000đ để mở cho khách mời.", 403);
+      return fail("Thiệp thứ 2 chưa được kích hoạt. Vui lòng mở lại từ trang quản trị thiệp chính.", 403);
     }
 
     return json(

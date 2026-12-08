@@ -336,8 +336,8 @@ export default function YenChiMauDonTemplate({
   return (
     <div
       className={cn(
-        "relative w-full min-h-screen text-[#3D151C] antialiased select-none overflow-x-hidden",
-        !coverGone ? (contained ? "h-full overflow-hidden" : "h-screen-dvh max-h-full overflow-hidden") : ""
+        "relative w-full text-[#3D151C] antialiased select-none overflow-x-hidden",
+        !coverGone ? (contained ? "h-full overflow-hidden" : "h-screen-dvh max-h-full overflow-hidden") : "min-h-screen-dvh"
       )}
       style={{
         backgroundColor: IVORY_BG,

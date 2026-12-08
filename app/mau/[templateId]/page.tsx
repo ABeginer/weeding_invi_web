@@ -9,7 +9,7 @@ import { getTemplateMeta, TEMPLATE_REGISTRY } from "@/templates/registry";
 export const dynamic = "force-static";
 
 export function generateStaticParams() {
-  return TEMPLATE_REGISTRY.filter((t) => !t.isPlaceholder).map((t) => ({
+  return TEMPLATE_REGISTRY.filter((t) => !t.isPlaceholder && !t.isPrivate).map((t) => ({
     templateId: t.id,
   }));
 }
@@ -22,17 +22,45 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { templateId } = await params;
   const tpl = getTemplateMeta(templateId);
 
-  if (!tpl) {
+  if (!tpl || tpl.isPrivate) {
     return {
-      title: `Không tìm thấy mẫu | ${SITE_NAME}`,
+      title: "Không tìm thấy mẫu",
       robots: { index: false, follow: false },
     };
   }
 
+  const pageTitle = `Mẫu thiệp cưới ${tpl.name}`;
+  const ogImage = tpl.previewImage || "/images/og-cover.png";
+  const ogImageType = ogImage.endsWith(".webp")
+    ? "image/webp"
+    : ogImage.endsWith(".jpg") || ogImage.endsWith(".jpeg")
+      ? "image/jpeg"
+      : "image/png";
+
   return {
-    title: `Mẫu ${tpl.name} | ${SITE_NAME}`,
+    title: pageTitle,
     description: tpl.description,
     robots: { index: false, follow: false },
+    openGraph: {
+      title: `${pageTitle} | ${SITE_NAME}`,
+      description: tpl.description,
+      type: "website",
+      locale: "vi_VN",
+      siteName: SITE_NAME,
+      images: [
+        {
+          url: ogImage,
+          alt: pageTitle,
+          type: ogImageType,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${pageTitle} | ${SITE_NAME}`,
+      description: tpl.description,
+      images: [ogImage],
+    },
   };
 }
 
@@ -40,7 +68,7 @@ export default async function TemplateDemoPage({ params }: PageProps) {
   const { templateId } = await params;
   const tpl = getTemplateMeta(templateId);
 
-  if (!tpl) {
+  if (!tpl || tpl.isPrivate) {
     notFound();
   }
 

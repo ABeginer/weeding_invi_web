@@ -12,6 +12,8 @@ interface OrderListRow {
   wedding_id: string;
   user_id: string;
   referral_code?: string | null;
+  include_concierge?: boolean | null;
+  concierge_fee_vnd?: number | null;
   paid_at: string | null;
   created_at: string;
 }
@@ -25,11 +27,11 @@ export const GET = opsRoute(async (req: Request) => {
 
   const client = db();
 
-  const buildBaseQuery = (withReferral: boolean) => {
-    const query = withReferral
+  const buildBaseQuery = (withOptionalCols: boolean) => {
+    const query = withOptionalCols
       ? client
           .from("orders")
-          .select("id, code, plan, amount_vnd, status, wedding_id, user_id, referral_code, paid_at, created_at")
+          .select("id, code, plan, amount_vnd, status, wedding_id, user_id, referral_code, include_concierge, concierge_fee_vnd, paid_at, created_at")
           .order("created_at", { ascending: false })
       : client
           .from("orders")
@@ -80,6 +82,8 @@ export const GET = opsRoute(async (req: Request) => {
     weddingId: o.wedding_id,
     ownerEmail: emailMap[o.user_id] || "",
     referralCode: o.referral_code ?? null,
+    includeConcierge: Boolean(o.include_concierge),
+    conciergeFee: Number(o.concierge_fee_vnd ?? 0),
     createdAt: o.created_at,
     paidAt: o.paid_at,
   }));

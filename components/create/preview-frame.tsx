@@ -9,6 +9,8 @@ interface PreviewState {
   templateId: string;
   groom: string;
   bride: string;
+  groomSaintName?: string;
+  brideSaintName?: string;
   date: string;
   quote: string;
   opened: boolean;
@@ -51,6 +53,8 @@ export function PreviewFrame({
     templateId,
     groom,
     bride,
+    groomSaintName: "",
+    brideSaintName: "",
     date,
     quote,
     opened: initialOpened,
@@ -104,6 +108,14 @@ export function PreviewFrame({
         templateId: cleanString(payload.templateId, 40, previous.templateId),
         groom: cleanString(payload.groom, 40, previous.groom),
         bride: cleanString(payload.bride, 40, previous.bride),
+        groomSaintName:
+          typeof payload.groomSaintName === "string"
+            ? payload.groomSaintName.slice(0, 40)
+            : previous.groomSaintName,
+        brideSaintName:
+          typeof payload.brideSaintName === "string"
+            ? payload.brideSaintName.slice(0, 40)
+            : previous.brideSaintName,
         date: cleanString(payload.date, 40, previous.date),
         quote: cleanString(payload.quote, 200, previous.quote),
         opened:
@@ -189,6 +201,8 @@ export function PreviewFrame({
         couple: {
           groomName: state.groom || "Chú rể",
           brideName: state.bride || "Cô dâu",
+          groomSaintName: state.groomSaintName || undefined,
+          brideSaintName: state.brideSaintName || undefined,
           groomFullName: "",
           brideFullName: "",
           groomParents: state.groomParents || "",
@@ -246,12 +260,14 @@ export function PreviewFrame({
     state.bank,
     state.bride,
     state.brideParents,
+    state.brideSaintName,
     state.coverPhotoUrl,
     state.date,
     state.eventAddress,
     state.eventLocation,
     state.groom,
     state.groomParents,
+    state.groomSaintName,
     state.mapUrl,
     state.musicTrack,
     state.quote,

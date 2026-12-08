@@ -43,6 +43,9 @@ const CATEGORY_TABS: { id: "all" | TemplateCategory; label: string }[] = [
   { id: "all", label: "Tất cả" },
   { id: "k-minimalist", label: "K-Minimalist" },
   { id: "scrapbook", label: "Scrapbook" },
+  { id: "editorial-print", label: "Ấn Phẩm Độc Bản" },
+  { id: "minimal-typo", label: "Nét Chữ Tinh Giản" },
+  { id: "catholic", label: "Thánh Lễ Công Giáo" },
   { id: "hongkong", label: "Hongkong" },
   { id: "traditional", label: "Truyền thống" },
   { id: "romantic", label: "Lãng mạn" },
@@ -324,6 +327,12 @@ export function TemplateGridBrowser({
           if (category === "k-minimalist" && !haystack.includes("k-minimalist"))
             return false;
           if (category === "scrapbook" && !haystack.includes("scrapbook"))
+            return false;
+          if (category === "editorial-print" && !haystack.includes("ấn phẩm độc bản"))
+            return false;
+          if (category === "minimal-typo" && !haystack.includes("nét chữ tinh giản"))
+            return false;
+          if (category === "catholic" && !haystack.includes("công giáo"))
             return false;
         }
       }
