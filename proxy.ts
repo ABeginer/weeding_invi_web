@@ -5,6 +5,38 @@ import { isEmbeddedInAppBrowser } from "@/lib/export-boarding-pass";
 
 const ALLOWED_AUTH_CONNECTIONS = new Set(["email", "google-oauth2"]);
 
+const PRIVATE_NO_STORE_PREFIXES = [
+  "/share/",
+  "/led/",
+  "/api/share/",
+  "/dashboard",
+  "/ops",
+] as const;
+
+function applyPrivateNoStoreHeaders(res: NextResponse, pathname: string): NextResponse {
+  if (
+    PRIVATE_NO_STORE_PREFIXES.some(
+      (prefix) => pathname === prefix.replace(/\/$/, "") || pathname.startsWith(prefix),
+    )
+  ) {
+    res.headers.set(
+      "Cache-Control",
+      "private, no-store, no-cache, max-age=0, must-revalidate",
+    );
+    res.headers.set("CDN-Cache-Control", "no-store");
+    res.headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+    res.headers.set("Pragma", "no-cache");
+    res.headers.set("Expires", "0");
+    const existingVary = res.headers.get("Vary");
+    if (!existingVary) {
+      res.headers.set("Vary", "Cookie");
+    } else if (!existingVary.toLowerCase().includes("cookie")) {
+      res.headers.set("Vary", `${existingVary}, Cookie`);
+    }
+  }
+  return res;
+}
+
 export async function proxy(request: NextRequest) {
   // 1. Production domain 301 Permanent Redirect (workers.dev -> https://inviwedd.date)
   const host = request.headers.get("host") || request.nextUrl.hostname;
@@ -74,10 +106,10 @@ export async function proxy(request: NextRequest) {
       );
       return NextResponse.redirect(new URL(loginHref, request.url));
     }
-    return auth0.middleware(request);
+    return applyPrivateNoStoreHeaders(await auth0.middleware(request), pathname);
   }
 
-  return NextResponse.next();
+  return applyPrivateNoStoreHeaders(NextResponse.next(), pathname);
 }
 
 export const config = {

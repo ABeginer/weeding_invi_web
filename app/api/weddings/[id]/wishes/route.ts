@@ -1,13 +1,13 @@
 import { authRoute, fail, json, readBody } from "@/lib/server/http";
 import { toWish, type WishRow } from "@/lib/server/mappers";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding, getReadableWedding } from "@/lib/server/weddings";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getReadableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const { data, error } = await db()
@@ -24,7 +24,7 @@ export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
 /** Duyệt / bỏ duyệt một lời chúc để hiện lên thiệp. */
 export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const body = await readBody(req);
@@ -51,7 +51,7 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
  */
 export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const body = await readBody(req);
@@ -80,8 +80,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   const { error: contentError } = await client
     .from("weddings")
     .update({ content: nextContent, updated_at: new Date().toISOString() })
-    .eq("id", wedding.id)
-    .eq("owner_id", user.id);
+    .eq("id", wedding.id);
   if (contentError) throw contentError;
 
   return json({ mode: action, approvedCount });
@@ -92,7 +91,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Xoá lời chúc (1 hoặc nhiều) — dùng để dọn lời chúc ác ý. */
 export const DELETE = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const body = await readBody(req);

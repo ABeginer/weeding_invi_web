@@ -266,7 +266,13 @@ export function BulkImportDialog({
   const handleCopyItem = async (guest: Guest, kind: "link" | "invite") => {
     const link = buildGuestLink(guest.slug);
     const text =
-      kind === "invite" ? buildInviteShareMessage(guest.name, link) : link;
+      kind === "invite"
+        ? buildInviteShareMessage(guest.name, link, {
+            relationshipGroup: guest.relationshipGroup,
+            customPronounHost: guest.customPronounHost,
+            customPronounGuest: guest.customPronounGuest,
+          })
+        : link;
     await copyText(text);
     const key = `${kind}:${guest.id}`;
     setCopiedKey(key);
@@ -281,6 +287,51 @@ export function BulkImportDialog({
     }, 1800);
   };
 
+  const dialogFooter =
+    step === "input" ? (
+      <div className="flex flex-wrap justify-end gap-2.5">
+        <Button variant="outline" onClick={onClose}>
+          Hủy
+        </Button>
+        <Button
+          variant="primary"
+          onClick={handleGoPreview}
+          disabled={parsed.items.length === 0}
+        >
+          Tiếp tục: Xem trước &amp; Gán vai vế ({parsed.validItems.length})
+        </Button>
+      </div>
+    ) : step === "preview" ? (
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <Button
+          variant="outline"
+          onClick={() => setStep("input")}
+          disabled={submitting}
+        >
+          Quay lại sửa danh sách
+        </Button>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={onClose} disabled={submitting}>
+            Hủy
+          </Button>
+          <Button
+            variant="primary"
+            loading={submitting}
+            disabled={exceedsLimit || validItems.length === 0}
+            onClick={handleConfirmImport}
+          >
+            Xác nhận thêm {validItems.length} khách
+          </Button>
+        </div>
+      </div>
+    ) : (
+      <div className="flex justify-end">
+        <Button variant="primary" onClick={onClose}>
+          Hoàn tất
+        </Button>
+      </div>
+    );
+
   return (
     <Dialog
       open={open}
@@ -293,6 +344,7 @@ export function BulkImportDialog({
             ? `Xem trước và gán vai vế hàng loạt cho danh sách khách mời.`
             : `Đã tạo ${createdGuests.length} khách mời kèm link riêng và mẫu lời mời sẵn.`
       }
+      footer={dialogFooter}
       className="max-w-2xl"
     >
       {/* STEP 1: INPUT */}
@@ -438,19 +490,6 @@ export function BulkImportDialog({
               parsed.items.length > 0 ? ` · Hợp lệ: ${parsed.validItems.length}` : ""
             }${parsed.blankSkipped > 0 ? ` · Bỏ qua ${parsed.blankSkipped} dòng trống` : ""}.`}
           />
-
-          <div className="flex justify-end gap-2.5 pt-2">
-            <Button variant="outline" onClick={onClose}>
-              Hủy
-            </Button>
-            <Button
-              variant="primary"
-              onClick={handleGoPreview}
-              disabled={parsed.items.length === 0}
-            >
-              Tiếp tục: Xem trước &amp; Gán vai vế ({parsed.validItems.length})
-            </Button>
-          </div>
         </div>
       )}
 
@@ -488,7 +527,7 @@ export function BulkImportDialog({
               <select
                 value={bulkRole}
                 onChange={(e) => setBulkRole(e.target.value as RelationshipGroup)}
-                className="h-8 rounded-lg border border-[#E8E2D9] bg-[#FAF8F5] px-2.5 text-xs font-medium text-[#1F1D1A] focus:border-[#7A1C24] focus:outline-none"
+                className="h-9 rounded-lg border border-[#E8E2D9] bg-[#FAF8F5] px-2.5 text-base font-medium text-[#1F1D1A] focus:border-[#7A1C24] focus:outline-none sm:h-8 sm:text-xs"
               >
                 {ROLE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -531,8 +570,8 @@ export function BulkImportDialog({
           )}
 
           {/* Table Container */}
-          <div className="max-h-72 overflow-y-auto rounded-xl border border-[#E8E2D9] bg-white">
-            <table className="w-full text-left text-xs">
+          <div className="max-h-72 overflow-x-auto overflow-y-auto rounded-xl border border-[#E8E2D9] bg-white">
+            <table className="w-full min-w-[560px] text-left text-xs">
               <thead className="sticky top-0 border-b border-[#E8E2D9] bg-[#FAF8F5] text-[#6B655E]">
                 <tr>
                   <th className="w-9 px-3 py-2.5">
@@ -550,7 +589,13 @@ export function BulkImportDialog({
                   <th className="w-8 py-2.5 pr-2 font-medium">STT</th>
                   <th className="py-2.5 px-2 font-medium">Tên khách mời</th>
                   <th className="py-2.5 px-2 font-medium">Vai vế (Xưng hô)</th>
-                  <th className="py-2.5 px-2 font-medium">Số bàn</th>
+                  {plan === "vip" ? (
+                    <th className="py-2.5 px-2 font-medium">Số bàn</th>
+                  ) : (
+                    <th className="py-2.5 px-2 font-medium text-[#8A6D3B]">
+                      Số bàn <span className="font-normal">(Gói Pro)</span>
+                    </th>
+                  )}
                   <th className="w-9 py-2.5 pr-3 text-right"></th>
                 </tr>
               </thead>
@@ -625,7 +670,7 @@ export function BulkImportDialog({
                               ),
                             );
                           }}
-                          className="h-7 w-full max-w-[170px] rounded-md border border-[#E8E2D9] bg-white px-2 text-[11px] text-[#1F1D1A] focus:border-[#7A1C24] focus:outline-none disabled:opacity-40"
+                          className="h-8 w-full max-w-[170px] rounded-md border border-[#E8E2D9] bg-white px-2 text-base text-[#1F1D1A] focus:border-[#7A1C24] focus:outline-none disabled:opacity-40 lg:h-7 lg:text-[11px]"
                         >
                           <option value="">Chưa chọn vai vế</option>
                           {ROLE_OPTIONS.map((opt) => (
@@ -636,23 +681,32 @@ export function BulkImportDialog({
                         </select>
                       </td>
                       <td className="py-2 px-2">
-                        <input
-                          type="text"
-                          value={item.tableNumber ?? ""}
-                          placeholder="Số bàn..."
-                          disabled={isDup || item.isTooLong}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setItems((prev) =>
-                              prev.map((i) =>
-                                i.id === item.id
-                                  ? { ...i, tableNumber: val.trim() || null }
-                                  : i,
-                              ),
-                            );
-                          }}
-                          className="h-7 w-20 rounded-md border border-[#E8E2D9] bg-white px-2 text-[11px] text-[#1F1D1A] focus:border-[#7A1C24] focus:outline-none disabled:opacity-40"
-                        />
+                        {plan === "vip" ? (
+                          <input
+                            type="text"
+                            value={item.tableNumber ?? ""}
+                            placeholder="Số bàn..."
+                            disabled={isDup || item.isTooLong}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setItems((prev) =>
+                                prev.map((i) =>
+                                  i.id === item.id
+                                    ? { ...i, tableNumber: val.trim() || null }
+                                    : i,
+                                ),
+                              );
+                            }}
+                            className="h-8 w-20 rounded-md border border-[#E8E2D9] bg-white px-2 text-base text-[#1F1D1A] focus:border-[#7A1C24] focus:outline-none disabled:opacity-40 lg:h-7 lg:text-[11px]"
+                          />
+                        ) : (
+                          <span
+                            title="Tính năng xếp bàn chỉ khả dụng ở gói Pro"
+                            className="inline-block whitespace-nowrap rounded-md border border-dashed border-[#B89B72]/50 bg-[#FAF8F5] px-2 py-1 text-[10px] text-[#8A6D3B]"
+                          >
+                            Chỉ ở gói Pro
+                          </span>
+                        )}
                       </td>
                       <td className="py-2 pr-3 text-right">
                         <button
@@ -676,30 +730,6 @@ export function BulkImportDialog({
               {error}
             </p>
           )}
-
-          {/* Action buttons */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#E8E2D9]">
-            <Button
-              variant="outline"
-              onClick={() => setStep("input")}
-              disabled={submitting}
-            >
-              Quay lại sửa danh sách
-            </Button>
-            <div className="flex gap-2">
-              <Button variant="ghost" onClick={onClose} disabled={submitting}>
-                Hủy
-              </Button>
-              <Button
-                variant="primary"
-                loading={submitting}
-                disabled={exceedsLimit || validItems.length === 0}
-                onClick={handleConfirmImport}
-              >
-                Xác nhận thêm {validItems.length} khách
-              </Button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -755,12 +785,6 @@ export function BulkImportDialog({
                 </div>
               );
             })}
-          </div>
-
-          <div className="flex justify-end">
-            <Button variant="primary" onClick={onClose}>
-              Hoàn tất
-            </Button>
           </div>
         </div>
       )}

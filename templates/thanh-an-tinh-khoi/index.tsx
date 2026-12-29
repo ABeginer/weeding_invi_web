@@ -60,9 +60,9 @@ const SAND_GOLD = "#B39B74";
 const NUMERAL_LIGHT = "#D9D2C5";
 const MUTED_GRAY = "#6C6A64";
 
-const TITLE_FONT = "var(--font-cormorant), Georgia, serif";
-const GALLERY_SANS = "var(--font-montserrat), system-ui, sans-serif";
-const BODY_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const GALLERY_SANS = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_STORY: Array<{ year?: string; title: string; content: string }> = [
   {
@@ -83,7 +83,7 @@ const DEFAULT_STORY: Array<{ year?: string; title: string; content: string }> = 
   {
     year: "2027",
     title: "Tạ Ơn Hồng Ân",
-    content: "Trân trọng kính mời quý khách đến tham dự Thành lễ và nâng ly chúc mừng cùng hai gia đình.",
+    content: "Trân trọng kính mời quý khách đến tham dự Thánh lễ và nâng ly chúc mừng cùng hai gia đình.",
   },
 ];
 
@@ -153,10 +153,11 @@ function CottonHeroFrame({
   highPriority: boolean;
 }) {
   const nameClassName =
-    "mt-5 text-[42px] font-light italic leading-[1.06] sm:text-[50px]";
+    "mt-5 px-2 text-[40px] font-normal leading-[1.25] sm:text-[48px]";
   const nameStyle: React.CSSProperties = {
-    fontFamily: TITLE_FONT,
+    fontFamily: 'var(--font-great-vibes), "Great Vibes", cursive',
     color: GALLERY_INK,
+    fontSynthesis: "none",
   };
 
   return (
@@ -461,7 +462,7 @@ export function ThanhAnTinhKhoiTemplate({
     () =>
       getVisibleEventsForGuest(data.events, null, {
         date: data.date,
-        title: "Thành Lễ",
+        title: "Thánh Lễ",
         venueName: "Nhà Thờ Chính Tòa",
         venueAddress: "TP. Hồ Chí Minh",
       }),
@@ -526,7 +527,7 @@ export function ThanhAnTinhKhoiTemplate({
   const googleCalUrl = React.useMemo(
     () =>
       buildGoogleCalendarUrl({
-        title: `Thành Lễ ${couplePlain}`,
+        title: `Thánh Lễ ${couplePlain}`,
         eventDateStr: calendarExportEvent?.startsAt || eventDateStr,
         details: data.quote,
         location: calendarExportEvent?.venueName
@@ -576,7 +577,7 @@ export function ThanhAnTinhKhoiTemplate({
     const parts = formatWeddingDateParts(ev.startsAt || eventDateStr);
     return {
       day: activeDayInView,
-      title: ev.title || "Thành Lễ",
+      title: ev.title || "Thánh Lễ",
       time: parts.time || "09:00",
     };
   }, [calActiveEvent, liturgyEvent, targetEvent, eventDateStr, activeDayInView]);
@@ -1170,7 +1171,7 @@ export function ThanhAnTinhKhoiTemplate({
             {!hiddenSections.has("map") && visibleEvents.length > 0 && (
               <section style={{ order: orderOf("map") }} className="px-6 py-8">
                 <StandardReveal className="space-y-7">
-                  {/* 01 — THÀNH LỄ */}
+                  {/* 01 — THÁNH LỄ */}
                   {liturgyEvent && (
                     <div className="border-t-2 border-[#1E1E1C] pt-5 text-left">
                       <div className="flex items-start justify-between gap-4">
@@ -1190,7 +1191,7 @@ export function ThanhAnTinhKhoiTemplate({
                       </div>
 
                       <h2 className="mt-3 text-3xl font-light italic" style={{ fontFamily: TITLE_FONT, color: GALLERY_INK }}>
-                        {liturgyEvent.title || "Thành Lễ"}
+                        {liturgyEvent.title || "Thánh Lễ"}
                       </h2>
 
                       <p
@@ -1218,7 +1219,7 @@ export function ThanhAnTinhKhoiTemplate({
                       <div className="mt-5 flex flex-wrap items-center gap-2.5">
                         {getEventDirectionsUrl(liturgyEvent) && (
                           <a
-                            href={getEventDirectionsUrl(liturgyEvent)}
+                            href={getEventDirectionsUrl(liturgyEvent) || undefined}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex min-h-[40px] items-center gap-1.5 bg-[#1E1E1C] px-4 text-[11px] font-medium tracking-[0.16em] text-white uppercase transition hover:bg-[#3A3A36]"

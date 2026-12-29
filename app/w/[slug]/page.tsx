@@ -16,8 +16,8 @@ import {
   TRIAL_PUBLIC_VIEW_LIMIT,
 } from "@/lib/server/trial";
 import { formatWeddingDateParts } from "@/lib/utils";
+import { signOgInviteParams } from "@/lib/share-pin";
 import { toTemplateData } from "@/lib/wedding-data";
-import { getTemplateMeta } from "@/templates/registry";
 import { LiveTemplateRenderer } from "@/templates/LiveTemplateRenderer";
 
 export const dynamic = "force-dynamic";
@@ -57,19 +57,72 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     events: wedding.events,
     photos: wedding.photos,
   });
-  const title = `Thiệp cưới ${templateData.couple.groomName} & ${templateData.couple.brideName}`;
+  const isBaoHyTemplate = wedding.templateId.replace(/_/g, "-") === "bao-hy-co-dien";
+  const coupleDisplayTitle = isBaoHyTemplate
+    ? `${templateData.couple.brideName} & ${templateData.couple.groomName}`
+    : `${templateData.couple.groomName} & ${templateData.couple.brideName}`;
+  const title = isBaoHyTemplate
+    ? `Thiệp báo hỷ ${coupleDisplayTitle}`
+    : `Thiệp cưới ${coupleDisplayTitle}`;
   const primaryEvent = wedding.events?.[0];
   const dateFormatted = formatWeddingDateParts(primaryEvent?.startsAt ?? wedding.content.date).dotDate;
   const venueFormatted = primaryEvent?.venueName || primaryEvent?.venueAddress || "";
   const description = venueFormatted
-    ? `Hôn lễ diễn ra vào ${dateFormatted} tại ${venueFormatted}. Trân trọng kính mời bạn xem thiệp cưới và gửi lời chúc phúc.`
+    ? isBaoHyTemplate
+      ? `Tiệc báo hỷ diễn ra vào ${dateFormatted} tại ${venueFormatted}. Trân trọng kính mời bạn xem thiệp và gửi lời chúc phúc.`
+      : `Hôn lễ diễn ra vào ${dateFormatted} tại ${venueFormatted}. Trân trọng kính mời bạn xem thiệp cưới và gửi lời chúc phúc.`
     : wedding.content.quote.trim() || `Trân trọng kính mời bạn đến chung vui cùng chúng tôi vào ngày ${dateFormatted}.`;
 
-  const rawOgImage =
+  const customRealPhoto =
     wedding.photos.find((p) => p.kind === "og")?.url ??
-    templateData.photos.heroUrl ??
-    getTemplateMeta(wedding.templateId)?.coverImage;
-  const ogImageUrl = rawOgImage ? toAbsoluteSiteUrl(rawOgImage) : undefined;
+    templateData.photos.heroUrl;
+  const buildSignedOgCardUrl = async () => {
+    const cleanCouple = coupleDisplayTitle.trim().slice(0, 80) || "Thiệp cưới online";
+    const cleanDate = dateFormatted.trim().slice(0, 20);
+    const ogStyle = isBaoHyTemplate ? "bao-hy" : "olive";
+    const sig = await signOgInviteParams({
+      couple: cleanCouple,
+      guest: "",
+      date: cleanDate,
+      style: ogStyle,
+    });
+    const qs = new URLSearchParams({
+      couple: cleanCouple,
+      guest: "",
+      date: cleanDate,
+      style: ogStyle,
+      sig,
+    });
+    return toAbsoluteSiteUrl(`/api/og/invite?${qs.toString()}`);
+  };
+  const ogImageUrl = customRealPhoto
+    ? toAbsoluteSiteUrl(customRealPhoto)
+    : await buildSignedOgCardUrl();
+  // Meta Messenger (facebookexternalhit) hay bỏ qua ảnh .webp -> kèm thêm thẻ PNG 1200x630 dự phòng
+  const ogPngFallbackUrl =
+    inferOgImageType(ogImageUrl) === "image/webp"
+      ? await buildSignedOgCardUrl()
+      : undefined;
+  const ogImages = [
+    {
+      url: ogImageUrl,
+      width: 1200,
+      height: 630,
+      type: inferOgImageType(ogImageUrl),
+      alt: title,
+    },
+    ...(ogPngFallbackUrl
+      ? [
+          {
+            url: ogPngFallbackUrl,
+            width: 1200,
+            height: 630,
+            type: "image/png",
+            alt: title,
+          },
+        ]
+      : []),
+  ];
   const pageUrl = toAbsoluteSiteUrl(`/w/${wedding.slug}`);
 
   return {
@@ -82,17 +135,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: "website",
       locale: "vi_VN",
       url: pageUrl,
-      images: ogImageUrl
-        ? [
-          {
-            url: ogImageUrl,
-            width: 1200,
-            height: 630,
-            type: inferOgImageType(ogImageUrl),
-            alt: title,
-          },
-        ]
-        : undefined,
+      images: ogImages,
     },
     twitter: {
       card: "summary_large_image",

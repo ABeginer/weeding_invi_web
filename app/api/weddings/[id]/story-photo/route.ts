@@ -11,7 +11,7 @@ import {
   listStorageKeysByPrefix,
   putPhotoObject,
 } from "@/lib/server/storage";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
 import { getWeddingTrialState } from "@/lib/server/trial";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -25,7 +25,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   if (!limited.ok) return tooManyRequests(limited);
 
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (getWeddingTrialState(wedding).effectivePlan === "free") {
     return fail("Tính năng Chuyện chúng mình dành cho bản dùng thử 5 ngày và gói Standard / Pro.", 403);

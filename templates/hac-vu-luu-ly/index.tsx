@@ -40,9 +40,9 @@ import { resolveDressColors, resolveTimeline } from "../shared/template-utils";
 const SAPPHIRE_MIDNIGHT = "#0B192C";
 const SAPPHIRE_CARD = "#11253E";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_TIMELINE = [
   { time: "17:30", label: "Đón tiếp quan khách & Chụp ảnh kỷ niệm dưới ánh trăng" },
@@ -658,8 +658,8 @@ function EnvelopeCover({
           {/* Tên cặp đôi 3 dòng chuẩn quy cách (Line 1: Chú rể - Line 2: & - Line 3: Cô dâu) */}
           <div className="my-2 w-full px-2">
             <h1
-              className="block text-2xl font-bold tracking-wide text-[#F4E8CE] break-words sm:text-3xl"
-              style={{ fontFamily: NAME_FONT }}
+              className="block text-2xl font-normal tracking-normal text-[#F4E8CE] break-words sm:text-3xl"
+              style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
             >
               {data.couple?.groomName || "Minh Triết"}
             </h1>
@@ -674,8 +674,8 @@ function EnvelopeCover({
               <span className="h-px w-8 bg-gradient-to-l from-transparent to-[#E5CFA3]/60" />
             </div>
             <h1
-              className="block text-2xl font-bold tracking-wide text-[#F4E8CE] break-words sm:text-3xl"
-              style={{ fontFamily: NAME_FONT }}
+              className="block text-2xl font-normal tracking-normal text-[#F4E8CE] break-words sm:text-3xl"
+              style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
             >
               {data.couple?.brideName || "Lưu Ly"}
             </h1>
@@ -741,8 +741,8 @@ function HeroSection({ data, showBody }: { data: TemplateData; showBody: boolean
         {/* Tên cặp đôi 3 dòng trang trọng */}
         <HeroReveal showBody={showBody} delay={0.26} y={16} className="my-4">
           <h2
-            className="block text-3xl font-bold tracking-wide text-[#F4E8CE] break-words sm:text-4xl"
-            style={{ fontFamily: NAME_FONT }}
+            className="block text-3xl font-normal tracking-normal text-[#F4E8CE] break-words sm:text-4xl"
+            style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
           >
             {couple?.groomFullName || couple?.groomName || "Lê Minh Triết"}
           </h2>
@@ -757,8 +757,8 @@ function HeroSection({ data, showBody }: { data: TemplateData; showBody: boolean
             <span className="h-px w-10 bg-gradient-to-l from-transparent to-[#E5CFA3]/60" />
           </div>
           <h2
-            className="block text-3xl font-bold tracking-wide text-[#F4E8CE] break-words sm:text-4xl"
-            style={{ fontFamily: NAME_FONT }}
+            className="block text-3xl font-normal tracking-normal text-[#F4E8CE] break-words sm:text-4xl"
+            style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
           >
             {couple?.brideFullName || couple?.brideName || "Trần Lưu Ly"}
           </h2>
@@ -941,8 +941,8 @@ function FlipPortraitCard({
                 {roleLabel}
               </span>
               <p
-                className="mt-1.5 text-lg font-bold leading-snug text-[#F4E8CE]"
-                style={{ fontFamily: NAME_FONT }}
+                className="mt-1.5 text-lg font-normal leading-snug text-[#F4E8CE]"
+                style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
               >
                 {fullName}
               </p>
@@ -979,8 +979,8 @@ function FlipPortraitCard({
 
             <div className="relative z-10 my-auto space-y-2.5 px-1">
               <h3
-                className="text-xl font-bold text-[#F4E8CE]"
-                style={{ fontFamily: NAME_FONT }}
+                className="text-xl font-normal text-[#F4E8CE]"
+                style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
               >
                 {fullName}
               </h3>
@@ -1107,8 +1107,8 @@ function FamilySection({ data }: { data: TemplateData }) {
                     {col.title}
                   </p>
                   <p
-                    className="text-base font-bold text-[#0E2238]"
-                    style={{ fontFamily: NAME_FONT }}
+                    className="text-base font-normal text-[#0E2238]"
+                    style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
                   >
                     {col.fullName}
                   </p>
@@ -1238,6 +1238,7 @@ function EventsSection({ data }: { data: TemplateData }) {
 
                   {/* Nút chỉ đường Google Maps */}
                   <div className="mt-4 flex justify-center">
+                    {mapUrl && (
                     <a
                       href={mapUrl}
                       target="_blank"
@@ -1249,6 +1250,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                       <span>Chỉ Đường Đến Hôn Lễ</span>
                       <ExternalLink className="h-3 w-3 opacity-70" />
                     </a>
+                    )}
                   </div>
                 </div>
               </ImperialReveal>

@@ -10,7 +10,7 @@ import type { WeddingTemplateProps } from "../types";
 const THANH_MAI_THEME: ImperialSilkThemeConfig = {
   id: "thanh-mai-ngoc-lan",
   altLabel: "Thanh Mai Ngọc Lan",
-  titleFont: "var(--font-playfair), 'Cormorant Garamond', Georgia, serif",
+  titleFont: 'var(--font-playfair), "Playfair Display", Georgia, serif',
   defaultGroomName: "Thanh Phong",
   defaultBrideName: "Ngọc Lan",
   coverSfx: "silk",

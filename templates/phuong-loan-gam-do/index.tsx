@@ -43,8 +43,9 @@ const CRIMSON_CARD = "rgba(74, 11, 18, 0.90)";
 
 const TEXT_DARK_ON_GOLD = "#4A0B12";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_DRESS = [
   { name: "Đỏ Son Gấm", color: "#680E0E" },
@@ -530,7 +531,7 @@ export default function PhuongLoanGamDoTemplate({
               {/* Tên cặp đôi 3 dòng chuẩn với break-words */}
               <div
                 className="text-center my-1.5 max-w-full px-2"
-                style={{ fontFamily: TITLE_FONT }}
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 <div className="text-2xl sm:text-3xl text-[#FBF5E8] tracking-wide break-words drop-shadow-sm leading-tight">
                   {groomDisplayName}
@@ -643,12 +644,23 @@ export default function PhuongLoanGamDoTemplate({
               y={16}
               className="my-3 text-center px-4 max-w-full"
             >
-              <div style={{ fontFamily: TITLE_FONT }}>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl text-[#FBF5E8] tracking-wide break-words drop-shadow-md leading-tight">
+              <div style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}>
+                <h1
+                  className="px-2 text-[38px] sm:text-[46px] md:text-[52px] font-normal text-[#FBF5E8] tracking-normal break-words drop-shadow-md leading-[1.25]"
+                  style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+                >
                   {groomDisplayName}
                 </h1>
-                <div className="text-xl sm:text-2xl text-[#E5C173] my-1 font-serif">&</div>
-                <h2 className="text-3xl sm:text-4xl md:text-5xl text-[#FBF5E8] tracking-wide break-words drop-shadow-md leading-tight">
+                <div
+                  className="text-[22px] sm:text-[26px] font-normal text-[#E5C173] my-0.5 leading-none"
+                  style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+                >
+                  &amp;
+                </div>
+                <h2
+                  className="px-2 text-[38px] sm:text-[46px] md:text-[52px] font-normal text-[#FBF5E8] tracking-normal break-words drop-shadow-md leading-[1.25]"
+                  style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+                >
                   {brideDisplayName}
                 </h2>
               </div>
@@ -1050,6 +1062,7 @@ export default function PhuongLoanGamDoTemplate({
 
                         {/* Nút chỉ đường & Thêm vào lịch */}
                         <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
+                          {directionsUrl && (
                           <a
                             href={directionsUrl}
                             target="_blank"
@@ -1060,6 +1073,7 @@ export default function PhuongLoanGamDoTemplate({
                             <MapPin className="w-3.5 h-3.5" />
                             <span>Chỉ Đường</span>
                           </a>
+                          )}
                           <a
                             href={calendarLinks.google}
                             target="_blank"
@@ -1438,7 +1452,7 @@ export default function PhuongLoanGamDoTemplate({
               />
               <p
                 className="text-base sm:text-lg text-[#FBF5E8] font-serif font-medium mb-1"
-                style={{ fontFamily: TITLE_FONT }}
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {groomDisplayName} & {brideDisplayName}
               </p>

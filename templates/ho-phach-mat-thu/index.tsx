@@ -42,8 +42,9 @@ const ESPRESSO_WALNUT = "#4E382C";
 const AMBER_BRONZE = "#B68B59";
 const PARCHMENT_BG = "#F6EFE6";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_VINTAGE = [0.22, 1, 0.36, 1] as const;
 
@@ -2187,11 +2188,11 @@ export function HoPhachMatThuTemplate({
               >
                 <div className="mt-6 flex flex-col items-center">
                   <h1
-                    className="text-3xl sm:text-4xl text-[#4E382C] font-normal tracking-wide"
-                    style={{ fontFamily: TITLE_FONT }}
+                    className="px-2 text-[38px] sm:text-[46px] text-[#4E382C] font-normal leading-[1.25] tracking-normal"
+                    style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                   >
                     <span className="block">{groomFullName}</span>
-                    <span className="block text-[#B68B59] text-2xl sm:text-3xl my-1 font-serif italic">
+                    <span className="block text-[#B68B59] text-[0.58em] leading-none my-0.5 opacity-85">
                       &amp;
                     </span>
                     <span className="block">{brideFullName}</span>

@@ -32,9 +32,9 @@ const NAVY_BG = "#061630";
 const GOLD_FINE = "#D8B878";
 const TEXT_IVORY = "#F4EFE6";
 
-const TITLE_FONT = "var(--font-playfair), 'Playfair Display', Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), 'Cormorant Garamond', Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), 'Be Vietnam Pro', sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
 
@@ -612,7 +612,7 @@ export function MacLamKimTuyenTemplate({
 
                 <m.div
                   className="text-xl sm:text-2xl font-serif italic text-[#F4EFE6]/75 my-1"
-                  style={{ fontFamily: NAME_FONT }}
+                  style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.5, delay: 0.5 }}
@@ -737,7 +737,7 @@ export function MacLamKimTuyenTemplate({
             <AlternatingSlideText direction="right" delay={0.4}>
               <div
                 className="text-xl sm:text-2xl font-serif italic text-[#F4EFE6]/70 my-1.5"
-                style={{ fontFamily: NAME_FONT }}
+                style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
               >
                 &amp;
               </div>

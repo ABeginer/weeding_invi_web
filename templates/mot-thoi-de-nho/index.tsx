@@ -45,9 +45,9 @@ const COLOR_CARD_ALT = "#EDE3CE";
 const COLOR_TEXT_MAIN = "#4A3728";
 const COLOR_TERRACOTTA = "#7C3629";
 
-const FONT_SCRIPT = 'var(--font-dancing-script), "Dancing Script", cursive';
-const FONT_SERIF = 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif';
-const FONT_BODY = 'var(--font-lora), var(--font-be-vietnam), "Lora", "Be Vietnam Pro", serif';
+const FONT_SCRIPT = 'var(--font-alex-brush), "Alex Brush", cursive';
+const FONT_SERIF = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const FONT_BODY = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const PAPER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const ZOOM_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -245,7 +245,7 @@ function VintagePolaroidFlipCard({
                   />
                 ) : (
                   <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center text-[#7A604D]">
-                    <span className="text-2xl" style={{ fontFamily: FONT_SCRIPT }}>
+                    <span className="text-2xl" style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}>
                       {displayName.slice(0, 1)}
                     </span>
                     <span className="mt-1 text-[11px]" style={{ fontFamily: FONT_SERIF }}>
@@ -293,7 +293,7 @@ function VintagePolaroidFlipCard({
               <div className="pt-2 text-center">
                 <p
                   className="truncate text-base leading-tight text-[#4A3728]"
-                  style={{ fontFamily: FONT_SCRIPT }}
+                  style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                 >
                   {displayName}
                 </p>
@@ -327,7 +327,7 @@ function VintagePolaroidFlipCard({
                 </p>
                 <p
                   className="mt-0.5 text-base leading-tight text-[#4A3728]"
-                  style={{ fontFamily: FONT_SCRIPT }}
+                  style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                 >
                   {fullName}
                 </p>
@@ -651,11 +651,11 @@ function VintageTearOffCalendar({
         // Chữ in phong cách cổ điển trên mặt tờ lịch
         ctx.textAlign = "center";
         ctx.fillStyle = "#7C3629";
-        ctx.font = '600 10px "Cormorant Garamond", Georgia, serif';
+        ctx.font = '600 10px "Playfair Display", Georgia, serif';
         ctx.fillText("ĐƯỜNG XÉ TỜ LỊCH", w * 0.5, 25);
 
         ctx.fillStyle = "#8C6D53";
-        ctx.font = '500 12px "Cormorant Garamond", Georgia, serif';
+        ctx.font = '500 12px "Playfair Display", Georgia, serif';
         ctx.fillText(`THÁNG ${monthText} • NĂM ${yearText}`, w * 0.5, h * 0.36);
 
         ctx.fillStyle = "#4A3728";
@@ -663,7 +663,7 @@ function VintageTearOffCalendar({
         ctx.fillText("Ngày Hỷ Sự", w * 0.5, h * 0.52);
 
         ctx.fillStyle = "rgba(124, 54, 41, 0.85)";
-        ctx.font = 'italic 13px "Cormorant Garamond", Georgia, serif';
+        ctx.font = 'italic 13px "Playfair Display", Georgia, serif';
         ctx.fillText("Kéo góc giấy lên để xé tờ lịch", w * 0.5, h * 0.66);
 
         // Viền mảnh giấy kraft
@@ -1149,7 +1149,7 @@ function VintageTearOffCalendar({
               ))}
             </div>
 
-            <p className="text-xs text-[#7A604D] italic pt-1" style={{ fontFamily: FONT_SCRIPT }}>
+            <p className="text-xs text-[#7A604D] italic pt-1" style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}>
               &ldquo;Hẹn gặp bạn trong ngày vui của chúng mình!&rdquo;
             </p>
           </div>
@@ -1318,18 +1318,18 @@ const VintageHeroCard = React.forwardRef<HTMLDivElement, VintageHeroCardProps>(
 
           <h1
             className="mt-4 text-4xl sm:text-6xl font-normal leading-tight text-[#4A3728]"
-            style={{ fontFamily: FONT_SCRIPT }}
+            style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
           >
             {groomName}
           </h1>
 
-          <div className="my-1 text-2xl sm:text-3xl text-[#7C3629]" style={{ fontFamily: FONT_SCRIPT }}>
+          <div className="my-1 text-2xl sm:text-3xl text-[#7C3629]" style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}>
             &amp;
           </div>
 
           <h1
             className="text-4xl sm:text-6xl font-normal leading-tight text-[#4A3728]"
-            style={{ fontFamily: FONT_SCRIPT }}
+            style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
           >
             {brideName}
           </h1>
@@ -1379,7 +1379,7 @@ const VintageHeroCard = React.forwardRef<HTMLDivElement, VintageHeroCardProps>(
               </div>
               <p
                 className="mt-2 text-center text-xs sm:text-sm text-[#7A604D] italic"
-                style={{ fontFamily: FONT_SCRIPT }}
+                style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
               >
                 &ldquo;Chúng mình cùng nhau già đi nhé...&rdquo;
               </p>
@@ -1997,19 +1997,19 @@ export default function MotThoiDeNhoTemplate({
               <div className="mt-3 flex flex-col items-center">
                 <h2
                   className="text-3xl sm:text-4xl leading-tight font-normal text-[#4A3728]"
-                  style={{ fontFamily: FONT_SCRIPT }}
+                  style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                 >
                   {groomName}
                 </h2>
                 <span
                   className="my-0.5 text-xl sm:text-2xl text-[#7C3629]"
-                  style={{ fontFamily: FONT_SCRIPT }}
+                  style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                 >
                   &amp;
                 </span>
                 <h2
                   className="text-3xl sm:text-4xl leading-tight font-normal text-[#4A3728]"
-                  style={{ fontFamily: FONT_SCRIPT }}
+                  style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                 >
                   {brideName}
                 </h2>
@@ -2024,7 +2024,7 @@ export default function MotThoiDeNhoTemplate({
               <div className="mt-6 flex flex-col items-center gap-1 text-xs text-[#7C3629]">
                 <p
                   className={cn("italic text-[14px]", !coverOpening && "animate-pulse")}
-                  style={{ fontFamily: FONT_SCRIPT }}
+                  style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                 >
                   Chạm dấu sáp để mở lá thư
                 </p>
@@ -2256,7 +2256,7 @@ export default function MotThoiDeNhoTemplate({
                   <VintageReveal delay={0.05} distance={10}>
                     <h2
                       className="text-3xl sm:text-4xl font-normal text-[#4A3728]"
-                      style={{ fontFamily: FONT_SCRIPT }}
+                      style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                     >
                       Trân Trọng Kính Mời
                     </h2>
@@ -2415,7 +2415,7 @@ export default function MotThoiDeNhoTemplate({
                 <VintageReveal className="text-center">
                   <h2
                     className="text-3xl sm:text-4xl font-normal text-[#4A3728]"
-                    style={{ fontFamily: FONT_SCRIPT }}
+                    style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                   >
                     Lễ Cưới &amp; Sự Kiện
                   </h2>
@@ -2521,7 +2521,7 @@ export default function MotThoiDeNhoTemplate({
                 <VintageReveal className="text-center">
                   <h2
                     className="text-3xl sm:text-4xl font-normal text-[#4A3728]"
-                    style={{ fontFamily: FONT_SCRIPT }}
+                    style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                   >
                     Chuyện Chúng Mình
                   </h2>
@@ -2598,7 +2598,7 @@ export default function MotThoiDeNhoTemplate({
                     <VintageReveal className="text-center">
                       <h3
                         className="text-2xl sm:text-3xl font-normal text-[#4A3728]"
-                        style={{ fontFamily: FONT_SCRIPT }}
+                        style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                       >
                         Lịch Trình Tiệc Cưới
                       </h3>
@@ -2685,7 +2685,7 @@ export default function MotThoiDeNhoTemplate({
                 <VintageReveal className="text-center">
                   <h2
                     className="text-3xl sm:text-4xl font-normal text-[#4A3728]"
-                    style={{ fontFamily: FONT_SCRIPT }}
+                    style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                   >
                     Ngày Chung Đôi
                   </h2>
@@ -2740,7 +2740,7 @@ export default function MotThoiDeNhoTemplate({
                 <VintageReveal>
                   <h2
                     className="text-3xl sm:text-4xl font-normal text-[#4A3728]"
-                    style={{ fontFamily: FONT_SCRIPT }}
+                    style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                   >
                     Hộp Mừng Cưới
                   </h2>
@@ -2876,7 +2876,7 @@ export default function MotThoiDeNhoTemplate({
                 <VintageReveal className="text-center">
                   <h2
                     className="text-3xl sm:text-4xl font-normal text-[#4A3728]"
-                    style={{ fontFamily: FONT_SCRIPT }}
+                    style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                   >
                     Thước Phim Kỷ Niệm
                   </h2>
@@ -2908,7 +2908,7 @@ export default function MotThoiDeNhoTemplate({
                         </div>
                         <p
                           className="mt-3 text-center text-xs sm:text-sm text-[#7A604D] italic"
-                          style={{ fontFamily: FONT_SCRIPT }}
+                          style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                         >
                           {galleryPhotos[0].alt || "Ngày chung đôi"}
                         </p>
@@ -2941,7 +2941,7 @@ export default function MotThoiDeNhoTemplate({
                         </div>
                         <p
                           className="mt-3 text-center text-xs sm:text-sm text-[#7A604D] italic"
-                          style={{ fontFamily: FONT_SCRIPT }}
+                          style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                         >
                           {galleryPhotos[1].alt || "Khoảnh khắc chung đôi"}
                         </p>
@@ -2976,7 +2976,7 @@ export default function MotThoiDeNhoTemplate({
                           />
                         </div>
                         <div className="mt-2.5 flex items-center justify-between px-1 text-xs text-[#8C6D53]">
-                          <span className="italic" style={{ fontFamily: FONT_SCRIPT }}>
+                          <span className="italic" style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}>
                             {galleryPhotos[2].alt || "Khoảnh khắc bình yên"}
                           </span>
                           <span style={{ fontFamily: FONT_SERIF }}>03</span>
@@ -3007,7 +3007,7 @@ export default function MotThoiDeNhoTemplate({
                         </div>
                         <p
                           className="mt-2.5 text-center text-xs text-[#7A604D] italic"
-                          style={{ fontFamily: FONT_SCRIPT }}
+                          style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}
                         >
                           {galleryPhotos[3].alt || "Ánh mắt trao nhau"}
                         </p>
@@ -3089,7 +3089,7 @@ export default function MotThoiDeNhoTemplate({
               className="pt-8 pb-12 text-center text-xs text-[#8C6D53] border-t border-[#C4A484]/30 space-y-1"
             >
               <VintageReveal distance={10}>
-                <p className="italic text-sm text-[#4A3728]" style={{ fontFamily: FONT_SCRIPT }}>
+                <p className="italic text-sm text-[#4A3728]" style={{ fontFamily: FONT_SCRIPT, fontSynthesis: "none" }}>
                   {groomName} &amp; {brideName}
                 </p>
                 <p className="mt-1">© {dateParts.year || "2027"} Trân Trọng Cảm Ơn</p>

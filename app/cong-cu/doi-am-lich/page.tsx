@@ -5,11 +5,11 @@ import { JsonLd } from "@/components/tools/JsonLd";
 import { LunarConverterClient } from "@/components/tools/LunarConverterClient";
 import { ToolFaqSection } from "@/components/tools/ToolFaqSection";
 import { ToolsPageShell } from "@/components/tools/ToolsPageShell";
-import { SITE_LINKS, toAbsoluteSiteUrl } from "@/config/site";
+import { SITE_LINKS, SITE_NAME, toAbsoluteSiteUrl } from "@/config/site";
 import { IS_LUNAR_TOOL_PUBLIC, LUNAR_CONVERTER_COPY } from "@/config/tools-copy";
 
 const canonicalUrl = toAbsoluteSiteUrl(SITE_LINKS.toolLunar);
-const ogImageUrl = toAbsoluteSiteUrl("/templates/rang-hong-hoang-hon/cover.webp");
+const ogImageUrl = toAbsoluteSiteUrl("/images/og-cover.png");
 
 export const dynamic = "force-static";
 
@@ -28,7 +28,7 @@ export function generateMetadata(): Metadata {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: LUNAR_CONVERTER_COPY.seo.title,
+      title: `${LUNAR_CONVERTER_COPY.seo.title} | ${SITE_NAME}`,
       description: LUNAR_CONVERTER_COPY.seo.description,
       type: "website",
       locale: "vi_VN",
@@ -36,15 +36,15 @@ export function generateMetadata(): Metadata {
       images: [
         {
           url: ogImageUrl,
-          width: 600,
-          height: 800,
+          width: 1200,
+          height: 630,
           alt: LUNAR_CONVERTER_COPY.seo.ogAlt,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: LUNAR_CONVERTER_COPY.seo.title,
+      title: `${LUNAR_CONVERTER_COPY.seo.title} | ${SITE_NAME}`,
       description: LUNAR_CONVERTER_COPY.seo.description,
       images: [ogImageUrl],
     },
@@ -63,9 +63,10 @@ export default function LunarConverterPage() {
       name: LUNAR_CONVERTER_COPY.h1,
       description: LUNAR_CONVERTER_COPY.seo.description,
       url: canonicalUrl,
-      inLanguage: "vi",
+      inLanguage: "vi-VN",
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Web",
+      publisher: { "@id": `${toAbsoluteSiteUrl("/")}#organization` },
       offers: {
         "@type": "Offer",
         price: "0",

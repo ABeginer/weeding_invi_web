@@ -37,8 +37,8 @@ const GOLD_SOFT = "rgba(201, 162, 74, 0.45)";
 const INK = "#4a1010";
 const MUTED = "#8a6a63";
 
-const SERIF = "var(--font-playfair), Georgia, serif";
-const SCRIPT = "var(--font-playfair), Georgia, serif";
+const SERIF = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const SCRIPT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -546,6 +546,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                 </div>
 
                 <div className="mt-4">
+                  {directionsUrl && (
                   <a
                     href={directionsUrl}
                     target="_blank"
@@ -555,6 +556,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                   >
                     {data.ui.directionsButtonLabel || "Chỉ đường"}
                   </a>
+                  )}
                 </div>
               </article>
             );

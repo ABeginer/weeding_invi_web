@@ -44,11 +44,11 @@ const GOLD = OLIVE;
 const GOLD_DEEP = "#5B6340";
 const GOLD_SOFT = OLIVE_SOFT;
 
-const SERIF = "var(--font-playfair), Georgia, serif";
+const SERIF = 'var(--font-playfair), "Playfair Display", Georgia, serif';
 /** Tên cô dâu chú rể: chữ nghiêng mềm. */
-const NAME_FONT = "var(--font-playfair), Georgia, serif";
+const NAME_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
 /** Nội dung: Lora. */
-const BODY = "var(--font-lora), Georgia, serif";
+const BODY = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -556,18 +556,18 @@ function FamilySection({ data }: { data: TemplateData }) {
             Trân trọng báo tin lễ thành hôn của con chúng tôi
           </p>
 
-          <h2 className="mt-4 break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+          <h2 className="mt-4 break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
             {data.couple.groomFullName || data.couple.groomName}
           </h2>
           <p className="mt-1 text-[10px] uppercase tracking-[0.24em]" style={{ color: MUTED }}>
             {data.couple.groomTitle || "Chú rể"}
           </p>
 
-          <p className="my-2 text-lg" style={{ fontFamily: NAME_FONT, color: GOLD_DEEP }}>
+          <p className="my-2 text-lg" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: GOLD_DEEP }}>
             &amp;
           </p>
 
-          <h2 className="break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+          <h2 className="break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
             {data.couple.brideFullName || data.couple.brideName}
           </h2>
           <p className="mt-1 text-[10px] uppercase tracking-[0.24em]" style={{ color: MUTED }}>
@@ -647,6 +647,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                 </div>
 
                 <div className="mt-4">
+                  {directionsUrl && (
                   <a
                     href={directionsUrl}
                     target="_blank"
@@ -660,6 +661,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                   >
                     {data.ui.directionsButtonLabel || "Chỉ đường"}
                   </a>
+                  )}
                 </div>
               </article>
             );
@@ -1251,7 +1253,7 @@ export default function DoTruyenThongTemplate({
         </div>
 
         <footer className="px-4 pb-10 pt-6 text-center" style={{ backgroundColor: "transparent" }}>
-          <p className="text-[22px]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+          <p className="text-[22px]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
             {data.couple.groomName} &amp; {data.couple.brideName}
           </p>
           <p className="mt-1 text-[10px] uppercase tracking-[0.24em]" style={{ color: MUTED }}>

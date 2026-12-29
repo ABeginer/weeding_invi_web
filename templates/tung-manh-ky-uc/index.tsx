@@ -50,10 +50,10 @@ const ACCENT_BRICK = "#B86B5E";
 const ACCENT_OLIVE = "#8D977C";
 const BORDER_HAIRLINE = "rgba(138, 117, 98, 0.34)";
 
-const TITLE_FONT = 'var(--font-fraunces), "Fraunces", Georgia, serif';
-const CHARM_FONT = 'var(--font-charm), "Charm", cursive, serif';
-const HAND_FONT = 'var(--font-patrick-hand), "Patrick Hand", cursive, sans-serif';
-const MONO_FONT = 'var(--font-courier-prime), "Courier Prime", monospace';
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const CHARM_FONT = 'var(--font-alex-brush), "Alex Brush", cursive';
+const HAND_FONT = 'var(--font-alex-brush), "Alex Brush", cursive';
+const MONO_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_JOURNAL = [0.22, 1, 0.36, 1] as const;
@@ -1776,7 +1776,7 @@ export function TungManhKyUcTemplate({
 
                     <p
                       className="mt-5 text-2xl leading-snug"
-                      style={{ fontFamily: CHARM_FONT, color: ACCENT_BRICK }}
+                      style={{ fontFamily: CHARM_FONT, fontSynthesis: "none", color: ACCENT_BRICK }}
                     >
                       Tụi mình sắp cưới rồi!
                     </p>
@@ -1891,7 +1891,7 @@ export function TungManhKyUcTemplate({
                   <span className="block whitespace-nowrap">
                     <span
                       className="mr-1.5 inline-block text-xl sm:text-2xl italic"
-                      style={{ fontFamily: CHARM_FONT, color: ACCENT_BRICK }}
+                      style={{ fontFamily: CHARM_FONT, fontSynthesis: "none", color: ACCENT_BRICK }}
                     >
                       &amp;
                     </span>
@@ -2177,6 +2177,7 @@ export function TungManhKyUcTemplate({
                                 )}
 
                                 <div className="mt-3">
+                                  {directionsUrl && (
                                   <a
                                     href={directionsUrl}
                                     target="_blank"
@@ -2191,6 +2192,7 @@ export function TungManhKyUcTemplate({
                                     />
                                     <span>Xem bản đồ</span>
                                   </a>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -2516,7 +2518,7 @@ export function TungManhKyUcTemplate({
                       {countdown.finished ? (
                         <p
                           className="mx-auto mt-7 text-2xl"
-                          style={{ fontFamily: CHARM_FONT, color: ACCENT_BRICK }}
+                          style={{ fontFamily: CHARM_FONT, fontSynthesis: "none", color: ACCENT_BRICK }}
                         >
                           Hành trình mới đã bắt đầu
                         </p>
@@ -2954,7 +2956,7 @@ export function TungManhKyUcTemplate({
 
                 <p
                   className="mt-4 text-2xl"
-                  style={{ fontFamily: CHARM_FONT, color: ACCENT_BRICK }}
+                  style={{ fontFamily: CHARM_FONT, fontSynthesis: "none", color: ACCENT_BRICK }}
                 >
                   {coupleDisplayName}
                 </p>

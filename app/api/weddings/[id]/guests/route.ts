@@ -173,6 +173,7 @@ export const GET = authRoute<Ctx>(async (req, user, { params }) => {
       checkedIn,
       byEvent,
     },
+    allGuestNames: allGuests.map((g) => g.name),
   });
 });
 

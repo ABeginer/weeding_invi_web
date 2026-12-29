@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, initial-scale=1.0" />
+    <title>Inviwedd Minimal Outro</title>
+    <style>
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("../assets/fonts/PlusJakartaSans-Medium.ttf") format("truetype");
+        font-weight: 500;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("../assets/fonts/PlusJakartaSans-SemiBold.ttf") format("truetype");
+        font-weight: 600;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Cormorant Garamond";
+        src: url("../assets/fonts/CormorantGaramond-BoldItalic.ttf") format("truetype");
+        font-weight: 700;
+        font-style: italic;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background-color: #FAF7F2;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .frame {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        background-color: #FAF7F2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 120px 80px;
+        text-align: center;
+      }
+
+      .template-name {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 98px;
+        font-weight: 700;
+        font-style: italic;
+        line-height: 1.06;
+        letter-spacing: -0.02em;
+        color: #8B1E24;
+      }
+
+      .hairline {
+        width: 140px;
+        height: 1px;
+        background-color: #D6CCC0;
+        margin: 44px auto;
+        transform-origin: center center;
+      }
+
+      .domain {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 86px;
+        font-weight: 700;
+        font-style: italic;
+        line-height: 1.04;
+        letter-spacing: -0.015em;
+        color: #1C1917;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" class="frame"></div>
+    <script>
+      let CFG = { name: "Chuyến Bay Trăm Năm", domain: "inviwedd.date" };
+      function clamp01(v) {
+        return Math.max(0, Math.min(1, v));
+      }
+      function easeOutCubic(p) {
+        const x = clamp01(p);
+        return 1 - Math.pow(1 - x, 3);
+      }
+      function escHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      window.__initOutro = function (cfg) {
+        CFG = { ...CFG, ...cfg };
+      };
+
+      window.__seekOutro = function (tSec) {
+        const t = Math.max(0, tSec);
+        const p1 = easeOutCubic(t / 0.36);
+        const pLine = easeOutCubic((t - 0.12) / 0.34);
+        const pDom = easeOutCubic((t - 0.22) / 0.36);
+        const root = document.getElementById("root");
+        root.innerHTML = `
+          <div class="template-name" style="opacity:${p1.toFixed(3)};transform:translate3d(0,${((1 - p1) * 14).toFixed(2)}px,0);">${escHtml(CFG.name)}</div>
+          <div class="hairline" style="transform:scaleX(${pLine.toFixed(3)});opacity:${pLine.toFixed(3)};"></div>
+          <div class="domain" style="opacity:${pDom.toFixed(3)};transform:translate3d(0,${((1 - pDom) * 12).toFixed(2)}px,0);">${escHtml(CFG.domain || "inviwedd.date")}</div>
+        `;
+      };
+    </script>
+  </body>
+</html>

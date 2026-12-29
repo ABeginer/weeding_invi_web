@@ -743,7 +743,7 @@ export function PaymentTransferModal({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-text transition-colors hover:underline"
                   >
-                    <span>Mở trang thanh toán bảo mật payOS</span>
+                    <span>Mở cổng thanh toán ngân hàng bảo mật</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 </div>

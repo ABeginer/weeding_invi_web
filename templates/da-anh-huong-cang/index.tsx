@@ -698,6 +698,7 @@ export function DaAnhHuongCangTemplate({
                         </div>
 
                         <div className="mt-4 flex justify-center pt-2">
+                          {directionsUrl && (
                           <a
                             href={directionsUrl}
                             target="_blank"
@@ -708,6 +709,7 @@ export function DaAnhHuongCangTemplate({
                             <span>CHỈ ĐƯỜNG TRÊN GOOGLE MAPS</span>
                             <ExternalLink className="h-3 w-3" />
                           </a>
+                          )}
                         </div>
                       </div>
                     );

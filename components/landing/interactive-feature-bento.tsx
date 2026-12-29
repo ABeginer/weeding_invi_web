@@ -80,7 +80,7 @@ export function InteractiveFeatureBento() {
                   Thời gian thực
                 </span>
                 <span className="text-[11px] font-semibold text-[#8A6838] tracking-wider uppercase">
-                  RSVP
+                  Xác nhận tham dự
                 </span>
               </div>
 
@@ -161,6 +161,9 @@ export function InteractiveFeatureBento() {
                   <p className="text-[10px] text-[#6B655E]">khẩu phần</p>
                 </div>
               </div>
+              <p className="text-right text-[10px] italic text-[#6B655E]/80">
+                Dữ liệu minh họa
+              </p>
             </div>
           </div>
 
@@ -172,7 +175,7 @@ export function InteractiveFeatureBento() {
                   Thư viện ảnh
                 </span>
                 <span className="text-[11px] font-semibold text-[#8A6838] tracking-wider uppercase">
-                  Gallery &amp; QR
+                  Album QR
                 </span>
               </div>
 
@@ -240,7 +243,7 @@ export function InteractiveFeatureBento() {
                   Cá nhân hóa
                 </span>
                 <span className="text-[11px] font-semibold text-[#8A6838] tracking-wider uppercase">
-                  Zalo Link
+                  Link gửi Zalo
                 </span>
               </div>
 
@@ -315,7 +318,7 @@ export function InteractiveFeatureBento() {
                   Tiện ích đón tiếp
                 </span>
                 <span className="text-[11px] font-semibold text-[#8A6838] tracking-wider uppercase">
-                  Boarding Pass &amp; VietQR
+                  Thẻ mời &amp; VietQR
                 </span>
               </div>
 
@@ -331,9 +334,9 @@ export function InteractiveFeatureBento() {
                 <div className="p-4 sm:p-5 md:col-span-8">
                   <div className="flex items-center justify-between border-b border-[#E8E2D9] pb-2">
                     <span className="text-[10px] font-semibold tracking-widest text-[#8A6838] uppercase">
-                      WEDDING BOARDING PASS
+                      THẺ MỜI TIỆC CƯỚI
                     </span>
-                    <span className="text-[10px] text-[#6B655E]">HẠNG THƯƠNG GIA</span>
+                    <span className="text-[10px] text-[#6B655E]">Dữ liệu minh họa</span>
                   </div>
 
                   <div className="mt-3">
@@ -381,7 +384,7 @@ export function InteractiveFeatureBento() {
                   Hiển thị Zalo
                 </span>
                 <span className="text-[11px] font-semibold text-[#8A6838] tracking-wider uppercase">
-                  OpenGraph 1200×630
+                  Ảnh bìa sắc nét khi gửi Zalo
                 </span>
               </div>
 
@@ -437,7 +440,7 @@ export function InteractiveFeatureBento() {
                 <div className="ml-auto max-w-[430px] overflow-hidden rounded-2xl border border-[#C6DCF7] bg-[#E5F1FF] shadow-xs">
                   <div className="px-3.5 pt-3 pb-2 text-xs leading-relaxed text-[#1F2937]">
                     {zaloPreviewMode === "personal"
-                      ? `${salutation.invitePrefix} ${salutation.guestLabel} đến chung vui cùng chúng mình nhé!`
+                      ? salutation.zaloMessage
                       : "Trân trọng kính mời cả nhà xem thiệp cưới online của Minh Quân & Khánh Vân ạ!"}
                     <span className="mt-1 block font-medium text-[#0068FF] underline decoration-[#0068FF]/40">
                       {zaloPreviewMode === "personal"
@@ -489,7 +492,7 @@ export function InteractiveFeatureBento() {
                             20.03.2027
                           </p>
                           <span className="mt-2 inline-flex items-center rounded-full border border-[#DECDB8] bg-[#F4EBE1] px-3 py-0.5 text-[10px] font-medium text-[#7A1C24]">
-                            Trân trọng kính mời: {salutation.guestLabel}
+                            {salutation.invitePrefix}: {salutation.guestLabel}
                           </span>
                         </div>
                       )}
@@ -498,11 +501,13 @@ export function InteractiveFeatureBento() {
                     <div className="px-3 py-2.5 text-left">
                       <p className="line-clamp-1 text-xs font-semibold text-[#1F2937]">
                         {zaloPreviewMode === "personal"
-                          ? `Thiệp cưới Minh Quân & Khánh Vân — Kính mời ${salutation.guestLabel}`
+                          ? `Thiệp cưới Minh Quân & Khánh Vân — ${salutation.invitePrefix} ${salutation.guestLabel}`
                           : "Thiệp cưới Minh Quân & Khánh Vân"}
                       </p>
                       <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#6B7280]">
-                        Hôn lễ diễn ra vào 20.03.2027 tại Gem Center, Quận 1. Trân trọng kính mời bạn xem thiệp và gửi lời chúc phúc.
+                        {zaloPreviewMode === "personal"
+                          ? `Hôn lễ diễn ra vào 20.03.2027 tại Gem Center, Quận 1. ${salutation.invitePrefix} ${salutation.guestLabel} xem thiệp và gửi lời chúc phúc.`
+                          : "Hôn lễ diễn ra vào 20.03.2027 tại Gem Center, Quận 1. Trân trọng kính mời gia đình và bạn bè xem thiệp, gửi lời chúc phúc."}
                       </p>
                       <p className="mt-1 text-[10px] font-medium text-[#8A6838]">
                         inviwedd.date

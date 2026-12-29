@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Tạo thiệp cưới online hiện đại, cá nhân hóa tên từng khách gửi qua Zalo. Tích hợp xác nhận tham dự RSVP, mừng cưới QR và check-in chuyên nghiệp cùng Inviwedd.",
+    "Tạo thiệp cưới online hiện đại, cá nhân hóa tên từng khách gửi qua Zalo. Tích hợp xác nhận tham dự trực tuyến, mừng cưới QR và đón tiếp khách chuyên nghiệp cùng Inviwedd.",
   openGraph: {
     type: "website",
     locale: "vi_VN",
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: `Thiệp Cưới Online & Thiệp Cưới Điện Tử | ${SITE_NAME}`,
     description:
-      "Tạo thiệp cưới online hiện đại, cá nhân hóa tên từng khách gửi qua Zalo. Tích hợp xác nhận tham dự RSVP, mừng cưới QR và check-in chuyên nghiệp cùng Inviwedd.",
+      "Tạo thiệp cưới online hiện đại, cá nhân hóa tên từng khách gửi qua Zalo. Tích hợp xác nhận tham dự trực tuyến, mừng cưới QR và đón tiếp khách chuyên nghiệp cùng Inviwedd.",
     images: [
       {
         url: "/images/og-cover.png",
@@ -74,7 +74,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `Thiệp Cưới Online & Thiệp Cưới Điện Tử | ${SITE_NAME}`,
     description:
-      "Tạo thiệp cưới online hiện đại, cá nhân hóa tên từng khách gửi qua Zalo. Tích hợp xác nhận tham dự RSVP, mừng cưới QR và check-in chuyên nghiệp cùng Inviwedd.",
+      "Tạo thiệp cưới online hiện đại, cá nhân hóa tên từng khách gửi qua Zalo. Tích hợp xác nhận tham dự trực tuyến, mừng cưới QR và đón tiếp khách chuyên nghiệp cùng Inviwedd.",
     images: ["/images/og-cover.png"],
   },
 };

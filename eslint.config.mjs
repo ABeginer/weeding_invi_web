@@ -13,6 +13,7 @@ const eslintConfig = [
       "next-env.d.ts",
       "scratch/**",
       "worker-entry.ts",
+      "video-studio/**",
     ],
   },
   ...nextCoreWebVitals,

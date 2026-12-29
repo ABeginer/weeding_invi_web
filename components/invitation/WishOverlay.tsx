@@ -3,7 +3,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useInvitationContained, useWeddingContent } from "./WeddingContentProvider";
 import { usePublicWishes } from "./usePublicWishes";
 
@@ -17,20 +16,49 @@ export function WishOverlay() {
   const isContained = useInvitationContained();
   const { wishes, enabled, style } = usePublicWishes();
   const [dismissed, setDismissed] = React.useState(false);
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => setMounted(true), []);
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const listRef = React.useRef<HTMLDivElement | null>(null);
+  const [shouldScroll, setShouldScroll] = React.useState(false);
 
   const total = wishes.length;
+
+  React.useEffect(() => {
+    if (!enabled || style !== "overlay" || total <= 1 || dismissed || !mounted) {
+      const raf = requestAnimationFrame(() => setShouldScroll(false));
+      return () => cancelAnimationFrame(raf);
+    }
+    const list = listRef.current;
+    if (!list) return;
+    const measure = () => {
+      const next = list.scrollHeight > 152;
+      setShouldScroll((prev) => (prev === next ? prev : next));
+    };
+    const raf = requestAnimationFrame(measure);
+    if (typeof ResizeObserver === "undefined") {
+      return () => cancelAnimationFrame(raf);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(list);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [enabled, style, total, dismissed, mounted, wishes]);
 
   if (!enabled || style !== "overlay" || total === 0 || dismissed) return null;
 
   // Template nền tối dùng nền đen mờ, còn lại dùng chính màu chủ đạo (olive).
+  const normalizedId = (data.templateId ?? "").replace(/_/g, "-");
   const dark =
-    data.templateId !== "vuon-o-liu" &&
-    data.templateId !== "basic-1" &&
-    data.templateId !== "bach-lan-lua-nga" &&
-    data.templateId !== "rang-hong-hoang-hon";
+    normalizedId !== "vuon-o-liu" &&
+    normalizedId !== "basic-1" &&
+    normalizedId !== "bach-lan-lua-nga" &&
+    normalizedId !== "rang-hong-hoang-hon" &&
+    normalizedId !== "chateau-jardin-ivory";
 
   // Overlay portal ra body nên KHÔNG còn biến --inv-* của theme trong cây thiệp.
   // Dùng màu cứng: xanh ô liu của mẫu sáng, đen mờ cho mẫu tối (card_exp §22.28).
@@ -76,25 +104,24 @@ export function WishOverlay() {
         </button>
       </div>
 
-      <div className="relative h-[150px] overflow-hidden">
-        <div
-          className={cn("flex flex-col gap-1.5 pb-1.5", total > 1 && "wish-marquee-y")}
-          style={
-            total > 1
-              ? ({ "--wish-marquee-duration": `${duration}s` } as React.CSSProperties)
-              : undefined
-          }
-        >
-          {[0, 1].map((group) => (
-            <div
-              key={group}
-              className="flex shrink-0 flex-col gap-1.5 pb-1.5"
-              aria-hidden={group === 1 ? true : undefined}
-            >
-              {wishes.map((wish) => item(wish, `${group}-${wish.id}`))}
+      <div className="relative max-h-[150px] overflow-hidden">
+        {shouldScroll ? (
+          <div
+            className="flex flex-col gap-1.5 pb-1.5 wish-marquee-y"
+            style={{ "--wish-marquee-duration": `${duration}s` } as React.CSSProperties}
+          >
+            <div ref={listRef} className="flex shrink-0 flex-col gap-1.5 pb-1.5">
+              {wishes.map((wish) => item(wish, `0-${wish.id}`))}
             </div>
-          ))}
-        </div>
+            <div className="flex shrink-0 flex-col gap-1.5 pb-1.5" aria-hidden="true">
+              {wishes.map((wish) => item(wish, `1-${wish.id}`))}
+            </div>
+          </div>
+        ) : (
+          <div ref={listRef} className="flex flex-col gap-1.5">
+            {wishes.map((wish) => item(wish, wish.id))}
+          </div>
+        )}
       </div>
     </div>
   );

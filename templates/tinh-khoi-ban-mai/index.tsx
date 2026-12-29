@@ -48,7 +48,7 @@ const ACCENT_CHAMPAGNE = "#C5B69C";
 const ACCENT_SAGE = "#6E7B68";
 const ACCENT_PEARL_TAUPE = "#8E877B";
 
-const TITLE_FONT = 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif';
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
 const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
@@ -1342,21 +1342,21 @@ export function TinhKhoiBanMaiTemplate({
               }}
             >
               <h2
-                className="text-[clamp(20px,6vw,31px)] leading-[1.18] font-normal tracking-wide whitespace-nowrap"
+                className="flex flex-col items-center px-2 text-[38px] sm:text-[46px] leading-[1.25] font-normal tracking-normal"
                 style={{
-                  fontFamily: TITLE_FONT,
+                  fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
                   fontSynthesis: "none",
                   color: TEXT_PRIMARY,
                 }}
               >
-                {groomName}
+                <span className="block">{groomName}</span>
                 <span
-                  className="mx-2 italic text-xl sm:text-3xl font-normal"
+                  className="my-0.5 block text-[0.58em] leading-none font-normal opacity-85"
                   style={{ color: ACCENT_CHAMPAGNE }}
                 >
                   &amp;
                 </span>
-                {brideName}
+                <span className="block">{brideName}</span>
               </h2>
 
               {guestName && guestName.trim().length > 0 && (
@@ -1484,21 +1484,21 @@ export function TinhKhoiBanMaiTemplate({
               </div>
 
               <h1
-                className="mt-10 flex w-full max-w-[380px] flex-col text-[32px] sm:text-[42px] leading-[1.15] font-normal tracking-wide"
+                className="mt-10 flex w-full max-w-[380px] flex-col px-2 text-[38px] sm:text-[46px] leading-[1.25] font-normal tracking-normal"
                 style={{
-                  fontFamily: TITLE_FONT,
+                  fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
                   fontSynthesis: "none",
                   color: TEXT_PRIMARY,
                 }}
               >
                 <span className="self-start text-left">{groomFullName}</span>
                 <span
-                  className="my-0.5 self-center italic text-2xl sm:text-3xl font-normal"
+                  className="my-0.5 self-center text-[0.58em] leading-none font-normal opacity-85"
                   style={{ color: ACCENT_CHAMPAGNE }}
                 >
                   &amp;
                 </span>
-                <span className="self-end text-right italic">{brideFullName}</span>
+                <span className="self-end text-right">{brideFullName}</span>
               </h1>
 
               {data.quote && (
@@ -1769,6 +1769,7 @@ export function TinhKhoiBanMaiTemplate({
                                 )}
 
                                 <div className="mt-4">
+                                  {directionsUrl && (
                                   <a
                                     href={directionsUrl}
                                     target="_blank"
@@ -1786,6 +1787,7 @@ export function TinhKhoiBanMaiTemplate({
                                     />
                                     <span>Xem bản đồ</span>
                                   </a>
+                                  )}
                                 </div>
                               </div>
                             </div>

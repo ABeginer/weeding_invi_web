@@ -55,7 +55,7 @@ const TEXT_SECONDARY = "#596252";
 const TEXT_PRIMARY = "#3A4035";
 const BORDER_HAIRLINE = "rgba(111, 122, 101, 0.28)";
 
-const TITLE_FONT = 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif';
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
 const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_STATIONERY = [0.22, 1, 0.36, 1] as const;
@@ -1769,22 +1769,22 @@ export function MotNgayTrongTreoTemplate({
               }}
             >
               <h2
-                className="leading-[1.15] font-normal tracking-wide"
+                className="flex flex-col items-center px-2 leading-[1.25] font-normal tracking-normal"
                 style={{
-                  fontFamily: TITLE_FONT,
+                  fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
                   fontSynthesis: "none",
                   color: TEXT_PRIMARY,
-                  fontSize: "clamp(1.75rem, 7.6vw, 2.25rem)",
+                  fontSize: "clamp(2.25rem, 9.6vw, 2.9rem)",
                 }}
               >
-                {groomName}{" "}
+                <span className="block">{groomName}</span>
                 <span
-                  className="italic font-normal"
+                  className="my-0.5 block text-[0.58em] leading-none font-normal opacity-85"
                   style={{ color: ACCENT_CHAMPAGNE }}
                 >
                   &amp;
-                </span>{" "}
-                {brideName}
+                </span>
+                <span className="block">{brideName}</span>
               </h2>
 
               <p
@@ -1909,16 +1909,16 @@ export function MotNgayTrongTreoTemplate({
               </div>
 
               <h1
-                className="mt-8 text-[36px] sm:text-[46px] leading-[1.15] font-normal tracking-wide"
+                className="mt-8 px-2 text-[40px] sm:text-[48px] leading-[1.25] font-normal tracking-normal"
                 style={{
-                  fontFamily: TITLE_FONT,
+                  fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
                   fontSynthesis: "none",
                   color: TEXT_PRIMARY,
                 }}
               >
                 <span className="block">{groomFullName}</span>
                 <span
-                  className="my-0.5 block italic text-2xl sm:text-3xl font-normal"
+                  className="my-0.5 block text-[0.58em] leading-none font-normal opacity-85"
                   style={{ color: ACCENT_CHAMPAGNE }}
                 >
                   &amp;
@@ -2192,6 +2192,7 @@ export function MotNgayTrongTreoTemplate({
                                 )}
 
                                 <div className="mt-5 flex justify-center">
+                                  {directionsUrl && (
                                   <a
                                     href={directionsUrl}
                                     target="_blank"
@@ -2209,6 +2210,7 @@ export function MotNgayTrongTreoTemplate({
                                     />
                                     <span>Xem bản đồ</span>
                                   </a>
+                                  )}
                                 </div>
                               </div>
                             </div>

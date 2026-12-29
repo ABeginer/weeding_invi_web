@@ -51,9 +51,9 @@ const IVORY_ROYAL = "#FAF5EC";
 const TEXT_BODY_RED = "#FAF5EC";
 const TEXT_BODY_IVORY = "#3A2522";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_TIMELINE = [
   { time: "16:30", label: "Đón tiếp quan khách & Chụp ảnh lưu niệm" },
@@ -509,12 +509,12 @@ export default function ChuSaLongPhungTemplate({
               {/* Tên cặp đôi 3 dòng Ánh Vàng Champagne #F2DCA6 sắc nét */}
               <div className="relative z-20 my-2 flex flex-col items-center">
                 <h1
-                  className="text-2xl sm:text-3xl font-normal text-[#F2DCA6] tracking-wide"
-                  style={{ fontFamily: TITLE_FONT }}
+                  className="px-2 text-[38px] sm:text-[44px] font-normal text-[#F2DCA6] tracking-normal leading-[1.25]"
+                  style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
                 >
-                  <span className="block leading-tight">{groomDisplayName}</span>
-                  <span className="block text-[#D4AF6A] text-xl sm:text-2xl my-1 font-serif italic">&amp;</span>
-                  <span className="block leading-tight">{brideDisplayName}</span>
+                  <span className="block leading-[1.25]">{groomDisplayName}</span>
+                  <span className="block text-[#D4AF6A] text-[0.58em] leading-none my-0.5">&amp;</span>
+                  <span className="block leading-[1.25]">{brideDisplayName}</span>
                 </h1>
               </div>
 
@@ -780,8 +780,8 @@ export default function ChuSaLongPhungTemplate({
                           {data.couple?.groomTitle || "Trưởng Nam"}
                         </span>
                         <span
-                          className="text-lg sm:text-xl text-[#5A0B12] font-semibold mt-1"
-                          style={{ fontFamily: NAME_FONT }}
+                          className="text-lg sm:text-xl text-[#5A0B12] font-normal mt-1"
+                          style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
                         >
                           {data.couple?.groomFullName || groomDisplayName}
                         </span>
@@ -807,8 +807,8 @@ export default function ChuSaLongPhungTemplate({
                           {data.couple?.brideTitle || "Ái Nữ"}
                         </span>
                         <span
-                          className="text-lg sm:text-xl text-[#5A0B12] font-semibold mt-1"
-                          style={{ fontFamily: NAME_FONT }}
+                          className="text-lg sm:text-xl text-[#5A0B12] font-normal mt-1"
+                          style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
                         >
                           {data.couple?.brideFullName || brideDisplayName}
                         </span>
@@ -894,6 +894,7 @@ export default function ChuSaLongPhungTemplate({
 
                             {/* Nút chỉ đường Google Maps riêng cho từng buổi lễ */}
                             <div className="mt-4 pt-3 border-t border-[#D4AF6A]/20 w-full flex justify-center">
+                              {directionsUrl && (
                               <a
                                 href={directionsUrl}
                                 target="_blank"
@@ -903,6 +904,7 @@ export default function ChuSaLongPhungTemplate({
                                 <MapPin className="w-3.5 h-3.5 text-[#D4AF6A]" />
                                 <span>Chỉ Đường</span>
                               </a>
+                              )}
                             </div>
                           </div>
                           </ImperialReveal>
@@ -1180,6 +1182,7 @@ export default function ChuSaLongPhungTemplate({
                     <ImperialReveal direction="up" delay={0.16} className="mt-8 flex flex-wrap items-center justify-center gap-3">
                       {visibleEvents.map((evt, idx) => {
                         const directionsUrl = getEventDirectionsUrl(evt);
+                        if (!directionsUrl) return null;
                         return (
                           <a
                             key={evt.id || idx}

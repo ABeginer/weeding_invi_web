@@ -52,9 +52,9 @@ const TEXT_DARK_TITLE = "#122D22";
 const TEXT_DARK_BODY = "#3D5247";
 const TEXT_DARK_MUTED = "#5A7366";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_INDOCHINE = [0.22, 1, 0.36, 1] as const;
 
@@ -744,6 +744,7 @@ function EventsSection({ data }: { data: TemplateData }) {
 
                 {/* Nút chỉ đường Google Maps */}
                 <div className="mt-4 flex justify-center">
+                  {mapUrl && (
                   <a
                     href={mapUrl}
                     target="_blank"
@@ -755,6 +756,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                     <span>Chỉ Đường Google Maps</span>
                     <ExternalLink className="h-3 w-3 opacity-70" />
                   </a>
+                  )}
                 </div>
               </m.div>
             );

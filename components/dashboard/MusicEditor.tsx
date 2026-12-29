@@ -169,7 +169,7 @@ export function MusicEditor({
   };
 
   return (
-    <Card className="space-y-4 p-4 sm:p-5">
+    <Card className="space-y-4 p-4 sm:p-5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 font-sans text-base font-semibold text-fg">

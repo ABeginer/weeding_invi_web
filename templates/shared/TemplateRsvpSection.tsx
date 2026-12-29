@@ -74,8 +74,13 @@ export function TemplateRsvpSection({
   onRsvpSuccess,
 }: TemplateRsvpSectionProps) {
   const isReadOnlyPreview = mode === "demo" || mode === "preview";
-  const isPublicMode = !isReadOnlyPreview && invitationMode === "public";
-  const isNameLocked = !isPublicMode && !isReadOnlyPreview && Boolean(guestName && guestName.trim().length > 0);
+  const isPublicRsvpEnabled = data.allowPublicRsvp === true && data.plan !== "free";
+  const isPublicMode = !isReadOnlyPreview && invitationMode === "public" && !isPublicRsvpEnabled;
+  const isNameLocked =
+    invitationMode !== "public" &&
+    !isPublicMode &&
+    !isReadOnlyPreview &&
+    Boolean(guestName && guestName.trim().length > 0);
   const effectiveWeddingSlug = weddingSlug ?? data.weddingSlug;
 
   // Khóa thực đơn theo cấu hình thiệp (dashboard → "Thực đơn"):
@@ -242,6 +247,13 @@ export function TemplateRsvpSection({
       });
       setIsEditingRsvp(false);
       onRsvpSuccess?.(selectedChoice);
+      try {
+        window.dispatchEvent(
+          new CustomEvent("inviwedd:rsvp-updated", {
+            detail: { status: selectedChoice, plusOnes: nextPlusOnes, diet: nextDiet },
+          }),
+        );
+      } catch {}
       return;
     }
 
@@ -256,6 +268,13 @@ export function TemplateRsvpSection({
       });
       setIsEditingRsvp(false);
       onRsvpSuccess?.(selectedChoice);
+      try {
+        window.dispatchEvent(
+          new CustomEvent("inviwedd:rsvp-updated", {
+            detail: { status: selectedChoice, plusOnes: nextPlusOnes, diet: nextDiet },
+          }),
+        );
+      } catch {}
       return;
     }
 
@@ -310,6 +329,13 @@ export function TemplateRsvpSection({
       });
       setIsEditingRsvp(false);
       onRsvpSuccess?.(selectedChoice);
+      try {
+        window.dispatchEvent(
+          new CustomEvent("inviwedd:rsvp-updated", {
+            detail: { status: selectedChoice, plusOnes: nextPlusOnes, diet: nextDiet },
+          }),
+        );
+      } catch {}
     } catch (err) {
       setRsvpError(
         err instanceof Error

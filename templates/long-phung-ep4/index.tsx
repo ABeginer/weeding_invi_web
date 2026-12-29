@@ -51,9 +51,9 @@ const GOLD_ACCENT = "#C6A45E";
 const GOLD_LIGHT = "#F5E6C4";
 const GOLD_BORDER = "rgba(223, 192, 124, 0.45)";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
-const BODY_FONT = "var(--font-lora), Georgia, serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_ROYAL = [0.16, 1, 0.3, 1] as const;
 
@@ -333,9 +333,9 @@ function EnvelopeCover({
         {/* Tên cặp đôi đại diện trên phong bì */}
         <div className="my-2 space-y-1">
           <p
-            className="text-2xl tracking-wide sm:text-3xl"
+            className="text-2xl tracking-normal sm:text-3xl"
             style={{
-              fontFamily: NAME_FONT,
+              fontFamily: NAME_FONT, fontSynthesis: "none",
               color: GOLD_LIGHT,
               textShadow: "0 2px 10px rgba(0,0,0,0.6)",
             }}
@@ -552,9 +552,9 @@ function HeroSection({
             transition={{ duration: 0.75, delay: 0.4, ease: EASE_ROYAL }}
           >
             <span
-              className="block text-3xl font-normal tracking-wide md:text-5xl"
+              className="block text-3xl font-normal tracking-normal md:text-5xl"
               style={{
-                fontFamily: NAME_FONT,
+                fontFamily: NAME_FONT, fontSynthesis: "none",
                 color: GOLD_LIGHT,
                 textShadow: "0 2px 14px rgba(0,0,0,0.7), 0 0 20px rgba(223,192,124,0.35)",
               }}
@@ -584,9 +584,9 @@ function HeroSection({
             transition={{ duration: 0.75, delay: 0.6, ease: EASE_ROYAL }}
           >
             <span
-              className="block text-3xl font-normal tracking-wide md:text-5xl"
+              className="block text-3xl font-normal tracking-normal md:text-5xl"
               style={{
-                fontFamily: NAME_FONT,
+                fontFamily: NAME_FONT, fontSynthesis: "none",
                 color: GOLD_LIGHT,
                 textShadow: "0 2px 14px rgba(0,0,0,0.7), 0 0 20px rgba(223,192,124,0.35)",
               }}
@@ -717,7 +717,7 @@ function InvitationSection({
         <ImperialReveal direction="up" delay={0.1}>
           <p
             className="mt-3 text-2xl md:text-3xl"
-            style={{ fontFamily: NAME_FONT, color: NAVY_MAIN }}
+            style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: NAVY_MAIN }}
           >
             Trân Trọng Kính Mời Quan Khách
           </p>
@@ -772,7 +772,7 @@ function InvitationSection({
                 </span>
                 <p
                   className="mt-1 text-2xl font-normal"
-                  style={{ fontFamily: NAME_FONT, color: NAVY_MAIN }}
+                  style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: NAVY_MAIN }}
                 >
                   {data.couple?.groomFullName || data.couple?.groomName || "Trần Quốc Đạt"}
                 </p>
@@ -827,7 +827,7 @@ function InvitationSection({
                 </span>
                 <p
                   className="mt-1 text-2xl font-normal"
-                  style={{ fontFamily: NAME_FONT, color: NAVY_MAIN }}
+                  style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: NAVY_MAIN }}
                 >
                   {data.couple?.brideFullName || data.couple?.brideName || "Nguyễn Khánh Huyền"}
                 </p>
@@ -895,10 +895,10 @@ function GallerySection({
 
       <div className="relative z-10 mx-auto max-w-4xl text-center">
         <ImperialReveal direction="up">
-          <p className="text-xs uppercase tracking-[0.3em]" style={{ color: GOLD_LIGHT, fontFamily: BODY_FONT }}>
+          <p className="text-xs  tracking-[0.3em]" style={{ color: GOLD_LIGHT, fontFamily: BODY_FONT }}>
             Khoảnh Khắc Hạnh Phúc
           </p>
-          <h2 className="mt-1 text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, color: GOLD_LIGHT }}>
+          <h2 className="mt-1 text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: GOLD_LIGHT }}>
             Album Ảnh Cưới
           </h2>
         </ImperialReveal>
@@ -1136,10 +1136,10 @@ function CalendarCountdownSection({
 
       <div className="relative z-10 mx-auto max-w-xl text-center">
         <ImperialReveal direction="up">
-          <p className="text-xs uppercase tracking-[0.3em] text-[#C6A45E]" style={{ fontFamily: BODY_FONT }}>
+          <p className="text-xs  tracking-[0.3em] text-[#C6A45E]" style={{ fontFamily: BODY_FONT }}>
             Ngày Hạnh Phúc
           </p>
-          <h2 className="mt-1 text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, color: NAVY_MAIN }}>
+          <h2 className="mt-1 text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: NAVY_MAIN }}>
             Lịch Ngày Vui
           </h2>
         </ImperialReveal>
@@ -1260,7 +1260,7 @@ function EventsSection({ data }: { data: TemplateData }) {
     <section className="relative overflow-hidden bg-[#FAF6F0] px-4 py-16 text-[#091326] md:py-24">
       <div className="relative z-10 mx-auto max-w-4xl text-center">
         <ImperialReveal direction="up">
-          <h2 className="text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, color: NAVY_MAIN }}>
+          <h2 className="text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: NAVY_MAIN }}>
             Sự Kiện Cưới
           </h2>
         </ImperialReveal>
@@ -1313,6 +1313,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                   </div>
 
                   <div className="mt-5 text-center">
+                    {evtDirections && (
                     <a
                       href={evtDirections}
                       target="_blank"
@@ -1328,6 +1329,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                       Xem Chỉ Đường Google Maps
                       <ExternalLink className="h-3.5 w-3.5 opacity-70" />
                     </a>
+                    )}
                   </div>
                 </div>
               </ImperialReveal>
@@ -1360,10 +1362,10 @@ function TimelineSection({
 
       <div className="relative z-10 mx-auto max-w-lg text-center">
         <ImperialReveal direction="up">
-          <p className="text-xs uppercase tracking-[0.3em]" style={{ color: GOLD_LIGHT, fontFamily: BODY_FONT }}>
+          <p className="text-xs  tracking-[0.3em]" style={{ color: GOLD_LIGHT, fontFamily: BODY_FONT }}>
             Lịch Trình Hôn Lễ
           </p>
-          <h2 className="mt-1 text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, color: GOLD_LIGHT }}>
+          <h2 className="mt-1 text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: GOLD_LIGHT }}>
             Chương Trình Tiệc Cưới
           </h2>
         </ImperialReveal>
@@ -1485,10 +1487,10 @@ function GiftSection({
 
       <div className="relative z-10 mx-auto max-w-lg text-center">
         <ImperialReveal direction="up">
-          <p className="text-xs uppercase tracking-[0.3em] text-[#C6A45E]" style={{ fontFamily: BODY_FONT }}>
+          <p className="text-xs  tracking-[0.3em] text-[#C6A45E]" style={{ fontFamily: BODY_FONT }}>
             Mừng Cưới Chúc Phúc
           </p>
-          <h2 className="mt-1 text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, color: NAVY_MAIN }}>
+          <h2 className="mt-1 text-2xl md:text-3xl" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: NAVY_MAIN }}>
             Hộp Mừng Cưới
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-xs text-[#091326]/75 md:text-sm">

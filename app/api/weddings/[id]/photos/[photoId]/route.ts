@@ -2,14 +2,14 @@ import { authRoute, fail, json, UUID_RE } from "@/lib/server/http";
 import type { PhotoRow } from "@/lib/server/mappers";
 import { safeDeleteUnreferencedStorageKeys } from "@/lib/server/storage-cleanup";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 
 type Ctx = { params: Promise<{ id: string; photoId: string }> };
 
 export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id, photoId } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!UUID_RE.test(photoId)) return fail("Không tìm thấy ảnh.", 404);
 
@@ -98,8 +98,7 @@ export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
         content: mergedContent,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", wedding.id)
-      .eq("owner_id", user.id);
+      .eq("id", wedding.id);
 
     if (updateError) throw updateError;
   }

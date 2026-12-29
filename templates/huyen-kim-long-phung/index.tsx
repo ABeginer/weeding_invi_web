@@ -48,9 +48,9 @@ const OBSIDIAN_CARD = "rgba(18, 16, 14, 0.94)";
 
 const TEXT_BODY = "#F2EAE0";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_TIMELINE = [
   { time: "16:30", label: "Đón tiếp quan khách & Chụp ảnh lưu niệm" },
@@ -801,7 +801,7 @@ export function HuyenKimLongPhungTemplate({
               <HeroReveal showBody={showBody} delay={0.46} y={14}>
                 <p
                   className="relative z-10 mt-4 text-xs sm:text-sm text-[#F2EAE0] italic max-w-[480px] leading-relaxed"
-                  style={{ fontFamily: NAME_FONT }}
+                  style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
                 >
                   &ldquo;{data.quote}&rdquo;
                 </p>
@@ -1022,6 +1022,7 @@ export function HuyenKimLongPhungTemplate({
                             </div>
 
                             {/* Nút chỉ đường Google Maps */}
+                            {directionsUrl && (
                             <a
                               href={directionsUrl}
                               target="_blank"
@@ -1031,6 +1032,7 @@ export function HuyenKimLongPhungTemplate({
                               <MapPin className="w-3.5 h-3.5 text-[#0B0A09]" />
                               <span>Chỉ Đường Google Maps</span>
                             </a>
+                            )}
                           </div>
                         );
                       })}

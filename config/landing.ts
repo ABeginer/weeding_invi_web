@@ -4,7 +4,7 @@ export const LANDING_COPY = {
   seo: {
     title: `Thiệp Cưới Online & Thiệp Cưới Điện Tử | ${SITE_NAME}`,
     description:
-      "Tạo thiệp cưới online hiện đại, cá nhân hóa tên từng khách gửi qua Zalo. Tích hợp xác nhận tham dự RSVP, mừng cưới QR và check-in chuyên nghiệp cùng Inviwedd.",
+      "Tạo thiệp cưới online hiện đại, cá nhân hóa tên từng khách gửi qua Zalo. Tích hợp xác nhận tham dự trực tuyến, mừng cưới QR và đón tiếp khách chuyên nghiệp cùng Inviwedd.",
     ogAlt: `Thiệp cưới online ${SITE_NAME}`,
   },
   navbar: {
@@ -12,6 +12,7 @@ export const LANDING_COPY = {
     menuCloseLabel: "Đóng menu điều hướng",
     links: [
       { label: "Mẫu thiệp", href: "/thiep-cuoi" },
+      { label: "Mẫu chiếu LED", href: "/mau-chieu-led" },
       { label: "Công cụ", href: "/cong-cu" },
       { label: "Blog", href: "/blog" },
       { label: "Cách hoạt động", href: "/#cach-hoat-dong" },
@@ -23,10 +24,10 @@ export const LANDING_COPY = {
     logoutLabel: "Đăng xuất",
   },
   hero: {
-    eyebrow: "Thiệp cưới online chuẩn lễ nghĩa · 159.000đ / 2 thiệp",
-    title: "Trao gửi lời mời trân trọng đến từng vị khách quý",
+    eyebrow: "Thiệp cưới online chuẩn lễ nghĩa · 159K / 2 thiệp",
+    title: "Thiệp cưới Online tinh tế - Chạm đúng lễ nghĩa",
     description:
-      "Tạo thiệp trong 5 phút, tự động đổi xưng hô theo vai vế, xem ai đã mở thiệp qua Zalo và quản lý RSVP, bàn tiệc thông minh. Gói Standard 159.000đ tặng sẵn 2 thiệp riêng cho Nhà Trai & Nhà Gái.",
+      "Tạo thiệp trong 5 phút, tự động đổi xưng hô theo vai vế, xem ai đã mở thiệp qua Zalo và quản lý khách tham dự, bàn tiệc thông minh. Gói Standard 159.000đ tặng sẵn 2 thiệp riêng cho Nhà Trai & Nhà Gái.",
     primaryCta: "Tạo thiệp miễn phí",
     secondaryCta: "Xem bộ sưu tập mẫu",
     authenticatedCta: "Tạo thiệp miễn phí",
@@ -93,7 +94,7 @@ export const LANDING_COPY = {
         bullets: [
           "Tự động soạn sẵn tin nhắn mẫu lịch thiệp kèm link riêng của khách",
           "Khách mời mở thiệp ngay không cần đăng nhập hay tải ứng dụng",
-          "Theo dõi phản hồi xác nhận tham dự (RSVP) theo thời gian thực",
+          "Theo dõi phản hồi xác nhận tham dự theo thời gian thực",
         ],
       },
     ],
@@ -142,7 +143,7 @@ export const LANDING_COPY = {
   },
   demo: {
     backToTemplates: "← Quay lại mẫu",
-    phoneViewLabel: "Điện thoại (390px)",
+    phoneViewLabel: "Điện thoại",
     desktopViewLabel: "Máy tính",
     viewSwitcherAriaLabel: "Chuyển góc nhìn xem mẫu",
     useNowLabel: "Dùng mẫu này ngay",
@@ -161,7 +162,7 @@ export const LANDING_COPY = {
     musicLoadingLabel: "Đang tải...",
     vipComingSoonTitle: "Mẫu Pro đang được hoàn thiện",
     vipComingSoonBody:
-      "Phiên bản mẫu độc quyền có hiệu ứng nâng cao hiện đang ở trạng thái placeholder và sẽ sớm ra mắt.",
+      "Phiên bản mẫu độc quyền có hiệu ứng nâng cao hiện đang được hoàn thiện và sẽ sớm ra mắt.",
     backHomeLabel: "Về danh sách mẫu",
   },
   footer: {

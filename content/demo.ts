@@ -41,8 +41,8 @@ const SEN_NGOC_EVENTS: WeddingEvent[] = [
   {
     id: "sn-event-1",
     title: "Lễ Thành Hôn",
-    startsAt: "2031-07-15T09:30:00+07:00",
-    lunarDate: "26 tháng 05 năm Tân Hợi",
+    startsAt: "2027-07-15T09:30:00+07:00",
+    lunarDate: "12 tháng 06 năm Đinh Mùi",
     venueName: "Hôn lễ được cử hành tại",
     venueAddress: "Tư Gia Nhà Trai",
     mapEmbedUrl: null,
@@ -52,8 +52,8 @@ const SEN_NGOC_EVENTS: WeddingEvent[] = [
   {
     id: "sn-event-2",
     title: "Lễ Vu Quy",
-    startsAt: "2031-07-15T09:30:00+07:00",
-    lunarDate: "26 tháng 05 năm Tân Hợi",
+    startsAt: "2027-07-15T09:30:00+07:00",
+    lunarDate: "12 tháng 06 năm Đinh Mùi",
     venueName: "Hôn lễ được cử hành tại",
     venueAddress: "Tư Gia Nhà Gái",
     mapEmbedUrl: null,
@@ -65,7 +65,7 @@ const SEN_NGOC_EVENTS: WeddingEvent[] = [
 const CATHOLIC_DEMO_EVENTS: WeddingEvent[] = [
   {
     id: "cath-event-1",
-    title: "Thành Lễ",
+    title: "Thánh Lễ",
     startsAt: "2027-05-15T09:00:00+07:00",
     lunarDate: "09 tháng 04 năm Đinh Mùi",
     venueName: "Giáo Xứ Tân Định — Thánh Đường Chính",
@@ -150,11 +150,27 @@ const CATHOLIC_TEMPLATE_IDS = new Set([
   "thanh-an-tinh-khoi",
 ]);
 
+const BAO_HY_CO_DIEN_EVENTS: WeddingEvent[] = [
+  {
+    id: "bhcd-event-1",
+    title: "Tiệc Báo Hỷ",
+    startsAt: "2027-01-02T18:00:00+07:00",
+    lunarDate: "25 tháng 11 năm Bính Ngọ",
+    venueName: "Trung Tâm Hội Nghị Tiệc Cưới — AROMA CENTER",
+    venueAddress: "119 Hoàng Hoa Thám, Phường Vũng Tàu, TP. Hồ Chí Minh",
+    mapEmbedUrl: null,
+    mapDirectionsUrl:
+      "https://www.google.com/maps/search/?api=1&query=119+Hoang+Hoa+Tham+Vung+Tau",
+    position: 0,
+  },
+];
+
 const PURE_TYPO_NO_ALBUM_IDS = new Set([
   "dau-son-trang-lich",
   "hoa-net-binh-yen",
   "hy-sac-son-vang",
   "thanh-an-tinh-khoi",
+  "bao-hy-co-dien",
 ]);
 
 const HONGKONG_GALLERY_PHOTOS: WeddingPhoto[] = [
@@ -233,6 +249,20 @@ const STANDARD_PHOTO_SETS: Record<string, DemoPhotoSet> = {
   "thien-thanh-hoa-hue": buildFolderPhotoSet("catholic-minimal", 5),
   "am-ap-nguyen-duong": buildFolderPhotoSet("catholic-cathedral", 5),
   "thanh-an-tinh-khoi": buildFolderPhotoSet("catholic-minimal", 5),
+  "chateau-jardin-ivory": buildFolderPhotoSet("vuon-o-liu", 4),
+  "hoai-niem-song-hy": buildFolderPhotoSet("crimson-gold", 5),
+  "hy-su-nha-meo": { heroUrl: "", portraits: [], gallery: [] },
+  "meo-cam-ruoc-dau": { heroUrl: "", portraits: [], gallery: [] },
+  "noc-nha-munchkin": { heroUrl: "", portraits: [], gallery: [] },
+  "meo-muop-xom-nho": { heroUrl: "", portraits: [], gallery: [] },
+  "nga-xanh-va-ragdoll": { heroUrl: "", portraits: [], gallery: [] },
+  "bengal-va-tai-cup": { heroUrl: "", portraits: [], gallery: [] },
+  "vuon-chanh-amalfi": { heroUrl: "", portraits: [], gallery: [] },
+  "hop-dong-tron-doi": buildFolderPhotoSet("minimal-studio", 5),
+  "wedding-init": buildFolderPhotoSet("the-archive-of-us", 5),
+  "thiep-hong-tulip": buildFolderPhotoSet("tinh-khoi-ban-mai", 5),
+  "co-do-co-phuc": { heroUrl: "", portraits: [], gallery: [] },
+  "vuon-tra-anh-dao": { heroUrl: "", portraits: [], gallery: [] },
 };
 
 const FREE_PHOTO_SETS: Record<string, DemoPhotoSet> = {
@@ -465,10 +495,10 @@ const DEMO_PRESETS: Record<string, DemoPreset> = {
         brideName: "Thúy Vy",
         groomFullName: "Nguyễn Bá Long",
         brideFullName: "Đinh Thúy Vy",
-        groomParents: "Ông Nguyễn Văn Tèo\nBà Nguyễn Thị Nở\n1900 Ao Đôi, Bình Hưng Hòa, TP. HCM",
-        brideParents: "Ông Đỗ Văn Tý\nBà Nguyễn Thị Mùi\n50 Đinh Tiên Hoàng, Hàng Buồm, Hà Nội",
+        groomParents: "Ông Nguyễn Minh Khôi\nBà Phạm Ngọc Lan\n128 Điện Biên Phủ, Bình Thạnh, TP. HCM",
+        brideParents: "Ông Đinh Quốc Bảo\nBà Lê Thị Thanh Hà\n50 Đinh Tiên Hoàng, Hoàn Kiếm, Hà Nội",
       },
-      date: "2036-11-25T09:30:00+07:00",
+      date: "2027-07-15T09:30:00+07:00",
       quote:
         "Đến tham dự buổi tiệc thân mật chung vui cùng gia đình chúng tôi",
       heroPhotoId: "demo-hero",
@@ -1367,8 +1397,8 @@ const NEW_TEMPLATE_DEMO_COUPLES: Record<
       },
       {
         year: "2027",
-        title: "Thành Lễ",
-        content: "Hân hạnh kính mời quý Cha, quý Tu sĩ cùng gia đình và bạn bè đến hiệp dâng Thành lễ cầu nguyện cho đôi tân hôn.",
+        title: "Thánh Lễ",
+        content: "Hân hạnh kính mời quý Cha, quý Tu sĩ cùng gia đình và bạn bè đến hiệp dâng Thánh lễ cầu nguyện cho đôi tân hôn.",
       },
     ],
   },
@@ -1401,7 +1431,7 @@ const NEW_TEMPLATE_DEMO_COUPLES: Record<
       {
         year: "2027",
         title: "Hồng ân kết hợp",
-        content: "Kính mời quý khách đến hiệp thông Thành lễ và chung chia niềm vui cùng hai gia đình.",
+        content: "Kính mời quý khách đến hiệp thông Thánh lễ và chung chia niềm vui cùng hai gia đình.",
       },
     ],
   },
@@ -1434,7 +1464,7 @@ const NEW_TEMPLATE_DEMO_COUPLES: Record<
       {
         year: "2027",
         title: "Chung một đức tin",
-        content: "Rất hân hạnh được đón tiếp quý khách đến chung vui trong Thành lễ và bữa tiệc thân mật.",
+        content: "Rất hân hạnh được đón tiếp quý khách đến chung vui trong Thánh lễ và bữa tiệc thân mật.",
       },
     ],
   },
@@ -1467,13 +1497,466 @@ const NEW_TEMPLATE_DEMO_COUPLES: Record<
       {
         year: "2027",
         title: "Tạ ơn hồng ân",
-        content: "Trân trọng kính mời quý khách đến tham dự Thành lễ và nâng ly chúc mừng cùng hai gia đình.",
+        content: "Trân trọng kính mời quý khách đến tham dự Thánh lễ và nâng ly chúc mừng cùng hai gia đình.",
+      },
+    ],
+  },
+  "chateau-jardin-ivory": {
+    groomName: "Đăng Khoa",
+    brideName: "Huỳnh Như",
+    groomFullName: "Nguyễn Đăng Khoa",
+    brideFullName: "Võ Huỳnh Như",
+    groomParents: "Ông Nguyễn Văn Minh & Bà Trần Thị Lan",
+    brideParents: "Ông Võ Hoàng Nam & Bà Phạm Thị Hương",
+    quote:
+      "Giữa khu vườn yên bình và ánh nắng dịu dàng, tụi mình chọn nắm tay nhau đi qua những mùa đẹp nhất của cuộc đời.",
+    story: [
+      {
+        year: "2022",
+        title: "Buổi chiều đầu tiên",
+        content:
+          "Giữa khu vườn nhỏ ngập nắng, cuộc trò chuyện tình cờ mở ra hành trình gắn bó dài lâu.",
+      },
+      {
+        year: "2024",
+        title: "Cùng đi qua bốn mùa",
+        content:
+          "Những chuyến đi xa, những lần sẻ chia lặng thầm khiến cả hai thêm trân quý từng phút giây bên nhau.",
+      },
+      {
+        year: "2026",
+        title: "Lời thệ ước",
+        content:
+          "Dưới vòm hoa trắng dịu êm, một lời hẹn trăm năm được trao bằng tất cả chân thành.",
+      },
+    ],
+  },
+  "hoai-niem-song-hy": {
+    groomName: "Minh Quân",
+    brideName: "Ngọc Anh",
+    groomFullName: "Trần Minh Quân",
+    brideFullName: "Nguyễn Ngọc Anh",
+    groomParents: "Ông Trần Văn Hùng & Bà Lê Thị Mai",
+    brideParents: "Ông Nguyễn Quốc Dũng & Bà Phạm Thu Hà",
+    quote:
+      "Qua bao mùa gió nắng, niềm vui giản dị nhất vẫn là được nắm tay nhau bước về chung một mái nhà.",
+    story: [
+      {
+        year: "2021",
+        title: "Lần đầu gặp gỡ",
+        content:
+          "Một buổi chiều mùa thu dịu nắng, cuộc trò chuyện tình cờ đã mở ra hành trình gắn bó dài lâu.",
+      },
+      {
+        year: "2024",
+        title: "Cùng nhau trưởng thành",
+        content:
+          "Đi qua nhiều mùa mưa nắng, sự lắng nghe và sẻ chia khiến cả hai thêm trân quý từng phút giây bên nhau.",
+      },
+      {
+        year: "2027",
+        title: "Chung một mái nhà",
+        content:
+          "Trong niềm vui đoàn tụ của hai gia đình, chúng mình trân trọng trao nhau lời hẹn trăm năm.",
+      },
+    ],
+  },
+  "hy-su-nha-meo": {
+    groomName: "Minh Khang",
+    brideName: "Thanh Hà",
+    groomFullName: "Lê Minh Khang",
+    brideFullName: "Phạm Thanh Hà",
+    groomParents: "Ông Lê Đức Thắng & Bà Trần Thị Lan",
+    brideParents: "Ông Phạm Quốc Bảo & Bà Vũ Thu Trang",
+    quote:
+      "Hạnh phúc chẳng ở đâu xa, chỉ là mỗi sáng thức dậy được cùng nhau pha tách trà ấm.",
+    story: [
+      {
+        year: "Lần đầu",
+        title: "Buổi trà chiều đầu tiên",
+        content:
+          "Bên bàn trà nhỏ ấm áp, một lời chào lịch thiệp đã mở ra câu chuyện dài lâu của cả hai.",
+      },
+      {
+        year: "Gắn bó",
+        title: "Che ô qua ngày mưa",
+        content:
+          "Chẳng ngại mưa gió bất chợt, luôn nhường trọn phần ấm áp và khô ráo cho người thương.",
+      },
+      {
+        year: "Về chung nhà",
+        title: "Chỉnh nơ trước giờ lễ",
+        content:
+          "Trước khoảnh khắc trọng đại, đôi bàn tay dịu dàng chăm chút từng nếp áo để cùng bước vào ngày vui.",
+      },
+    ],
+  },
+  "meo-cam-ruoc-dau": {
+    groomName: "Hoàng Nam",
+    brideName: "Lan Chi",
+    groomFullName: "Nguyễn Hoàng Nam",
+    brideFullName: "Đặng Lan Chi",
+    groomParents: "Ông Nguyễn Văn Minh & Bà Phạm Thị Hương",
+    brideParents: "Ông Đặng Quốc Tuấn & Bà Lê Thu Thảo",
+    quote:
+      "Chẳng cần hoa mỹ xa xôi, chỉ cần cùng nhau đi qua mọi ngày nắng mưa với thật nhiều tiếng cười.",
+    story: [
+      {
+        year: "Lần đầu",
+        title: "Buổi trà sữa nhớ đời",
+        content:
+          "Vừa muốn ghi điểm lịch lãm, chú rể lại lóng ngóng làm văng trà sữa ngay buổi hẹn đầu.",
+      },
+      {
+        year: "Ăn hỏi",
+        title: "Bưng mâm quả đổ mồ hôi",
+        content:
+          "Ngày sang thưa chuyện hai họ, hồi hộp đến mức mồ hôi lấm tấm nhưng vẫn cười thật tươi.",
+      },
+      {
+        year: "Cầu hôn",
+        title: "Mở nhầm hộp nhẫn",
+        content:
+          "Chân thành quỳ xuống trao lời hẹn ước, chỉ tiếc hộp nhẫn lại xoay ngược về phía mình.",
+      },
+    ],
+  },
+  "noc-nha-munchkin": {
+    groomName: "Gia Bảo",
+    brideName: "Thảo My",
+    groomFullName: "Trần Gia Bảo",
+    brideFullName: "Nguyễn Thảo My",
+    groomParents: "Ông Trần Quốc Huy & Bà Lê Thị Mai",
+    brideParents: "Ông Nguyễn Minh Đức & Bà Phạm Hồng Nhung",
+    quote:
+      "Chẳng ngại cúi thấp hay nhường bước, chỉ mong mỗi ngày về nhà đều nghe thấy tiếng cười của nhau.",
+    story: [
+      {
+        year: "2022",
+        title: "Chiều mưa ở tiệm sách cũ",
+        content:
+          "Cả hai tình cờ trú mưa cùng một góc hành lang và chạm tay vào cuốn sách cuối cùng trên kệ. Không ngờ buổi chiều hôm ấy lại mở ra những tin nhắn kéo dài tới tận khuya.",
+      },
+      {
+        year: "2024",
+        title: "Chuyến đi Đà Lạt đáng nhớ",
+        content:
+          "Mùa thu năm ấy hai đứa lạc đường giữa đồi thông, giận dỗi vì quán quen đóng cửa rồi lại bật cười dưới cơn mưa phùn. Từ đó cả hai hiểu rằng, dù đi đâu vẫn muốn đi cùng nhau.",
+      },
+      {
+        year: "2026",
+        title: "Lời hẹn dưới ánh đèn vàng",
+        content:
+          "Trong bữa tối kỷ niệm bốn năm giản dị, anh hồi hộp đến mức nói lắp cả câu hỏi quan trọng nhất. Giữa tiếng cười ấm áp ấy, cả hai chọn về chung một nhà.",
+      },
+    ],
+  },
+  "meo-muop-xom-nho": {
+    groomName: "Quốc Huy",
+    brideName: "Ngọc Anh",
+    groomFullName: "Lê Quốc Huy",
+    brideFullName: "Phạm Ngọc Anh",
+    groomParents: "Ông Lê Minh Tuấn & Bà Trần Thị Lan",
+    brideParents: "Ông Phạm Văn Hùng & Bà Nguyễn Thu Trang",
+    quote:
+      "Đi qua bao mùa nắng mưa bên con hẻm nhỏ, bình yên nhất vẫn là cùng nhau về chung một mái nhà.",
+    story: [
+      {
+        year: "2018",
+        title: "Những buổi tan trường năm ấy",
+        content:
+          "Cùng lớn lên trên một con hẻm nhỏ, hai đứa quen nhau từ những buổi chiều đợi tan học và câu chuyện vụn vặt chẳng đầu chẳng cuối.",
+      },
+      {
+        year: "2021",
+        title: "Cơn mưa bất chợt cuối thu",
+        content:
+          "Lần đầu cả hai đi bộ rất chậm về nhà giữa chiều mưa rào, chia nhau chút hơi ấm giản dị mà nhớ mãi tới nhiều năm sau.",
+      },
+      {
+        year: "2026",
+        title: "Về chung một mái nhà",
+        content:
+          "Sau tám năm thanh mai trúc mã, một lời hẹn chân thành dưới giàn hoa giấy đầu ngõ đã đưa hai gia đình gần nhau hơn trong ngày vui hôm nay.",
+      },
+    ],
+  },
+  "nga-xanh-va-ragdoll": {
+    groomName: "Hoàng Nam",
+    brideName: "Thanh Hà",
+    groomFullName: "Trần Hoàng Nam",
+    brideFullName: "Nguyễn Thanh Hà",
+    groomParents: "Ông Trần Đức Minh & Bà Lê Thị Hạnh",
+    brideParents: "Ông Nguyễn Quang Hải & Bà Phạm Thu Thủy",
+    quote:
+      "Chẳng cần những lời ồn ào, bình yên lớn nhất chính là được lặng lẽ đi cạnh nhau qua từng mùa năm tháng.",
+    story: [
+      {
+        year: "2020",
+        title: "Lần đầu gặp gỡ giữa chiều yên",
+        content:
+          "Chẳng có những lời ồn ào, cả hai vô tình chú ý cùng một cuốn sách cũ trên kệ gỗ. Từ cuộc trò chuyện ngắn ngủi hôm ấy, những buổi hẹn bình dị bắt đầu.",
+      },
+      {
+        year: "2023",
+        title: "Những ngày mưa bình yên",
+        content:
+          "Qua bao bận rộn, điều đáng nhớ nhất vẫn là cảm giác thong thả bên tách trà ấm, nghe nhau kể chuyện thường ngày chẳng cần vội vã.",
+      },
+      {
+        year: "2026",
+        title: "Một lời hẹn trọn đời",
+        content:
+          "Giữa khoảng trời chiều dịu mát, một lời cầu hôn chân thành đã khép lại chặng đường hẹn hò và mở ra hành trình mới chung một mái nhà.",
+      },
+    ],
+  },
+  "bengal-va-tai-cup": {
+    groomName: "Gia Bảo",
+    brideName: "Minh Thư",
+    groomFullName: "Lê Gia Bảo",
+    brideFullName: "Đặng Minh Thư",
+    groomParents: "Ông Lê Hoàng Sơn & Bà Vũ Thị Mai",
+    brideParents: "Ông Đặng Quốc Cường & Bà Bùi Thanh Lan",
+    quote:
+      "Đi qua bao cung đường gió lạnh, bình yên ấm áp nhất vẫn là khi có em ngồi cạnh mỉm cười dưới hàng thông xanh.",
+    story: [
+      {
+        year: "2021",
+        title: "Chiều đầu tiên bên dốc thông",
+        content:
+          "Gặp nhau thật tình cờ trên cung đường nhỏ ngoại ô. Ánh mắt hiền cùng bông cúc trắng trên tay đã khiến chàng trai vốn ít nói lúng túng mỉm cười suốt cả buổi chiều.",
+      },
+      {
+        year: "2023",
+        title: "Những buổi chiều bình yên",
+        content:
+          "Từ người quen đi đây đi đó một mình, anh bỗng yêu những buổi chiều chậm rãi bên đồi thông, vụng về tết vòng hoa cúc và học cách lắng nghe từng điều nhỏ bé.",
+      },
+      {
+        year: "2026",
+        title: "Lời hẹn dưới ánh đèn vàng",
+        content:
+          "Khi hoàng hôn buông xuống sau rừng thông lặng gió, anh mở chiếc hộp gỗ nhỏ mang theo lời hứa sẽ luôn che chở và đồng hành cùng em trọn chặng đường phía trước.",
+      },
+    ],
+  },
+  "vuon-chanh-amalfi": {
+    groomName: "Hải Đăng",
+    brideName: "Khánh Vy",
+    groomFullName: "Nguyễn Hải Đăng",
+    brideFullName: "Trần Khánh Vy",
+    groomParents: "Ông Nguyễn Minh Quân & Bà Hoàng Thị Lan",
+    brideParents: "Ông Trần Văn Nam & Bà Đỗ Thu Hà",
+    quote:
+      "Giữa nắng vàng và làn gió biển dịu nhẹ, niềm vui lớn nhất vẫn là được nắm tay em đi qua từng mùa rực rỡ.",
+    story: [
+      {
+        year: "2021",
+        title: "Buổi chiều bên quầy kem phố biển",
+        content:
+          "Gặp nhau giữa một chiều đầy nắng, ly kem chanh mát lạnh cùng nụ cười hiền đã biến cuộc trò chuyện đầu tiên thành kỷ niệm cả hai chẳng thể nào quên.",
+      },
+      {
+        year: "2023",
+        title: "Mùa nắng ngọt dưới tán chanh",
+        content:
+          "Những chuyến đi xa cùng nhau luôn rộn ràng tiếng cười. Từ hái quả trong vườn đến dạo bước ven biển, mỗi ngày bên nhau đều nhẹ nhàng và rạng rỡ.",
+      },
+      {
+        year: "2026",
+        title: "Lời hẹn hướng ra biển xanh",
+        content:
+          "Trên ban công ngập ánh sáng buổi sớm, chiếc hộp nhung xanh mở ra mang theo lời hứa sẽ cùng nhau gìn giữ niềm vui nhỏ bé suốt trọn cuộc đời.",
+      },
+    ],
+  },
+  "co-do-co-phuc": {
+    groomName: "Trọng Nghĩa",
+    brideName: "Nhã Uyên",
+    groomFullName: "Phạm Trọng Nghĩa",
+    brideFullName: "Lê Nhã Uyên",
+    groomParents: "Ông Phạm Đức Hòa & Bà Nguyễn Thị Thanh",
+    brideParents: "Ông Lê Minh Tâm & Bà Trần Ngọc Mai",
+    quote:
+      "Duyên lành gặp gỡ giữa mùa sen nở, nguyện cùng nhau đi qua bao mùa mưa nắng yên bình trọn đời.",
+    story: [
+      {
+        year: "2021",
+        title: "Đêm thả hoa đăng bên bến đá",
+        content:
+          "Lần đầu gặp nhau bên bến nước tĩnh lặng lúc chiều muộn, ngọn đèn sen trôi chầm chậm đã giữ lại ấn tượng dịu dàng khó quên giữa hai người.",
+      },
+      {
+        year: "2023",
+        title: "Mùa sen dưới hiên nhà rường",
+        content:
+          "Qua những buổi chiều đọc sách và thưởng trà sen yên ả, cả hai hiểu rằng hạnh phúc lớn nhất chính là được lặng lẽ đồng hành bên nhau.",
+      },
+      {
+        year: "2026",
+        title: "Lời đính ước trên cầu gỗ",
+        content:
+          "Khi ánh nắng cuối ngày nhuộm vàng mặt hồ, chiếc hộp gấm xanh mở ra thay cho lời hẹn thủy chung trọn vẹn một đời gắn bó.",
+      },
+    ],
+  },
+  "vuon-tra-anh-dao": {
+    groomName: "Tuấn Kiệt",
+    brideName: "Mai Chi",
+    groomFullName: "Võ Tuấn Kiệt",
+    brideFullName: "Đinh Mai Chi",
+    groomParents: "Ông Võ Minh Hoàng & Bà Phan Thị Lan",
+    brideParents: "Ông Đinh Văn Hải & Bà Ngô Thu Trang",
+    quote:
+      "Chẳng cần vội vã giữa tháng năm dài, chỉ mong từng mùa hoa nở đều có nhau lặng lẽ kề bên.",
+    story: [
+      {
+        year: "2021",
+        title: "Cơn mưa cánh hoa đầu mùa",
+        content:
+          "Lần đầu gặp nhau dưới mái hiên gỗ ven suối, cơn gió xuân khẽ mang cánh anh đào rơi xuống hiên nhà đã mở đầu cho cuộc trò chuyện dịu dàng khó quên.",
+      },
+      {
+        year: "2023",
+        title: "Chiều bình yên ngắm cá koi",
+        content:
+          "Qua bao ngày bận rộn, điều cả hai mong đợi nhất vẫn là buổi chiều ngồi cạnh nhau bên chén trà ấm, lặng lẽ ngắm mặt hồ gợn nhẹ dưới tán hoa.",
+      },
+      {
+        year: "2026",
+        title: "Lời hẹn trên cầu gỗ hoàng hôn",
+        content:
+          "Khi ánh chiều nhuộm hồng mặt nước, chiếc hộp gỗ nhỏ mở ra cùng lời hứa sẽ luôn trân trọng và gìn giữ bình yên bên nhau trọn vẹn cả đời.",
+      },
+    ],
+  },
+  "hop-dong-tron-doi": {
+    groomName: "Minh Khôi",
+    brideName: "Hà Anh",
+    groomFullName: "Nguyễn Minh Khôi",
+    brideFullName: "Trần Hà Anh",
+    groomParents: "Ông Nguyễn Đức Minh & Bà Lê Thanh Hương",
+    brideParents: "Ông Trần Văn Long & Bà Phạm Thị Thảo",
+    quote:
+      "Không cần điều khoản rườm rà — chỉ cần mỗi ngày thức dậy vẫn chọn đồng hành và cười thật vui cùng nhau.",
+    story: [
+      {
+        year: "2021",
+        title: "Ký kết sơ bộ",
+        content:
+          "Từ một buổi hẹn cà phê tưởng chừng bình thường, hai đứa lỡ nói chuyện tới lúc quán dọn ghế và bắt đầu gửi tin nhắn mỗi tối.",
+      },
+      {
+        year: "2023",
+        title: "Thử việc thành công",
+        content:
+          "Đi qua đủ những chuyến đi xa, deadline chồng chất và vô số lần tranh nhau chọn quán ăn tối, cả hai vẫn chọn ngồi cùng một bàn.",
+      },
+      {
+        year: "2026",
+        title: "Chính thức chốt đơn",
+        content:
+          "Không gia hạn thử việc thêm nữa — tụi mình quyết định đóng dấu trọn đời và rủ toàn bộ hội bạn thân tới làm nhân chứng danh dự.",
+      },
+    ],
+  },
+  "wedding-init": {
+    groomName: "Đức Anh",
+    brideName: "Thanh Thảo",
+    groomFullName: "Nguyễn Đức Anh",
+    brideFullName: "Lê Thanh Thảo",
+    groomParents: "Ông Nguyễn Văn Hùng & Bà Trần Thị Mai",
+    brideParents: "Ông Lê Quốc Bảo & Bà Phạm Ngọc Lan",
+    quote:
+      "Sau đủ những phiên bản nháp và bài kiểm thử, tụi mình sẵn sàng triển khai phiên bản chính thức mang tên mãi mãi.",
+    story: [
+      {
+        year: "2021",
+        title: "Khởi tạo nhánh đầu tiên",
+        content:
+          "Lần đầu bắt chuyện bên góc pantry công ty lúc đang chờ máy cà phê, tưởng chỉ nói vài câu xả stress mà hóa ra kéo dài cả một buổi chiều.",
+      },
+      {
+        year: "2023",
+        title: "Vượt qua mọi bài kiểm thử",
+        content:
+          "Cùng nhau đi qua những mùa chạy deadline khuya, những chuyến du lịch xa và vô số lần góp ý thẳng thắn nhưng luôn tôn trọng lẫn nhau.",
+      },
+      {
+        year: "2026",
+        title: "Chính thức triển khai trọn đời",
+        content:
+          "Quyết định gộp chung một nhánh duy nhất — rất mong hội anh chị em đồng nghiệp và bạn thân cùng tới chứng kiến ngày ra mắt bản chính thức.",
+      },
+    ],
+  },
+  "thiep-hong-tulip": {
+    groomName: "Mạnh Tường",
+    brideName: "Khánh Vy",
+    groomFullName: "Trần Mạnh Tường",
+    brideFullName: "Lê Khánh Vy",
+    groomParents: "Ông Trần Minh Tiến & Bà Nguyễn Thị Hà",
+    brideParents: "Ông Lê Văn An & Bà Lê Thị Tú",
+    quote:
+      "Giữa những mùa hoa dịu dàng nhất, tụi mình chọn nắm tay nhau đi tiếp chặng đường dài thật bình yên.",
+    story: [
+      {
+        year: "2021",
+        title: "Lần đầu gặp gỡ",
+        content:
+          "Một buổi chiều nhẹ nắng tình cờ ngồi chung bàn cà phê, câu chuyện nhỏ kéo dài tới tận khi đèn phố bật sáng.",
+      },
+      {
+        year: "2023",
+        title: "Đồng hành qua bốn mùa",
+        content:
+          "Cùng nhau đi qua những chuyến đi xa, những buổi tối giản dị và luôn là chốn bình yên của nhau.",
+      },
+      {
+        year: "2026",
+        title: "Lời hẹn trăm năm",
+        content:
+          "Giữa sắc hoa dịu dàng và sự chúc phúc của hai gia đình, chúng mình sẵn sàng nắm tay nhau bước sang chương mới.",
       },
     ],
   },
 };
 
 DEMO_PRESETS["basic-1"] = DEMO_PRESETS["vuon-o-liu"];
+DEMO_PRESETS["bao-hy-co-dien"] = {
+  plan: "free",
+  heroUrl: "",
+  eyebrow: "Thiệp Báo Hỷ",
+  heroSubtitle: "Trân trọng kính mời",
+  defaultGuestName: "Chị Mai Hương & gia đình",
+  thankYouBody:
+    "Cảm ơn mọi người vì đã trở thành một phần quan trọng trong ngày đặc biệt của gia đình chúng tôi.",
+  content: {
+    couple: {
+      groomName: "Bá Phong",
+      brideName: "Như Quỳnh",
+      groomFullName: "Bá Phong",
+      brideFullName: "Như Quỳnh",
+      groomParents: "",
+      brideParents: "",
+    },
+    date: "2027-01-02T18:00:00+07:00",
+    quote:
+      "Cảm ơn mọi người vì đã trở thành một phần quan trọng trong ngày đặc biệt của gia đình chúng tôi",
+    heroPhotoId: null,
+    groomPhotoId: null,
+    bridePhotoId: null,
+    gift: {
+      groomBankName: "",
+      groomAccountName: "",
+      groomAccountNumber: "",
+      brideBankName: "",
+      brideAccountName: "",
+      brideAccountNumber: "",
+    },
+  },
+};
 
 export function getDemoTemplateData(
   templateId?: TemplateId | string,
@@ -1495,7 +1978,7 @@ export function getDemoTemplateData(
       eyebrow: "Thiệp mời tham dự lễ cưới",
       heroSubtitle: "Hân hạnh đón tiếp trong ngày chung đôi",
       defaultGuestName: "Quý Khách Quý Mến",
-      thankYouBody: `Cảm ơn sự yêu thương, hiện diện và chúc phúc của bạn dành cho ${newCouple.groomName} & ${newCouple.brideName}.`,
+      thankYouBody: `Cảm ơn sự yêu thương, hiện diện và chúc phúc của mọi người dành cho ${newCouple.groomName} & ${newCouple.brideName}.`,
       content: {
         couple: {
           groomName: newCouple.groomName,
@@ -1504,8 +1987,8 @@ export function getDemoTemplateData(
           ...(newCouple.brideSaintName ? { brideSaintName: newCouple.brideSaintName } : {}),
           groomFullName: newCouple.groomFullName,
           brideFullName: newCouple.brideFullName,
-          groomParents: newCouple.groomParents || "Ông Nguyễn Văn A & Bà Trần Thị B",
-          brideParents: newCouple.brideParents || "Ông Lê Văn C & Bà Phạm Thị D",
+          groomParents: newCouple.groomParents || "Ông Nguyễn Minh Quân & Bà Trần Thu Hà",
+          brideParents: newCouple.brideParents || "Ông Lê Hoàng Nam & Bà Phạm Ngọc Mai",
         },
         date: "2027-03-20T10:00:00+07:00",
         quote:
@@ -1572,16 +2055,19 @@ export function getDemoTemplateData(
 
   const isCrimson = resolvedKey === "hy-sac-son-vang";
   const isAviation = resolvedKey === "chuyen-bay-tram-nam";
+  const isBaoHyCoDien = resolvedKey === "bao-hy-co-dien";
   const isCatholic = CATHOLIC_TEMPLATE_IDS.has(resolvedKey);
-  const resolvedEvents = isSenNgoc
-    ? SEN_NGOC_EVENTS
-    : isCatholic
-      ? CATHOLIC_DEMO_EVENTS
-      : isAviation
-        ? AVIATION_DEMO_EVENTS
-        : isCrimson
-          ? CRIMSON_DEMO_EVENTS
-          : DEMO_EVENTS;
+  const resolvedEvents = isBaoHyCoDien
+    ? BAO_HY_CO_DIEN_EVENTS
+    : isSenNgoc
+      ? SEN_NGOC_EVENTS
+      : isCatholic
+        ? CATHOLIC_DEMO_EVENTS
+        : isAviation
+          ? AVIATION_DEMO_EVENTS
+          : isCrimson
+            ? CRIMSON_DEMO_EVENTS
+            : DEMO_EVENTS;
 
   const resolvedContent = isPureTypoNoAlbum
     ? {

@@ -50,10 +50,10 @@ const INK_CHARCOAL = "#191817";
 const LIPSTICK_RED = "#B91C1C";
 const MUTED_STONE = "#5E5A53";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const SWISS_SANS = "var(--font-montserrat), system-ui, sans-serif";
-const MONO_FONT = "var(--font-ibm-mono), monospace";
-const BODY_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const SWISS_SANS = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const MONO_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_DRESS_COLORS = [
   "#191817",
@@ -290,36 +290,44 @@ function CalendarHeroPoster({
 
             {useHeading ? (
               <h1
-                className="relative z-10 font-normal"
-                style={{ fontFamily: TITLE_FONT, color: INK_CHARCOAL }}
+                className="relative z-10 px-2 font-normal"
+                style={{
+                  fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+                  color: INK_CHARCOAL,
+                  fontSynthesis: "none",
+                }}
               >
                 <span
-                  className="block text-left leading-[0.98] tracking-[-0.02em] break-words not-italic"
-                  style={{ fontSize: "clamp(2.25rem, 9.4vw, 3.35rem)" }}
+                  className="block text-left leading-[1.2] tracking-normal break-words"
+                  style={{ fontSize: "clamp(2.4rem, 10vw, 3.4rem)" }}
                 >
                   {groomName}
                 </span>
                 <span
-                  className="mt-3 block text-right leading-[1.02] tracking-[-0.015em] break-words italic"
-                  style={{ fontSize: "clamp(2.25rem, 9.4vw, 3.35rem)" }}
+                  className="mt-2 block text-right leading-[1.2] tracking-normal break-words"
+                  style={{ fontSize: "clamp(2.4rem, 10vw, 3.4rem)" }}
                 >
                   {brideName}
                 </span>
               </h1>
             ) : (
               <p
-                className="relative z-10 font-normal"
-                style={{ fontFamily: TITLE_FONT, color: INK_CHARCOAL }}
+                className="relative z-10 px-2 font-normal"
+                style={{
+                  fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+                  color: INK_CHARCOAL,
+                  fontSynthesis: "none",
+                }}
               >
                 <span
-                  className="block text-left leading-[0.98] tracking-[-0.02em] break-words not-italic"
-                  style={{ fontSize: "clamp(2.25rem, 9.4vw, 3.35rem)" }}
+                  className="block text-left leading-[1.2] tracking-normal break-words"
+                  style={{ fontSize: "clamp(2.4rem, 10vw, 3.4rem)" }}
                 >
                   {groomName}
                 </span>
                 <span
-                  className="mt-3 block text-right leading-[1.02] tracking-[-0.015em] break-words italic"
-                  style={{ fontSize: "clamp(2.25rem, 9.4vw, 3.35rem)" }}
+                  className="mt-2 block text-right leading-[1.2] tracking-normal break-words"
+                  style={{ fontSize: "clamp(2.4rem, 10vw, 3.4rem)" }}
                 >
                   {brideName}
                 </span>
@@ -1352,18 +1360,22 @@ export function DauSonTrangLichTemplate({
                     </span>
 
                     <h1
-                      className="relative z-10 font-normal"
-                      style={{ fontFamily: TITLE_FONT, color: INK_CHARCOAL }}
+                      className="relative z-10 px-2 font-normal"
+                      style={{
+                        fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+                        color: INK_CHARCOAL,
+                        fontSynthesis: "none",
+                      }}
                     >
                       <span
-                        className="block text-left leading-[0.98] tracking-[-0.02em] break-words not-italic"
-                        style={{ fontSize: "clamp(1.75rem, 7.2vw, 2.25rem)" }}
+                        className="block text-left leading-[1.2] tracking-normal break-words"
+                        style={{ fontSize: "clamp(2rem, 8.2vw, 2.55rem)" }}
                       >
                         {groomName}
                       </span>
                       <span
-                        className="mt-2 block text-right leading-[1.02] tracking-[-0.015em] break-words italic"
-                        style={{ fontSize: "clamp(1.75rem, 7.2vw, 2.25rem)" }}
+                        className="mt-1.5 block text-right leading-[1.2] tracking-normal break-words"
+                        style={{ fontSize: "clamp(2rem, 8.2vw, 2.55rem)" }}
                       >
                         {brideName}
                       </span>

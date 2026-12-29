@@ -58,8 +58,9 @@ const TEXT_TITLE = "#7A3447";
 const TEXT_BODY = "#6D4550";
 const TEXT_MUTED = "#8C6872";
 
-const TITLE_FONT = "'Playfair Display', Georgia, serif";
-const BODY_FONT = "'Be Vietnam Pro', sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 
 
@@ -429,8 +430,8 @@ export default function AnhDaoPhanTuyetTemplate({
             {/* Tên cặp đôi 3 dòng: Chú rể / & / Cô dâu */}
             <div className="my-3 space-y-0.5">
               <h1
-                className="text-2xl sm:text-3xl font-bold tracking-tight text-[#7A3447] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-2xl sm:text-3xl font-normal tracking-tight text-[#7A3447] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {groomName}
               </h1>
@@ -445,8 +446,8 @@ export default function AnhDaoPhanTuyetTemplate({
                 <span className="h-px w-6 bg-[#D9A7A0]/50" />
               </div>
               <h1
-                className="text-2xl sm:text-3xl font-bold tracking-tight text-[#7A3447] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-2xl sm:text-3xl font-normal tracking-tight text-[#7A3447] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {brideName}
               </h1>
@@ -529,8 +530,8 @@ export default function AnhDaoPhanTuyetTemplate({
             {/* Tên cặp đôi 3 dòng nghệ thuật */}
             <div className="mt-2 mb-3 space-y-1">
               <h1
-                className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#7A3447] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-[#7A3447] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {groomName}
               </h1>
@@ -545,8 +546,8 @@ export default function AnhDaoPhanTuyetTemplate({
                 <span className="h-px w-10 sm:w-16 bg-[#D9A7A0]/40" />
               </div>
               <h1
-                className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#7A3447] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-[#7A3447] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {brideName}
               </h1>
@@ -581,8 +582,8 @@ export default function AnhDaoPhanTuyetTemplate({
                     className="w-16 h-16 sm:w-20 sm:h-20 opacity-85 mb-3"
                   />
                   <p
-                    className="font-serif text-lg sm:text-xl font-bold text-[#7A3447]"
-                    style={{ fontFamily: TITLE_FONT }}
+                    className="font-serif text-lg sm:text-xl font-normal text-[#7A3447]"
+                    style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                   >
                     {groomName} &amp; {brideName}
                   </p>
@@ -662,8 +663,8 @@ export default function AnhDaoPhanTuyetTemplate({
                           Cô Dâu
                         </p>
                         <p
-                          className="text-lg sm:text-xl font-bold text-[#7A3447] mt-0.5"
-                          style={{ fontFamily: TITLE_FONT }}
+                          className="text-lg sm:text-xl font-normal text-[#7A3447] mt-0.5"
+                          style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                         >
                           {data.couple?.brideFullName || brideName}
                         </p>
@@ -685,8 +686,8 @@ export default function AnhDaoPhanTuyetTemplate({
                           Chú Rể
                         </p>
                         <p
-                          className="text-lg sm:text-xl font-bold text-[#7A3447] mt-0.5"
-                          style={{ fontFamily: TITLE_FONT }}
+                          className="text-lg sm:text-xl font-normal text-[#7A3447] mt-0.5"
+                          style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                         >
                           {data.couple?.groomFullName || groomName}
                         </p>
@@ -709,8 +710,8 @@ export default function AnhDaoPhanTuyetTemplate({
                           Chú Rể
                         </p>
                         <p
-                          className="text-lg sm:text-xl font-bold text-[#7A3447] mt-0.5"
-                          style={{ fontFamily: TITLE_FONT }}
+                          className="text-lg sm:text-xl font-normal text-[#7A3447] mt-0.5"
+                          style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                         >
                           {data.couple?.groomFullName || groomName}
                         </p>
@@ -732,8 +733,8 @@ export default function AnhDaoPhanTuyetTemplate({
                           Cô Dâu
                         </p>
                         <p
-                          className="text-lg sm:text-xl font-bold text-[#7A3447] mt-0.5"
-                          style={{ fontFamily: TITLE_FONT }}
+                          className="text-lg sm:text-xl font-normal text-[#7A3447] mt-0.5"
+                          style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                         >
                           {data.couple?.brideFullName || brideName}
                         </p>
@@ -953,6 +954,7 @@ export default function AnhDaoPhanTuyetTemplate({
                         </div>
 
                         <div className="mt-4">
+                          {directionsUrl && (
                           <a
                             href={directionsUrl}
                             target="_blank"
@@ -963,6 +965,7 @@ export default function AnhDaoPhanTuyetTemplate({
                             <MapPin className="w-3.5 h-3.5 text-[#F5DCE2]" />
                             <span>CHỈ ĐƯỜNG ĐẾN {(evt.title || "HÔN TRƯỜNG").toUpperCase()}</span>
                           </a>
+                          )}
                         </div>
                       </div>
                     );
@@ -1266,8 +1269,8 @@ export default function AnhDaoPhanTuyetTemplate({
               />
             </div>
             <p
-              className="text-lg sm:text-xl font-bold text-[#7A3447]"
-              style={{ fontFamily: TITLE_FONT }}
+              className="text-lg sm:text-xl font-normal text-[#7A3447]"
+              style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
             >
               {groomName} &amp; {brideName}
             </p>

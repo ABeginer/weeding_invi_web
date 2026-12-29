@@ -3,7 +3,7 @@ import { toGift, type GiftRow } from "@/lib/server/mappers";
 import { isPaid } from "@/lib/server/owner";
 import { db } from "@/lib/server/supabase";
 import { isUuid } from "@/lib/server/validate";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
 import {
   GIFT_METHODS,
   GIFT_NOTE_MAX,
@@ -18,7 +18,7 @@ const PLAN_LOCKED_MESSAGE =
 
 export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   const { id, giftId } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!isPaid(wedding.plan)) return fail(PLAN_LOCKED_MESSAGE, 403);
   if (!UUID_RE.test(giftId)) return fail("Không tìm thấy khoản mừng.", 404);
@@ -102,7 +102,7 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
 
 export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id, giftId } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!isPaid(wedding.plan)) return fail(PLAN_LOCKED_MESSAGE, 403);
   if (!UUID_RE.test(giftId)) return fail("Không tìm thấy khoản mừng.", 404);

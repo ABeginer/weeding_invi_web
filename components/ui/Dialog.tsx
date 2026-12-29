@@ -9,6 +9,7 @@ interface DialogProps {
   onClose: () => void;
   title: string;
   description?: string;
+  footer?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }
@@ -18,6 +19,7 @@ export function Dialog({
   onClose,
   title,
   description,
+  footer,
   children,
   className,
 }: DialogProps) {
@@ -58,7 +60,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -72,12 +74,12 @@ export function Dialog({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "relative z-10 max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl outline-none sm:p-6",
+          "relative z-10 flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl outline-none",
           className
         )}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/60 px-5 pt-5 pb-3.5 sm:px-6 sm:pt-6">
+          <div className="min-w-0 space-y-1">
             <h2 id={titleId} className="font-sans text-lg font-semibold text-fg">
               {title}
             </h2>
@@ -94,7 +96,14 @@ export function Dialog({
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="mt-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+          {children}
+        </div>
+        {footer && (
+          <div className="shrink-0 border-t border-border bg-surface px-5 py-3.5 sm:px-6">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

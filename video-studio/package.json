@@ -1,0 +1,45 @@
+{
+  "name": "inviwedd-video-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone Remotion + Playwright + FFmpeg studio for InviWedd short Facebook Reels (16-24s)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "capture:viral": "node scripts/capture-micro-clips.mjs --slug nhat-ky-mua-yeu",
+    "render:viral": "node scripts/render-viral.mjs --slug nhat-ky-mua-yeu --name \"Nhật Ký Mùa Yêu\"",
+    "vo:pain-point": "node scripts/prepare-voiceover.mjs --project chot-mam-tiec",
+    "capture:pain-point": "node scripts/capture-micro-clips.mjs --mode pain-point --slug chot-mam-tiec --hi-res",
+    "render:pain-point": "node scripts/render-pain-point.mjs --project chot-mam-tiec --out chot-mam-tiec-viral-v1.mp4",
+    "vo:unopened:a": "node scripts/prepare-voiceover.mjs --project theo-doi-mo-thiep-hook-a --script \"Gửi thiệp cưới rồi, khách im re? Hỏi thẳng thì ngại, không nhắc lại sợ khách quên ngày. Mở danh sách, chọn Chưa xem: ba mươi tám người hiện ra ngay. Chép lời mời, mở Zalo, nhắn đúng những người đó. Ai xem rồi thì khỏi làm phiền. Tạo thiệp thử miễn phí tại inviwedd.date.\"",
+    "vo:unopened:b": "node scripts/prepare-voiceover.mjs --project theo-doi-mo-thiep-hook-b --script \"Gửi một trăm năm mươi thiệp cưới, ba mươi tám người chưa mở. Hỏi thẳng thì ngại, không nhắc lại sợ khách quên ngày. Mở danh sách, chọn Chưa xem: ba mươi tám người hiện ra ngay. Chép lời mời, mở Zalo, nhắn đúng những người đó. Ai xem rồi thì khỏi làm phiền. Tạo thiệp thử miễn phí tại inviwedd.date.\"",
+    "vo:unopened:c": "node scripts/prepare-voiceover.mjs --project theo-doi-mo-thiep-hook-c --script \"Đừng đợi tới ngày cưới mới biết ai chưa mở thiệp. Hỏi thẳng thì ngại, không nhắc lại sợ khách quên ngày. Mở danh sách, chọn Chưa xem: ba mươi tám người hiện ra ngay. Chép lời mời, mở Zalo, nhắn đúng những người đó. Ai xem rồi thì khỏi làm phiền. Tạo thiệp thử miễn phí tại inviwedd.date.\"",
+    "capture:unopened": "node scripts/capture-micro-clips.mjs --mode unopened-tracker --slug theo-doi-mo-thiep --hi-res",
+    "render:unopened:a": "node scripts/render-pain-point.mjs --project theo-doi-mo-thiep --hook A",
+    "render:unopened:b": "node scripts/render-pain-point.mjs --project theo-doi-mo-thiep --hook B",
+    "render:unopened:c": "node scripts/render-pain-point.mjs --project theo-doi-mo-thiep --hook C",
+    "vo:clone:a": "node scripts/prepare-voiceover.mjs --project tach-thiep-nha-trai-nha-gai-hook-a --script \"Nhà trai tiệc sáng, nhà gái tiệc tối — gửi chung một thiệp là khách đi nhầm sảnh ngay. Chưa kể tên chủ hôn, giờ đón khách hai nhà mỗi bên một khác. Trên bảng quản lý, bấm tạo thiệp thứ hai là nhân bản nguyên mẫu và ảnh cưới sang link riêng, tự đảo tên nhà trai nhà gái, tách luôn danh sách khách. Tạo thiệp thử miễn phí tại inviwedd.date.\"",
+    "vo:clone:b": "node scripts/prepare-voiceover.mjs --project tach-thiep-nha-trai-nha-gai-hook-b --script \"Hai nhà cưới khác ngày, khác sảnh — nhồi chung một thiệp khách đọc rối lắm. Chưa kể tên chủ hôn, giờ đón khách hai nhà mỗi bên một khác. Trên bảng quản lý, bấm tạo thiệp thứ hai là nhân bản nguyên mẫu và ảnh cưới sang link riêng, tự đảo tên nhà trai nhà gái, tách luôn danh sách khách. Tạo thiệp thử miễn phí tại inviwedd.date.\"",
+    "vo:clone:c": "node scripts/prepare-voiceover.mjs --project tach-thiep-nha-trai-nha-gai-hook-c --script \"Làm sao tách riêng thiệp Nhà Trai, Nhà Gái mà không phải làm lại từ đầu? Chưa kể tên chủ hôn, giờ đón khách hai nhà mỗi bên một khác. Trên bảng quản lý, bấm tạo thiệp thứ hai là nhân bản nguyên mẫu và ảnh cưới sang link riêng, tự đảo tên nhà trai nhà gái, tách luôn danh sách khách. Tạo thiệp thử miễn phí tại inviwedd.date.\"",
+    "capture:clone": "node scripts/capture-micro-clips.mjs --mode clone-second --slug tach-thiep-nha-trai-nha-gai --hi-res",
+    "render:clone:a": "node scripts/render-pain-point.mjs --project tach-thiep-nha-trai-nha-gai --hook A",
+    "render:clone:b": "node scripts/render-pain-point.mjs --project tach-thiep-nha-trai-nha-gai --hook B",
+    "render:clone:c": "node scripts/render-pain-point.mjs --project tach-thiep-nha-trai-nha-gai --hook C",
+    "render:test": "remotion render src/index.ts TestSafeZone3s out/test-3s.mp4 --codec=h264 --crf=17 --pixel-format=yuv420p --concurrency=2",
+    "still:test": "remotion still src/index.ts TestSafeZone3s out/test-safezone.png --frame=45 --props=src/props/debug-safezone.json"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/google-fonts": "^4.0.0",
+    "@remotion/media-utils": "^4.0.0",
+    "@remotion/transitions": "^4.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.8.0"
+  }
+}

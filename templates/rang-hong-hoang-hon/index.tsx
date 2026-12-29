@@ -53,9 +53,9 @@ const ROSE_GOLD = "#D69F8E";
 const TEXT_MAIN = "#694349";
 const TEXT_MUTED = "#8C686E";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
 

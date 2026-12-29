@@ -132,7 +132,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/(templates|photos|images|sfx|demo|fonts)/:path*",
+        source: "/(templates|photos|images|sfx|demo|fonts|led-backdrops)/:path*",
         headers: [
           {
             key: "Cache-Control",

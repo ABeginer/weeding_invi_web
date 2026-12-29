@@ -38,6 +38,7 @@
   ],
   "exclude": [
     "node_modules",
-    "worker-entry.ts"
+    "worker-entry.ts",
+    "video-studio"
   ]
 }

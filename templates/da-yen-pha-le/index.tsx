@@ -39,9 +39,9 @@ const SILVER_CRYSTAL = "#DCE3EE";
 
 const TEXT_MUTED = "#BDB8B0";
 
-const TITLE_FONT = "var(--font-playfair), 'Playfair Display', Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), 'Cormorant Garamond', Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), 'Be Vietnam Pro', sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_BALLROOM = [0.22, 1, 0.36, 1] as const;
 
@@ -494,7 +494,7 @@ export function DaYenPhaLeTemplate({
                 </span>
                 <span
                   className="text-xl sm:text-2xl font-normal italic my-0.5 text-[#E6C98C]"
-                  style={{ fontFamily: NAME_FONT }}
+                  style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
                 >
                   &amp;
                 </span>
@@ -661,7 +661,7 @@ export function DaYenPhaLeTemplate({
                   >
                     {groomName}
                   </span>
-                  <span className="text-sm italic text-[#E6C98C] my-1" style={{ fontFamily: NAME_FONT }}>
+                  <span className="text-sm italic text-[#E6C98C] my-1" style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}>
                     &amp;
                   </span>
                   <span

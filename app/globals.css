@@ -17,10 +17,9 @@
   --color-editorial-gold: #B89B72;
   --color-editorial-border: #E8E2D9;
   --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
-  --font-inv-serif: var(--font-lora), Georgia, "Times New Roman", serif;
-  /* Font chữ viết tay được chuyển sang Lora italic để hỗ trợ đầy đủ dấu tiếng Việt */
-  --font-inv-script: var(--font-lora), var(--font-cormorant), Georgia, serif;
-  --font-inv-quote: var(--font-lora), var(--font-cormorant), Georgia, serif;
+  --font-inv-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-inv-script: var(--font-alex-brush), "Alex Brush", cursive;
+  --font-inv-quote: var(--font-playfair), "Playfair Display", Georgia, serif;
 
   /* Brand semantic tokens (resolved from lib/brand-theme.ts CSS) */
   --color-bg: var(--brand-bg);

@@ -104,6 +104,10 @@ function detectTableNumber(input?: string | null): string | null {
   return null;
 }
 
+export function normalizeGuestNameKey(name: string): string {
+  return name.trim().normalize("NFC").toLowerCase();
+}
+
 /**
  * Tách danh sách khách mời từ văn bản dán (hỗ trợ Google Sheets / Excel nhiều cột).
  * Cột 1: Tên khách mời.
@@ -116,7 +120,7 @@ export function parseBulkGuestInput(
 ): ParsedBulkGuestResult {
   const existingLower = new Set<string>();
   for (const name of existingNames) {
-    const normalized = name.trim().toLowerCase();
+    const normalized = normalizeGuestNameKey(name);
     if (normalized) existingLower.add(normalized);
   }
 
@@ -166,7 +170,7 @@ export function parseBulkGuestInput(
       tooLongNames.push(nameCol);
     }
 
-    const key = nameCol.toLowerCase();
+    const key = normalizeGuestNameKey(nameCol);
     const isDuplicateExisting = existingLower.has(key);
     const isDuplicateInPaste = seenInPaste.has(key);
 

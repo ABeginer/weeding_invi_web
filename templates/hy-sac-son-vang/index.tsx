@@ -60,9 +60,10 @@ const DEEP_INK = "#241412";
 const WARM_BROWN = "#593E36";
 
 // Lưu ý typography (AGENTS.md §9.2): Viaoda Libre là display single-weight -> luôn dùng font-normal + fontSynthesis: "none"
-const DISPLAY_FONT = "var(--font-viaoda), var(--font-playfair), Georgia, serif";
-const SERIF_FONT = "var(--font-playfair), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
+const DISPLAY_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const SERIF_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_DRESS_COLORS = [
   "#7A141E",
@@ -244,9 +245,9 @@ function ImperialHeroScroll({
 
       {useHeading ? (
         <h1
-          className="mt-4 font-normal"
+          className="mt-4 px-2 font-normal leading-[1.25]"
           style={{
-            fontFamily: DISPLAY_FONT,
+            fontFamily: COUPLE_FONT,
             fontSynthesis: "none",
             color: ROYAL_CRIMSON,
           }}
@@ -255,9 +256,9 @@ function ImperialHeroScroll({
         </h1>
       ) : (
         <p
-          className="mt-4 font-normal"
+          className="mt-4 px-2 font-normal leading-[1.25]"
           style={{
-            fontFamily: DISPLAY_FONT,
+            fontFamily: COUPLE_FONT,
             fontSynthesis: "none",
             color: ROYAL_CRIMSON,
           }}
@@ -1248,9 +1249,9 @@ export function HySacSonVangTemplate({
               </p>
 
               <h1
-                className="mt-2.5 font-normal"
+                className="mt-2.5 px-2 font-normal leading-[1.25]"
                 style={{
-                  fontFamily: DISPLAY_FONT,
+                  fontFamily: COUPLE_FONT,
                   fontSynthesis: "none",
                   color: WARM_IVORY,
                 }}

@@ -4,14 +4,12 @@ import * as React from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import {
   Compass,
-  Heart,
   MailOpen,
   MapPin,
 } from "lucide-react";
 import { DesignerGiftBox } from "@/components/designer/designer-gift-box";
 import { DesignerAlbum } from "@/components/designer/designer-album";
 import { GuestAlbumQr } from "@/components/invitation/GuestAlbumQr";
-import { SakuraPetals } from "@/components/designer/sakura-petals";
 import { playOpenCardSound } from "@/lib/sound-effects";
 import { CANONICAL_SECTION_ORDER } from "@/config/template-sections";
 import { cn, formatWeddingDateParts } from "@/lib/utils";
@@ -71,10 +69,13 @@ export function ThemedTemplate({
   const [coverDismissed, setCoverDismissed] = React.useState(isOpenedProp);
 
   React.useEffect(() => {
-    setOpened(isOpenedProp);
-    if (!isOpenedProp) {
-      setCoverDismissed(false);
-    }
+    const t = window.setTimeout(() => {
+      setOpened(isOpenedProp);
+      if (!isOpenedProp) {
+        setCoverDismissed(false);
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [isOpenedProp]);
 
   const visibleEvents = getVisibleEvents(data);
@@ -261,11 +262,12 @@ export function ThemedTemplate({
                 style={{
                   fontFamily: theme.coupleFontFamily,
                   color: theme.textColor,
+                  fontSynthesis: "none",
                 }}
-                className="my-2 text-3xl font-bold tracking-wide sm:text-4xl"
+                className="my-2 px-2 text-4xl font-normal leading-[1.25] tracking-normal sm:text-5xl"
               >
                 <span className="block">{data.couple.groomName}</span>
-                <span className="my-1 block text-base opacity-80 sm:text-xl">&</span>
+                <span className="my-0.5 block text-[0.58em] leading-none opacity-85">&amp;</span>
                 <span className="block">{data.couple.brideName}</span>
               </h1>
 
@@ -560,11 +562,12 @@ export function ThemedTemplate({
             style={{
               fontFamily: theme.coupleFontFamily,
               color: theme.textColor,
+              fontSynthesis: "none",
             }}
-            className="my-1 text-2xl font-bold sm:text-3xl"
+            className="my-1 px-2 text-3xl font-normal leading-[1.25] sm:text-4xl"
           >
             <span>{data.couple.groomName}</span>
-            <span className="mx-2 text-base opacity-80">&</span>
+            <span className="mx-2 text-[0.65em] opacity-80">&amp;</span>
             <span>{data.couple.brideName}</span>
           </h4>
           <p style={{ color: theme.subtextColor }} className="mt-1 text-xs">

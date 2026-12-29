@@ -35,11 +35,11 @@ const GOLD_SOFT = "rgba(225, 188, 124, 0.36)";
 const INK = "#E9D4AE";
 const MUTED = "#B89667";
 
-const SERIF = "var(--font-playfair), Georgia, serif";
+const SERIF = 'var(--font-playfair), "Playfair Display", Georgia, serif';
 /** Tên cô dâu chú rể: chữ nghiêng mềm, có dấu tiếng Việt. */
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
+const NAME_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
 /** Nội dung: Lora. */
-const BODY = "var(--font-lora), Georgia, serif";
+const BODY = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -263,7 +263,7 @@ function Cover({
             Lễ Thành Hôn
           </p>
 
-          <h1 className="mt-4" style={{ fontFamily: NAME_FONT, color: GOLD }}>
+          <h1 className="mt-4" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: GOLD }}>
             <span className="minred-wipe block text-[34px] italic leading-tight" style={{ animationDelay: "0.7s" }}>
               {data.couple.groomName}
             </span>
@@ -337,7 +337,7 @@ function Hero({ data, guestName }: { data: TemplateData; guestName: string }) {
         {data.ui.eyebrow || "Trân Trọng Kính Mời"}
       </p>
 
-      <h1 className="mt-4" style={{ fontFamily: NAME_FONT, color: GOLD }}>
+      <h1 className="mt-4" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: GOLD }}>
         <span className="block text-[32px] italic leading-tight break-words">
           {data.couple.groomName}
         </span>
@@ -433,18 +433,18 @@ function FamilySection({ data }: { data: TemplateData }) {
             Trân trọng báo tin lễ thành hôn của con chúng tôi
           </p>
 
-          <h2 className="mt-4 break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+          <h2 className="mt-4 break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
             {data.couple.groomFullName || data.couple.groomName}
           </h2>
           <p className="mt-1 text-[10px] uppercase tracking-[0.24em]" style={{ color: MUTED }}>
             {data.couple.groomTitle || "Chú rể"}
           </p>
 
-          <p className="my-2 text-lg" style={{ fontFamily: NAME_FONT, color: GOLD_DEEP }}>
+          <p className="my-2 text-lg" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: GOLD_DEEP }}>
             &amp;
           </p>
 
-          <h2 className="break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+          <h2 className="break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
             {data.couple.brideFullName || data.couple.brideName}
           </h2>
           <p className="mt-1 text-[10px] uppercase tracking-[0.24em]" style={{ color: MUTED }}>
@@ -1112,7 +1112,7 @@ export default function DoTruyenThongTemplate({
         </div>
 
         <footer className="px-4 pb-10 pt-6 text-center" style={{ backgroundColor: "transparent" }}>
-          <p className="text-[22px]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+          <p className="text-[22px]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
             {data.couple.groomName} &amp; {data.couple.brideName}
           </p>
           <p className="mt-1 text-[10px] uppercase tracking-[0.24em]" style={{ color: MUTED }}>

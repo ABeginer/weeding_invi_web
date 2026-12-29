@@ -103,8 +103,9 @@ export function ThemedFamily({
                   fontFamily: theme.coupleFontFamily,
                   color: theme.textColor,
                   fontSize: nameFontSize(person.name, true),
+                  fontSynthesis: "none",
                 }}
-                className="mt-2 whitespace-nowrap font-bold leading-tight tracking-wide"
+                className="mt-2 whitespace-nowrap font-normal leading-[1.25] tracking-normal"
               >
                 {person.name}
               </h4>
@@ -130,7 +131,6 @@ export function ThemedFamily({
             >
               <div className="relative aspect-square w-24 overflow-hidden rounded-full border-2 border-white/40 shadow-md sm:w-28">
                 {person.photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img decoding="async"
                     src={person.photo}
                     alt={person.name}
@@ -157,8 +157,9 @@ export function ThemedFamily({
                   fontFamily: theme.coupleFontFamily,
                   color: theme.textColor,
                   fontSize: nameFontSize(person.name, false),
+                  fontSynthesis: "none",
                 }}
-                className="mt-1 flex min-h-[3.5rem] min-w-0 items-center justify-center whitespace-nowrap font-bold leading-tight tracking-wide"
+                className="mt-1 flex min-h-[3.5rem] min-w-0 items-center justify-center whitespace-nowrap font-normal leading-[1.25] tracking-normal"
               >
                 {person.name}
               </h4>

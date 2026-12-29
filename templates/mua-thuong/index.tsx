@@ -50,9 +50,9 @@ const TEXT_PRIMARY = "#3A2E25";
 const TEXT_SECONDARY = "#6B5A4C";
 const BORDER_STITCH = "rgba(142, 110, 83, 0.42)";
 
-const TITLE_FONT = 'var(--font-eb-garamond), "EB Garamond", Georgia, serif';
-const CHARM_FONT = 'var(--font-charm), "Charm", cursive, serif';
-const MONO_FONT = 'var(--font-courier-prime), "Courier Prime", monospace';
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const CHARM_FONT = 'var(--font-alex-brush), "Alex Brush", cursive';
+const MONO_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const COVER_FINISH_MS = 1450;
@@ -1562,7 +1562,7 @@ export function MuaThuongTemplate({
                     </p>
                     <span
                       className="mt-4 text-lg"
-                      style={{ fontFamily: CHARM_FONT, color: ACCENT_BRICK }}
+                      style={{ fontFamily: CHARM_FONT, fontSynthesis: "none", color: ACCENT_BRICK }}
                     >
                       — {coupleDisplayName} —
                     </span>
@@ -2073,6 +2073,7 @@ export function MuaThuongTemplate({
                                     />
                                   </div>
 
+                                  {directionsHref && (
                                   <a
                                     href={directionsHref}
                                     target="_blank"
@@ -2083,6 +2084,7 @@ export function MuaThuongTemplate({
                                     <RuralPinSvg />
                                     <span>Chỉ đường</span>
                                   </a>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -2427,7 +2429,7 @@ export function MuaThuongTemplate({
                       {countdown.finished ? (
                         <p
                           className="mt-7 text-2xl"
-                          style={{ fontFamily: CHARM_FONT, color: ACCENT_BRICK }}
+                          style={{ fontFamily: CHARM_FONT, fontSynthesis: "none", color: ACCENT_BRICK }}
                         >
                           Chúng mình đã về chung một nhà
                         </p>
@@ -2870,7 +2872,7 @@ export function MuaThuongTemplate({
 
                 <p
                   className="mt-4 text-2xl"
-                  style={{ fontFamily: CHARM_FONT, color: ACCENT_BRICK }}
+                  style={{ fontFamily: CHARM_FONT, fontSynthesis: "none", color: ACCENT_BRICK }}
                 >
                   {coupleDisplayName}
                 </p>

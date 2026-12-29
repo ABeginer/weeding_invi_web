@@ -1,13 +1,13 @@
 import { authRoute, fail, json, readBody, UUID_RE } from "@/lib/server/http";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
 import { guestEventsInputSchema } from "@/lib/wedding-types";
 
 type Ctx = { params: Promise<{ id: string; guestId: string }> };
 
 export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   const { id, guestId } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!UUID_RE.test(guestId)) return fail("Không tìm thấy khách mời.", 404);
 

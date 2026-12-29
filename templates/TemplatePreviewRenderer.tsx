@@ -9,6 +9,7 @@ import {
   InvitationExperienceProvider,
   type InvitationExperienceMode,
 } from "@/components/invitation/InvitationExperienceProvider";
+import { WeddingContentProvider } from "@/components/invitation/WeddingContentProvider";
 import { PreweddingVideoButton } from "@/components/invitation/PreweddingVideoButton";
 import type { WeddingTemplateProps } from "./types";
 import { THEME_CONFIGS } from "./themed/theme-configs";
@@ -213,6 +214,51 @@ const DynamicAmApNguyenDuong = dynamic(() => import("./am-ap-nguyen-duong"), {
 const DynamicThanhAnTinhKhoi = dynamic(() => import("./thanh-an-tinh-khoi"), {
   loading: () => <TemplateLoadingFallback />,
 });
+const DynamicBaoHyCoDien = dynamic(() => import("./bao-hy-co-dien"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicChateauJardinIvory = dynamic(() => import("./chateau-jardin-ivory"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicHoaiNiemSongHy = dynamic(() => import("./hoai-niem-song-hy"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicHySuNhaMeo = dynamic(() => import("./hy-su-nha-meo"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicMeoCamRuocDau = dynamic(() => import("./meo-cam-ruoc-dau"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicNocNhaMunchkin = dynamic(() => import("./noc-nha-munchkin"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicMeoMuopXomNho = dynamic(() => import("./meo-muop-xom-nho"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicNgaXanhVaRagdoll = dynamic(() => import("./nga-xanh-va-ragdoll"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicBengalVaTaiCup = dynamic(() => import("./bengal-va-tai-cup"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicVuonChanhAmalfi = dynamic(() => import("./vuon-chanh-amalfi"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicCoDoCoPhuc = dynamic(() => import("./co-do-co-phuc"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicVuonTraAnhDao = dynamic(() => import("./vuon-tra-anh-dao"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicHopDongTronDoi = dynamic(() => import("./hop-dong-tron-doi"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicWeddingInit = dynamic(() => import("./wedding-init"), {
+  loading: () => <TemplateLoadingFallback />,
+});
+const DynamicThiepHongTulip = dynamic(() => import("./thiep-hong-tulip"), {
+  loading: () => <TemplateLoadingFallback />,
+});
 const DynamicLongPhungEp2 = dynamic(() => import("./long-phung-ep2"), {
   loading: () => <TemplateLoadingFallback />,
 });
@@ -415,6 +461,51 @@ function TemplatePreviewRendererInner({
     case "thanh-an-tinh-khoi":
     case "thanh_an_tinh_khoi":
       return <DynamicThanhAnTinhKhoi {...props} />;
+    case "bao-hy-co-dien":
+    case "bao_hy_co_dien":
+      return <DynamicBaoHyCoDien {...props} />;
+    case "chateau-jardin-ivory":
+    case "chateau_jardin_ivory":
+      return <DynamicChateauJardinIvory {...props} />;
+    case "hoai-niem-song-hy":
+    case "hoai_niem_song_hy":
+      return <DynamicHoaiNiemSongHy {...props} />;
+    case "hy-su-nha-meo":
+    case "hy_su_nha_meo":
+      return <DynamicHySuNhaMeo {...props} />;
+    case "meo-cam-ruoc-dau":
+    case "meo_cam_ruoc_dau":
+      return <DynamicMeoCamRuocDau {...props} />;
+    case "noc-nha-munchkin":
+    case "noc_nha_munchkin":
+      return <DynamicNocNhaMunchkin {...props} />;
+    case "meo-muop-xom-nho":
+    case "meo_muop_xom_nho":
+      return <DynamicMeoMuopXomNho {...props} />;
+    case "nga-xanh-va-ragdoll":
+    case "nga_xanh_va_ragdoll":
+      return <DynamicNgaXanhVaRagdoll {...props} />;
+    case "bengal-va-tai-cup":
+    case "bengal_va_tai_cup":
+      return <DynamicBengalVaTaiCup {...props} />;
+    case "vuon-chanh-amalfi":
+    case "vuon_chanh_amalfi":
+      return <DynamicVuonChanhAmalfi {...props} />;
+    case "co-do-co-phuc":
+    case "co_do_co_phuc":
+      return <DynamicCoDoCoPhuc {...props} />;
+    case "vuon-tra-anh-dao":
+    case "vuon_tra_anh_dao":
+      return <DynamicVuonTraAnhDao {...props} />;
+    case "hop-dong-tron-doi":
+    case "hop_dong_tron_doi":
+      return <DynamicHopDongTronDoi {...props} />;
+    case "wedding-init":
+    case "wedding_init":
+      return <DynamicWeddingInit {...props} />;
+    case "thiep-hong-tulip":
+    case "thiep_hong_tulip":
+      return <DynamicThiepHongTulip {...props} />;
     case "vuonkinh-xanh":
       return <DynamicVuonkinhXanh {...props} />;
     case "basic-1":
@@ -457,17 +548,32 @@ function TemplatePreviewRendererImpl(props: TemplatePreviewRendererProps) {
           ? "editor"
           : "card-preview");
 
+  const normalizedTemplateId = props.templateId.replace(/_/g, "-");
+  const isSilentCoverTemplate =
+    normalizedTemplateId === "bao-hy-co-dien" ||
+    normalizedTemplateId === "chateau-jardin-ivory" ||
+    normalizedTemplateId === "meo-muop-xom-nho" ||
+    normalizedTemplateId === "nga-xanh-va-ragdoll" ||
+    normalizedTemplateId === "bengal-va-tai-cup" ||
+    normalizedTemplateId === "vuon-chanh-amalfi" ||
+    normalizedTemplateId === "co-do-co-phuc" ||
+    normalizedTemplateId === "vuon-tra-anh-dao" ||
+    normalizedTemplateId === "hop-dong-tron-doi" ||
+    normalizedTemplateId === "wedding-init" ||
+    normalizedTemplateId === "thiep-hong-tulip";
+
   const handleOpenedChange = React.useCallback(
     (opened: boolean) => {
-      if (opened) {
+      if (opened && !isSilentCoverTemplate) {
         playOpenCardSound();
       }
       userOnOpenedChange?.(opened);
     },
-    [userOnOpenedChange],
+    [isSilentCoverTemplate, userOnOpenedChange],
   );
 
   React.useEffect(() => {
+    if (isSilentCoverTemplate) return;
     const handleEnvelopeOpen = () => {
       playOpenCardSound();
     };
@@ -475,7 +581,7 @@ function TemplatePreviewRendererImpl(props: TemplatePreviewRendererProps) {
     return () => {
       window.removeEventListener("inviwedd:open-envelope", handleEnvelopeOpen);
     };
-  }, []);
+  }, [isSilentCoverTemplate]);
 
   const templateRootRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -493,11 +599,18 @@ function TemplatePreviewRendererImpl(props: TemplatePreviewRendererProps) {
           enableAutoScroll={enableAutoScroll}
         >
           <div ref={templateRootRef} className="contents">
-            <TemplatePreviewRendererInner
-              {...restProps}
-              onOpenedChange={handleOpenedChange}
-              externalMusicControl={externalMusicControl ?? true}
-            />
+            <WeddingContentProvider
+              data={restProps.data}
+              contained={restProps.contained}
+              viewport={restProps.viewport}
+              mode={restProps.mode}
+            >
+              <TemplatePreviewRendererInner
+                {...restProps}
+                onOpenedChange={handleOpenedChange}
+                externalMusicControl={externalMusicControl ?? true}
+              />
+            </WeddingContentProvider>
           </div>
           <PreweddingVideoButton
             videoUrl={props.data?.preWeddingVideoUrl}

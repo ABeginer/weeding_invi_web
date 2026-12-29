@@ -4,7 +4,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/supabase";
 import { isWeddingSuspendedRow } from "@/lib/server/weddings";
 import { readShareCookieFromRequest, verifyShareCookieValue } from "@/lib/share-pin";
-import { normalizeWeddingContent } from "@/lib/wedding-data";
+import { normalizeWeddingContent, resolveShareFeatures } from "@/lib/wedding-data";
 import { validateWeddingSlug } from "@/lib/wedding-slug";
 
 export const GET = route(async (req: Request) => {
@@ -39,6 +39,7 @@ export const GET = route(async (req: Request) => {
 
   // Xác thực quyền PIN (khi đang bật và khớp PIN hiện tại) hoặc Owner
   let isAuthorized = false;
+  let isOwner = false;
   const shareCookie = readShareCookieFromRequest(req, slug);
 
   if (
@@ -52,12 +53,19 @@ export const GET = route(async (req: Request) => {
     const user = await getUser(req);
     if (user && user.id === wedding.owner_id) {
       isAuthorized = true;
+      isOwner = true;
     }
   }
 
   if (!isAuthorized) {
     return fail("Bạn không có quyền truy cập danh sách khách mời.", 401);
   }
+
+  const features = resolveShareFeatures(content.shareFeatures);
+  if (!isOwner && !features.guests && !features.checkin) {
+    return fail("Chủ tiệc đã tắt quyền xem danh sách khách mời cho trợ lý.", 403);
+  }
+  const canViewRsvpDetails = isOwner || features.guests;
 
   const { data: guests, error: guestsError } = await client
     .from("guests")
@@ -72,10 +80,10 @@ export const GET = route(async (req: Request) => {
       id: row.id,
       name: row.name,
       slug: row.slug,
-      relationshipGroup: row.relationship_group,
+      relationshipGroup: canViewRsvpDetails ? row.relationship_group : null,
       status: row.status,
       plusOnes: row.plus_ones,
-      diet: row.diet,
+      diet: canViewRsvpDetails ? row.diet : null,
       tableNumber: row.table_number ?? null,
       checkedInAt: row.checked_in_at ?? null,
       checkedInCount: typeof row.checked_in_count === "number" ? row.checked_in_count : null,

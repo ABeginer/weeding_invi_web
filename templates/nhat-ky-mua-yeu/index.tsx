@@ -41,7 +41,7 @@ const COLOR_TEXT_MUTED = "#6F5D50";
 
 const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
 const SCRIPT_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
-const BODY_FONT = 'var(--font-montserrat), "Montserrat", sans-serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DIARY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const COVER_FINISH_MS = 3300;
@@ -1043,7 +1043,7 @@ function DiaryStoryPullStack({
       const bodyFamily =
         (typeof window !== "undefined" && stageRef.current
           ? window.getComputedStyle(stageRef.current).fontFamily
-          : "") || '"Montserrat", sans-serif';
+          : "") || '"Be Vietnam Pro", sans-serif';
       const titleFamily =
         (typeof window !== "undefined" && titleFontProbeRef.current
           ? window.getComputedStyle(titleFontProbeRef.current).fontFamily

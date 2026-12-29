@@ -109,7 +109,7 @@ export const POST = route(async (req: Request) => {
     // Gộp kiểm tra suspended + ẩn mục RSVP + thiệp phụ + trial + owner_id trong 1 truy vấn duy nhất
     let { data: guestWeddingRow, error: guestWeddingErr } = await client
       .from("weddings")
-      .select("owner_id, plan, parent_wedding_id, trial_plan, trial_expires_at, public_view_count, suspended, content")
+      .select("owner_id, slug, plan, parent_wedding_id, trial_plan, trial_expires_at, public_view_count, suspended, content")
       .eq("id", guestLookup.wedding_id)
       .maybeSingle();
 
@@ -123,7 +123,7 @@ export const POST = route(async (req: Request) => {
     ) {
       const fallback = await client
         .from("weddings")
-        .select("owner_id, plan, content")
+        .select("owner_id, slug, plan, content")
         .eq("id", guestLookup.wedding_id)
         .maybeSingle();
       guestWeddingRow = fallback.data as typeof guestWeddingRow;
@@ -239,6 +239,13 @@ export const POST = route(async (req: Request) => {
           ? guestWeddingRecord.owner_id
           : null,
       prefetchedNotifyEnabled: guestWeddingContent.notifyRsvpEmail === true,
+      prefetchedNotifyEmailTo:
+        typeof guestWeddingContent.notifyRsvpEmailTo === "string"
+          ? guestWeddingContent.notifyRsvpEmailTo
+          : null,
+      prefetchedWeddingSlug:
+        typeof guestWeddingRecord.slug === "string" ? guestWeddingRecord.slug : null,
+      prefetchedSharePinEnabled: guestWeddingContent.sharePinEnabled === true,
     });
 
     return json({ ok: true, slug: data.slug, wishSaved });
@@ -268,6 +275,9 @@ export const POST = route(async (req: Request) => {
     : [];
   if (hiddenSections.includes("rsvp")) {
     return fail("Chủ thiệp đã tắt tính năng xác nhận tham dự.", 403);
+  }
+  if (weddingContent.allowPublicRsvp !== true) {
+    return fail("Chủ thiệp chưa bật tính năng xác nhận tham dự trên link chung.", 403);
   }
 
   const plan = ((weddingRow.plan as WeddingPlan | null) ?? "free") satisfies WeddingPlan;
@@ -377,6 +387,12 @@ export const POST = route(async (req: Request) => {
     wishMessage,
     prefetchedOwnerId: String(weddingRow.owner_id ?? ""),
     prefetchedNotifyEnabled: weddingContent.notifyRsvpEmail === true,
+    prefetchedNotifyEmailTo:
+      typeof weddingContent.notifyRsvpEmailTo === "string"
+        ? weddingContent.notifyRsvpEmailTo
+        : null,
+    prefetchedWeddingSlug: weddingSlugCheck.slug,
+    prefetchedSharePinEnabled: weddingContent.sharePinEnabled === true,
   });
 
   return json({ ok: true, slug: data.slug, wishSaved }, 201);

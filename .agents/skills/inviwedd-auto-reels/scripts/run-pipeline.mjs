@@ -35,7 +35,9 @@ function main() {
   const slug = String(preset.slug || path.basename(presetPath, ".json"));
 
   const outDir = path.resolve("output", "reels", slug);
+  const finalDir = path.resolve("output", "final");
   fs.mkdirSync(outDir, { recursive: true });
+  fs.mkdirSync(finalDir, { recursive: true });
 
   const skillDir = path.resolve(".agents", "skills", "inviwedd-auto-reels", "scripts");
   const voiceMp3 = path.join(outDir, "voice.mp3");
@@ -45,7 +47,7 @@ function main() {
     ? path.resolve(args.out)
     : preset.outFile
       ? path.resolve(preset.outFile)
-      : path.join(outDir, `${slug}-final.mp4`);
+      : path.join(finalDir, `${slug}-final.mp4`);
 
   // 1. Pluggable TTS Voiceover (ElevenLabs / Vbee / Edge-TTS fallback)
   runStep(

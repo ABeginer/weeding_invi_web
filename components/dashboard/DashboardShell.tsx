@@ -47,7 +47,7 @@ export function DashboardShell({ userEmail, children }: DashboardShellProps) {
   }, [adoptAccountTheme, setSessionInfo, userEmail]);
 
   return (
-    <div className="dashboard-theme min-h-screen-dvh bg-bg text-text font-sans">
+    <div className="dashboard-theme min-h-screen-dvh overflow-x-hidden bg-bg text-text font-sans lg:bg-[#FAF8F5]">
       <a
         href="#dashboard-main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-accent-fg"
@@ -55,9 +55,9 @@ export function DashboardShell({ userEmail, children }: DashboardShellProps) {
         Chuyển tới nội dung chính
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-border bg-bg/95 sm:bg-bg/85 sm:backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <header className="sticky top-0 z-30 border-b border-border bg-bg/95 sm:bg-bg/85 sm:backdrop-blur-md lg:border-[#E8E2D7] lg:bg-[#FAF8F5]/90">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 lg:py-2">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <Link
               href={SITE_LINKS.home}
               aria-label="Trở về trang chủ"
@@ -69,9 +69,10 @@ export function DashboardShell({ userEmail, children }: DashboardShellProps) {
             </Link>
             <Link
               href={SITE_LINKS.dashboard}
-              className="inline-flex min-w-0 items-center gap-2 rounded-lg px-1 py-0.5 text-text transition-colors hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              aria-label={`Trang quản lý ${SITE_NAME}`}
+              className="hidden min-w-0 items-center gap-2 rounded-lg px-1 py-0.5 text-text transition-colors hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring sm:inline-flex"
             >
-              <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-text sm:flex">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent-soft text-text">
                 <Heart className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
               </span>
               <span className="truncate font-display text-base font-semibold tracking-tight text-accent-text sm:text-xl">
@@ -79,11 +80,11 @@ export function DashboardShell({ userEmail, children }: DashboardShellProps) {
               </span>
             </Link>
 
-            <nav className="ml-0.5 flex items-center gap-1 sm:ml-2 sm:gap-1.5" aria-label="Điều hướng chính Dashboard">
+            <nav className="flex items-center gap-1 sm:ml-2 sm:gap-1.5" aria-label="Điều hướng chính Dashboard">
               <Link
                 href="/dashboard"
                 className={cn(
-                  "inline-flex min-h-[40px] items-center rounded-lg px-3 text-base font-medium transition-colors sm:min-h-[36px] sm:text-sm",
+                  "inline-flex min-h-[38px] items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors sm:min-h-[36px] sm:px-3",
                   pathname === "/dashboard" || pathname.startsWith("/dashboard/weddings")
                     ? "bg-accent-soft font-semibold text-accent-text"
                     : "text-text-muted hover:bg-surface hover:text-text",
@@ -94,7 +95,7 @@ export function DashboardShell({ userEmail, children }: DashboardShellProps) {
               <Link
                 href="/dashboard/so-mung"
                 className={cn(
-                  "inline-flex min-h-[40px] items-center rounded-lg px-3 text-base font-medium transition-colors sm:min-h-[36px] sm:text-sm",
+                  "inline-flex min-h-[38px] items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors sm:min-h-[36px] sm:px-3",
                   pathname.startsWith("/dashboard/so-mung")
                     ? "bg-accent-soft font-semibold text-accent-text"
                     : "text-text-muted hover:bg-surface hover:text-text",
@@ -105,9 +106,9 @@ export function DashboardShell({ userEmail, children }: DashboardShellProps) {
             </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             {userEmail && (
-              <span className="hidden max-w-[240px] truncate rounded-full border border-border bg-surface px-3 py-1 text-xs text-text-muted sm:inline-block">
+              <span className="hidden max-w-[240px] truncate rounded-full border border-border bg-surface px-3 py-1 text-xs text-text-muted md:inline-block">
                 {userEmail}
               </span>
             )}

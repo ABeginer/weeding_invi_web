@@ -6,7 +6,8 @@ import { MarkdownContent } from "@/components/blog/MarkdownContent";
 import { JsonLd } from "@/components/tools/JsonLd";
 import { ToolFaqSection } from "@/components/tools/ToolFaqSection";
 import { ToolsPageShell } from "@/components/tools/ToolsPageShell";
-import { SITE_LINKS, SITE_NAME, toAbsoluteSiteUrl } from "@/config/site";
+import { getAuthorSchemaNode, resolveBlogAuthor } from "@/config/authors";
+import { resolveAppBaseUrl, SITE_LINKS, SITE_NAME, toAbsoluteSiteUrl } from "@/config/site";
 import { getAllBlogPosts, getBlogPostBySlug } from "@/lib/blog";
 
 export const dynamic = "force-static";
@@ -33,7 +34,7 @@ export async function generateMetadata({
 
   const canonicalUrl = toAbsoluteSiteUrl(`/blog/${post.slug}`);
   const ogImageUrl = toAbsoluteSiteUrl(
-    post.cover || "/templates/basic-1/cover.webp",
+    post.cover || "/images/og-cover.png",
   );
 
   return {
@@ -80,9 +81,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     notFound();
   }
 
+  const siteUrl = resolveAppBaseUrl().replace(/\/+$/, "");
+  const organizationId = `${siteUrl}/#organization`;
+  const authorProfile = resolveBlogAuthor(post.author);
   const canonicalUrl = toAbsoluteSiteUrl(`/blog/${post.slug}`);
   const ogImageUrl = toAbsoluteSiteUrl(
-    post.cover || "/templates/basic-1/cover.webp",
+    post.cover || "/images/og-cover.png",
   );
 
   const breadcrumbs = [
@@ -111,15 +115,16 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       articleSection: post.category || "Cẩm nang cưới",
       keywords: post.tags.length > 0 ? post.tags.join(", ") : undefined,
       wordCount: estimatedWordCount,
-      author: {
-        "@type": "Organization",
-        name: post.author,
-        url: toAbsoluteSiteUrl("/"),
-      },
+      author: getAuthorSchemaNode(post.author, organizationId),
       publisher: {
         "@type": "Organization",
+        "@id": organizationId,
         name: SITE_NAME,
-        url: toAbsoluteSiteUrl("/"),
+        url: siteUrl,
+        logo: {
+          "@type": "ImageObject",
+          url: toAbsoluteSiteUrl("/icon.png"),
+        },
       },
       mainEntityOfPage: canonicalUrl,
       inLanguage: "vi-VN",
@@ -175,12 +180,23 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <div className="mt-4 flex flex-wrap items-center gap-4 border-y border-border py-3 text-xs text-text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <User className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{post.author}</span>
+                <Link
+                  href={authorProfile.profileUrl}
+                  className="hover:text-accent-text hover:underline"
+                >
+                  {authorProfile.name}
+                </Link>
               </span>
               {post.date && (
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   <time dateTime={post.date}>{post.date}</time>
+                </span>
+              )}
+              {post.updated && post.updated !== post.date && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Cập nhật:</span>
+                  <time dateTime={post.updated}>{post.updated}</time>
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5">
@@ -212,6 +228,40 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           {post.faqs.length > 0 && (
             <ToolFaqSection title="Câu hỏi thường gặp" items={post.faqs} />
           )}
+
+          {/* Hộp thông tin tác giả tăng tín hiệu E-E-A-T */}
+          <aside
+            aria-label="Thông tin tác giả"
+            className="mt-8 flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-start sm:gap-4"
+          >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface-alt text-sm font-semibold text-accent-text">
+              {authorProfile.name
+                .split(/\s+/)
+                .slice(-2)
+                .map((part) => part[0])
+                .join("")
+                .toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-accent-text uppercase">
+                Biên soạn bởi
+              </p>
+              <p className="mt-0.5 font-display text-lg font-semibold text-text">
+                <Link
+                  href={authorProfile.profileUrl}
+                  className="transition-colors hover:text-accent-text"
+                >
+                  {authorProfile.name}
+                </Link>
+              </p>
+              <p className="text-xs font-medium text-text-muted">
+                {authorProfile.role}
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-text-muted sm:text-sm">
+                {authorProfile.bio}
+              </p>
+            </div>
+          </aside>
 
           {relatedPosts.length > 0 && (
             <section

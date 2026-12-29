@@ -1,75 +1,42 @@
 import { ImageResponse } from "next/og";
+import { isSocialPreviewCrawler, loadOgFonts } from "@/lib/og-fonts";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { verifyOgInviteParams } from "@/lib/share-pin";
 
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-const VALID_STYLES = new Set(["olive", "sage", "blush", "burgundy"]);
+const VALID_STYLES = new Set(["olive", "sage", "blush", "burgundy", "bao-hy"]);
 
 function clean(value: string | null, max: number): string {
   return (value ?? "").trim().slice(0, max);
 }
 
-interface LoadedOgFonts {
-  serif: ArrayBuffer | null;
-  sans: ArrayBuffer | null;
-}
-
-let cachedFontsPromise: Promise<LoadedOgFonts> | null = null;
-
-async function fetchGoogleFontBuffer(cssUrl: string): Promise<ArrayBuffer | null> {
-  try {
-    // Dùng User-Agent cũ để Google Fonts trả về TTF/OTF (Satori không đọc WOFF2)
-    const cssRes = await fetch(cssUrl, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8; de-at) AppleWebKit/533.21.1 (KHTML, like Gecko) Version/5.0.5 Safari/533.21.1",
-      },
-      signal: AbortSignal.timeout(2500),
-    });
-    if (!cssRes.ok) return null;
-    const css = await cssRes.text();
-    const match = /src:\s*url\(([^)]+)\)\s*format\(['"](?:truetype|opentype)['"]\)/i.exec(css)
-      ?? /src:\s*url\((https?:\/\/[^)]+)\)/i.exec(css);
-    if (!match?.[1]) return null;
-    const fontUrl = match[1].replace(/^['"]|['"]$/g, "");
-    const fontRes = await fetch(fontUrl, { signal: AbortSignal.timeout(2500) });
-    if (!fontRes.ok) return null;
-    return await fontRes.arrayBuffer();
-  } catch {
-    return null;
-  }
-}
-
-function loadOgFonts(): Promise<LoadedOgFonts> {
-  if (!cachedFontsPromise) {
-    cachedFontsPromise = Promise.all([
-      fetchGoogleFontBuffer(
-        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&display=swap",
-      ),
-      fetchGoogleFontBuffer(
-        "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500&display=swap",
-      ),
-    ]).then(([serif, sans]) => ({ serif, sans }));
-  }
-  return cachedFontsPromise;
-}
-
 export async function GET(request: Request) {
-  const limited = rateLimit(request, "og-invite", 60, 60_000);
+  const isCrawler = isSocialPreviewCrawler(request.headers.get("user-agent"));
+  // Crawler chia sẻ Zalo / Facebook dùng chung dải IP nên dùng ngưỡng riêng cao hơn
+  const limited = rateLimit(
+    request,
+    isCrawler ? "og-invite-crawler" : "og-invite",
+    isCrawler ? 600 : 60,
+    60_000,
+  );
   if (!limited.ok) return tooManyRequests(limited);
 
   const url = new URL(request.url);
   const couple = clean(url.searchParams.get("couple"), 80) || "Thiệp cưới online";
   const guest = clean(url.searchParams.get("guest"), 60);
   const date = clean(url.searchParams.get("date"), 20);
+  const prefix = clean(url.searchParams.get("prefix"), 60);
   const rawStyle = clean(url.searchParams.get("style"), 20).toLowerCase();
   const style = VALID_STYLES.has(rawStyle) ? rawStyle : "olive";
   const sig = url.searchParams.get("sig");
 
   // Yêu cầu chữ ký HMAC hợp lệ từ server để chống bot lạm dụng render PNG gây nghẽn CPU / giả mạo ảnh thương hiệu
-  const validSig = await verifyOgInviteParams({ couple, guest, date, style }, sig);
+  const validSig = await verifyOgInviteParams(
+    { couple, guest, date, style, ...(prefix ? { prefix } : {}) },
+    sig,
+  );
   if (!validSig) {
     return new Response("Forbidden", {
       status: 403,
@@ -90,8 +57,20 @@ export async function GET(request: Request) {
   const sansFamily = loadedFonts.sans ? "EditorialSans, sans-serif" : "sans-serif";
 
   // Bảng màu thiệp cưới Editorial sang trọng cho ảnh preview Zalo 1200x630
+  const isBaoHy = style === "bao-hy";
   const palette =
-    style === "sage"
+    isBaoHy
+      ? {
+          bg: "#FAF7F2",
+          card: "#FFFFFF",
+          ink: "#6E2634",
+          muted: "#7D424E",
+          accent: "#6E2634",
+          gold: "#6E2634",
+          pillBg: "#FAF7F2",
+          pillBorder: "rgba(110, 38, 52, 0.35)",
+        }
+      : style === "sage"
       ? {
           bg: "#F5F7F3",
           card: "#FCFDFB",
@@ -201,7 +180,7 @@ export async function GET(request: Request) {
             }}
           >
             <div style={{ width: 32, height: 1, backgroundColor: palette.gold, display: "flex" }} />
-            <span>Thiệp mời tham dự lễ cưới</span>
+            <span>{isBaoHy ? "Thiệp Báo Hỷ" : "Thiệp mời tham dự lễ cưới"}</span>
             <div style={{ width: 32, height: 1, backgroundColor: palette.gold, display: "flex" }} />
           </div>
 
@@ -271,7 +250,7 @@ export async function GET(request: Request) {
                 fontFamily: sansFamily,
               }}
             >
-              Trân trọng kính mời: {guest}
+              {prefix || "Trân trọng kính mời"}: {guest}
             </div>
           ) : null}
 

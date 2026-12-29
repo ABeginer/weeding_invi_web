@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, initial-scale=1.0" />
+    <title>Inviwedd v7 Kinetic Editorial Stage</title>
+    <style>
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("../assets/fonts/PlusJakartaSans-Medium.ttf") format("truetype");
+        font-weight: 500;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("../assets/fonts/PlusJakartaSans-SemiBold.ttf") format("truetype");
+        font-weight: 600;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Plus Jakarta Sans";
+        src: url("../assets/fonts/PlusJakartaSans-Bold.ttf") format("truetype");
+        font-weight: 700;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Cormorant Garamond";
+        src: url("../assets/fonts/CormorantGaramond-SemiBold.ttf") format("truetype");
+        font-weight: 600;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: "Cormorant Garamond";
+        src: url("../assets/fonts/CormorantGaramond-BoldItalic.ttf") format("truetype");
+        font-weight: 700;
+        font-style: italic;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: transparent;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .frame {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+
+      .bg-full {
+        position: absolute;
+        inset: 0;
+        background-color: #FAF7F2;
+      }
+      .bg-full.crimson {
+        background-color: #8B1E24;
+      }
+
+      /* Khung điện thoại bo góc sạch (overflow: hidden) bọc Shot 1 & Shot 2 */
+      .phone-cutout-wrap {
+        position: absolute;
+        left: 260px;
+        top: 545px;
+        width: 560px;
+        height: 1212px;
+        border-radius: 42px;
+        overflow: visible;
+        background: transparent;
+        /* Che toàn bộ nền ngoài khung bo góc bằng #FAF7F2, giữ lòng khung 100% trong suốt */
+        box-shadow: 0 0 0 2200px #FAF7F2;
+        border: 4px solid #D6CCC0;
+      }
+      .phone-inner-notch {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        width: 120px;
+        height: 20px;
+        transform: translateX(-50%);
+        border-radius: 9999px;
+        background: rgba(28, 25, 23, 0.88);
+        z-index: 20;
+      }
+
+      .full-zone {
+        position: absolute;
+        top: 228px;
+        left: 72px;
+        right: 128px;
+        bottom: 392px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .ui-caption-zone {
+        position: absolute;
+        top: 168px;
+        left: 72px;
+        right: 96px;
+        height: 344px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        z-index: 30;
+      }
+
+      .kicker {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #78716C;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #E7E0D6;
+        margin-bottom: 42px;
+      }
+      .crimson .kicker {
+        color: rgba(250, 247, 242, 0.82);
+        border-bottom-color: rgba(250, 247, 242, 0.32);
+      }
+
+      /* Cụm ý (phrase-by-phrase): translateY(10px -> 0) + opacity trong 240ms */
+      .phrase {
+        display: block;
+        will-change: transform, opacity;
+      }
+
+      .sans-main {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 84px;
+        font-weight: 700;
+        line-height: 1.16;
+        letter-spacing: -0.025em;
+        color: #1C1917;
+      }
+      .crimson .sans-main {
+        color: rgba(250, 247, 242, 0.94);
+      }
+      .sans-muted {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 80px;
+        font-weight: 600;
+        line-height: 1.18;
+        letter-spacing: -0.02em;
+        color: #78716C;
+      }
+      .ui-main {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 64px;
+        font-weight: 700;
+        line-height: 1.18;
+        letter-spacing: -0.02em;
+        color: #1C1917;
+      }
+
+      .kw-huge {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 212px;
+        font-weight: 700;
+        font-style: italic;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        color: #8B1E24;
+        display: inline-block;
+      }
+      .kw-med-hook {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 136px;
+        font-weight: 700;
+        font-style: italic;
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        color: #FAF7F2;
+      }
+      .kw-inline {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 98px;
+        font-weight: 700;
+        font-style: italic;
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        color: #8B1E24;
+      }
+      .kw-ui {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 76px;
+        font-weight: 700;
+        font-style: italic;
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        color: #8B1E24;
+      }
+      .kw-cta {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 152px;
+        font-weight: 700;
+        font-style: italic;
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        color: #8B1E24;
+      }
+
+      .cta-divider {
+        height: 1px;
+        background: #E7E0D6;
+        margin: 44px 0;
+        transform-origin: left center;
+      }
+      .cta-domain {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 108px;
+        font-weight: 700;
+        font-style: italic;
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        color: #1C1917;
+        margin-bottom: 24px;
+      }
+      .cta-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 40px;
+        border-radius: 9999px;
+        border: 3px solid #8B1E24;
+        background-color: #8B1E24;
+        color: #FAF7F2;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 36px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        width: fit-content;
+      }
+      .cta-pill.clicked {
+        background-color: #6B1318;
+        transform: scale(0.96);
+      }
+      .cta-sub {
+        margin-top: 20px;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-size: 30px;
+        font-weight: 500;
+        color: #78716C;
+      }
+
+      .cta-cursor {
+        position: absolute;
+        width: 52px;
+        height: 52px;
+        border-radius: 9999px;
+        border: 4px solid #FAF7F2;
+        box-shadow: 0 0 0 3px #8B1E24;
+        background: rgba(139, 30, 36, 0.2);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 50;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" class="frame"></div>
+
+    <script>
+      let CONFIG = null;
+
+      function clamp01(v) {
+        return Math.max(0, Math.min(1, v));
+      }
+      function easeOutCubic(p) {
+        const x = clamp01(p);
+        return 1 - Math.pow(1 - x, 3);
+      }
+
+      /** Cụm ý (phrase-by-phrase): translateY(10px -> 0) + opacity trong 240ms */
+      function renderPhrase(html, showAt, t, opts = {}) {
+        const dur = 0.24;
+        const local = t - showAt;
+        if (local < 0 && !opts.alwaysVisible) {
+          return `<div class="phrase" style="${opts.style || ""}opacity:0;transform:translate3d(0,10px,0);">${html}</div>`;
+        }
+        const p = opts.alwaysVisible && local <= 0 ? 1 : easeOutCubic(local / dur);
+        const ty = (1 - p) * 10;
+        return `<div class="phrase" style="${opts.style || ""}opacity:${p.toFixed(3)};transform:translate3d(0,${ty.toFixed(2)}px,0);">${html}</div>`;
+      }
+
+      function getScene(id) {
+        return CONFIG.timings.sentences.find((s) => s.id === id);
+      }
+
+      function renderHookOverbook(t) {
+        const s1 = getScene("s1_overbook");
+        const w = s1.words;
+        const tBay = w[4]?.start ?? 2.2;
+        const t15 = w[5]?.start ?? 2.6;
+
+        // Chuyển động nhẹ liên tục ngay từ 0.0s (không để slide tĩnh)
+        const slowScale = 1.0 + 0.032 * clamp01(t / Math.max(0.5, CONFIG.cutUnderbook));
+        // Nhảy số 0 -> 15 mượt đồng bộ trước khi chốt 15 triệu
+        const numProg = clamp01((t - 0.15) / Math.max(0.8, t15 - 0.10));
+        const countVal = Math.round(15 * easeOutCubic(numProg));
+
+        let popScale = 1.0;
+        if (t >= t15 && t <= t15 + 0.26) {
+          const dt = (t - t15) / 0.26;
+          popScale = 1.0 + 0.08 * Math.sin(dt * Math.PI);
+        }
+
+        const p1 = renderPhrase(
+          `<span class="sans-main">Đặt dư <span class="kw-inline">3 mâm,</span></span>`,
+          0.0,
+          t,
+          { alwaysVisible: true, style: "margin-bottom:24px;" },
+        );
+        const p2 = renderPhrase(
+          `<span class="sans-muted">bay gọn</span>`,
+          Math.max(0.45, tBay - 0.35),
+          t,
+          { style: "margin-bottom:8px;" },
+        );
+        const p3 = renderPhrase(
+          `<span class="kw-huge" style="transform:scale(${popScale.toFixed(4)});transform-origin:left center;">${countVal} triệu.</span>`,
+          0.12,
+          t,
+          { alwaysVisible: true },
+        );
+
+        return `
+          <div class="bg-full">
+            <div class="full-zone" style="transform:scale(${slowScale.toFixed(4)});transform-origin:left center;">
+              <p class="kicker">CHUYỆN ĐẶT BÀN TIỆC CƯỚI</p>
+              ${p1}${p2}${p3}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderHookUnderbook(t) {
+        const s2 = getScene("s2_underbook");
+        const w = s2.words;
+        const tLocal0 = CONFIG.cutUnderbook;
+        const tKhach = w[2]?.start ?? tLocal0 + 0.9;
+        const isCrimson = t >= tKhach - 0.12;
+        const slowScale = 1.0 + 0.028 * clamp01((t - tLocal0) / Math.max(0.5, CONFIG.cutCard - tLocal0));
+
+        const p1 = renderPhrase(
+          `<span class="sans-main">Đặt thiếu?</span>`,
+          tLocal0,
+          t,
+          { style: "margin-bottom:28px;" },
+        );
+        const kwCls = isCrimson ? "kw-med-hook" : "kw-inline";
+        const p2 = renderPhrase(
+          `<span class="${kwCls}">Khách chẳng có<br/>chỗ ngồi.</span>`,
+          tKhach - 0.05,
+          t,
+        );
+
+        return `
+          <div class="bg-full ${isCrimson ? "crimson" : ""}">
+            <div class="full-zone" style="transform:scale(${slowScale.toFixed(4)});transform-origin:left center;">
+              <p class="kicker">CHUYỆN ĐẶT BÀN TIỆC CƯỚI</p>
+              ${p1}${p2}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderUiOverlay(t) {
+        const s3 = getScene("s3_invite");
+        const s4 = getScene("s4_tap_rsvp");
+        const s5 = getScene("s5_stats_who");
+        const s6 = getScene("s6_stats_diet");
+
+        let captionHtml = "";
+        if (t < CONFIG.cutRsvp) {
+          captionHtml = renderPhrase(
+            `<span class="ui-main">Gửi thiệp <span class="kw-ui">Inviwedd,</span></span>`,
+            CONFIG.cutCard,
+            t,
+          );
+        } else if (t < CONFIG.cutStats) {
+          captionHtml =
+            renderPhrase(
+              `<span class="ui-main">khách bấm <span class="kw-ui">một cái</span></span>`,
+              CONFIG.cutRsvp,
+              t,
+            ) +
+            renderPhrase(
+              `<span class="ui-main">là xác nhận liền.</span>`,
+              s4.words[4]?.start ?? CONFIG.cutRsvp + 0.35,
+              t,
+            );
+        } else if (t < s6.start - 0.08) {
+          captionHtml =
+            renderPhrase(
+              `<span class="ui-main">Thấy hết</span>`,
+              CONFIG.cutStats,
+              t,
+            ) +
+            renderPhrase(
+              `<span class="ui-main"><span class="kw-ui">ai đi, ai bận,</span></span>`,
+              s5.words[2]?.start ?? CONFIG.cutStats + 0.35,
+              t,
+            );
+        } else {
+          captionHtml =
+            renderPhrase(
+              `<span class="ui-main">bao nhiêu <span class="kw-ui">bàn mặn,</span></span>`,
+              s6.start - 0.05,
+              t,
+            ) +
+            renderPhrase(
+              `<span class="ui-main">bao nhiêu <span class="kw-ui">suất chay.</span></span>`,
+              s6.words[4]?.start ?? s6.start + 0.55,
+              t,
+            );
+        }
+
+        return `
+          <div class="phone-cutout-wrap"></div>
+          <div class="ui-caption-zone">${captionHtml}</div>
+        `;
+      }
+
+      function renderCtaEndcard(t) {
+        const s7 = getScene("s7_cta_benefit");
+        const s8 = getScene("s8_cta_action");
+        const divP = easeOutCubic((t - (s8.start - 0.14)) / 0.24);
+        const isClicked = t >= CONFIG.ctaClickAt;
+
+        const p1 = renderPhrase(
+          `<span class="sans-main">Chốt mâm <span class="kw-cta" style="font-size:112px;">sát hơn,</span></span>`,
+          CONFIG.cutCta,
+          t,
+          { style: "margin-bottom:10px;" },
+        );
+        const p2 = renderPhrase(
+          `<span class="sans-muted">đỡ phải ngồi đoán.</span>`,
+          s7.words[4]?.start ?? CONFIG.cutCta + 0.55,
+          t,
+        );
+        const domainHtml = renderPhrase(
+          `<div class="cta-domain">inviwedd.date</div>`,
+          s8.start - 0.05,
+          t,
+        );
+        const pillHtml = renderPhrase(
+          `<div class="cta-pill ${isClicked ? "clicked" : ""}">Tạo thiệp thử miễn phí • 2 phút</div>` +
+            `<p class="cta-sub">Xem trước ngay trên điện thoại • Không cần thẻ</p>`,
+          s8.words[2]?.start ?? s8.start + 0.3,
+          t,
+        );
+
+        let cursorHtml = "";
+        const cStart = CONFIG.ctaClickAt - 0.4;
+        if (t >= cStart) {
+          const mp = easeOutCubic((t - cStart) / 0.34);
+          const cx = 660 - 280 * mp;
+          const cy = 1480 - 210 * mp;
+          const pressDt = t - CONFIG.ctaClickAt;
+          const sc = pressDt >= 0 && pressDt <= 0.16 ? 0.78 : 1.0;
+          cursorHtml = `<div class="cta-cursor" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;transform:translate(-50%,-50%) scale(${sc});opacity:${pressDt > 0.28 ? 0 : 1};"></div>`;
+        }
+
+        return `
+          <div class="bg-full">
+            <div class="full-zone">
+              ${p1}${p2}
+              <div class="cta-divider" style="transform:scaleX(${divP.toFixed(3)});"></div>
+              ${domainHtml}${pillHtml}
+            </div>
+            ${cursorHtml}
+          </div>
+        `;
+      }
+
+      window.__initStageV7 = function (cfg) {
+        CONFIG = cfg;
+      };
+
+      window.__seekStageV7 = function (tSec) {
+        if (!CONFIG) return;
+        const root = document.getElementById("root");
+        const t = Math.max(0, tSec);
+        const fadeMs = 0.14; // Crossfade mượt <= 150ms tại các điểm chuyển cảnh lớn
+        let html = "";
+        let opacity = 1.0;
+
+        if (t < CONFIG.cutUnderbook) {
+          html = renderHookOverbook(t);
+        } else if (t < CONFIG.cutCard) {
+          html = renderHookUnderbook(t);
+          if (t < CONFIG.cutUnderbook + fadeMs) opacity = (t - CONFIG.cutUnderbook) / fadeMs;
+        } else if (t < CONFIG.cutCta) {
+          html = renderUiOverlay(t);
+          if (t < CONFIG.cutCard + fadeMs) opacity = (t - CONFIG.cutCard) / fadeMs;
+        } else {
+          html = renderCtaEndcard(t);
+          if (t < CONFIG.cutCta + fadeMs) opacity = (t - CONFIG.cutCta) / fadeMs;
+        }
+
+        root.style.opacity = Math.max(0.05, Math.min(1, opacity)).toFixed(3);
+        root.innerHTML = html;
+      };
+    </script>
+  </body>
+</html>

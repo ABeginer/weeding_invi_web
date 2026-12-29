@@ -63,9 +63,9 @@ const GOLD_SAINT_LIGHT = "#E7C878";
 const IVORY_LINEN = "#FBF8F1";
 const ASH_MUTED = "#5E6674";
 
-const TITLE_FONT = "var(--font-eb-garamond), var(--font-cormorant), Georgia, serif";
-const PROSE_FONT = "var(--font-lora), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const PROSE_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_STORY: Array<{ year?: string; title: string; content: string }> = [
   {
@@ -85,8 +85,8 @@ const DEFAULT_STORY: Array<{ year?: string; title: string; content: string }> = 
   },
   {
     year: "2027",
-    title: "Thành Lễ",
-    content: "Hân hạnh kính mời quý Cha, quý Tu sĩ cùng gia đình và bạn bè đến hiệp dâng Thành lễ cầu nguyện cho đôi tân hôn.",
+    title: "Thánh Lễ",
+    content: "Hân hạnh kính mời quý Cha, quý Tu sĩ cùng gia đình và bạn bè đến hiệp dâng Thánh lễ cầu nguyện cho đôi tân hôn.",
   },
 ];
 
@@ -194,8 +194,12 @@ function CathedralHeroFrame({
   useHeading: boolean;
   highPriority: boolean;
 }) {
-  const nameClassName = "mt-3 text-4xl font-normal italic leading-[1.08] sm:text-5xl";
-  const nameStyle: React.CSSProperties = { fontFamily: TITLE_FONT, color: CATHEDRAL_INK };
+  const nameClassName = "mt-3 px-2 text-[40px] font-normal leading-[1.25] sm:text-[48px]";
+  const nameStyle: React.CSSProperties = {
+    fontFamily: 'var(--font-great-vibes), "Great Vibes", cursive',
+    color: CATHEDRAL_INK,
+    fontSynthesis: "none",
+  };
 
   return (
     <div className="relative px-5 pt-9 text-center">
@@ -563,7 +567,7 @@ export function AnhSangThanhDuongTemplate({
     () =>
       getVisibleEventsForGuest(data.events, null, {
         date: data.date,
-        title: "Thành Lễ",
+        title: "Thánh Lễ",
         venueName: "Nhà Thờ Tân Định",
         venueAddress: "289 Hai Bà Trưng, Quận 3, TP. Hồ Chí Minh",
       }),
@@ -628,7 +632,7 @@ export function AnhSangThanhDuongTemplate({
   const googleCalUrl = React.useMemo(
     () =>
       buildGoogleCalendarUrl({
-        title: `Thành Lễ ${couplePlain}`,
+        title: `Thánh Lễ ${couplePlain}`,
         eventDateStr: calendarExportEvent?.startsAt || eventDateStr,
         details: data.quote,
         location: calendarExportEvent?.venueName
@@ -677,7 +681,7 @@ export function AnhSangThanhDuongTemplate({
     const parts = formatWeddingDateParts(ev.startsAt || eventDateStr);
     return {
       day: activeDayInView,
-      title: ev.title || "Thành Lễ",
+      title: ev.title || "Thánh Lễ",
       time: parts.time || "09:00",
     };
   }, [calActiveEvent, liturgyEvent, targetEvent, eventDateStr, activeDayInView]);
@@ -1294,11 +1298,11 @@ export function AnhSangThanhDuongTemplate({
               </section>
             )}
 
-            {/* 3. MAP & LITURGY SPLIT: ĐÁ TỐI THÀNH LỄ ↔ NGÀ ẤM TIỆC MỪNG */}
+            {/* 3. MAP & LITURGY SPLIT: ĐÁ TỐI THÁNH LỄ ↔ NGÀ ẤM TIỆC MỪNG */}
             {!hiddenSections.has("map") && visibleEvents.length > 0 && (
               <section style={{ order: orderOf("map") }} className="px-5 py-7">
                 <StandardReveal className="space-y-5">
-                  {/* PHẦN I: THÀNH LỄ (NỀN ĐÁ THÁNH ĐƯỜNG TỐI TRANG NGHIÊM) */}
+                  {/* PHẦN I: THÁNH LỄ (NỀN ĐÁ THÁNH ĐƯỜNG TỐI TRANG NGHIÊM) */}
                   {liturgyEvent && (
                     <div
                       className="border border-[#B58E3E]/75 p-2 shadow-md"
@@ -1320,7 +1324,7 @@ export function AnhSangThanhDuongTemplate({
                           Phần I · Nghi Thức Thánh Đường
                         </p>
                         <h2 className="mt-1.5 text-3xl font-normal italic text-[#FBF8F1]" style={{ fontFamily: TITLE_FONT }}>
-                          {liturgyEvent.title || "Thành Lễ"}
+                          {liturgyEvent.title || "Thánh Lễ"}
                         </h2>
                         <p className="mt-2.5 inline-flex items-center gap-1.5 text-base font-medium text-[#E7C878]">
                           <Clock className="h-4 w-4" aria-hidden="true" />
@@ -1342,7 +1346,7 @@ export function AnhSangThanhDuongTemplate({
                         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                           {getEventDirectionsUrl(liturgyEvent) && (
                             <a
-                              href={getEventDirectionsUrl(liturgyEvent)}
+                              href={getEventDirectionsUrl(liturgyEvent) || undefined}
                               target="_blank"
                               rel="noreferrer"
                               className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#B58E3E] bg-[#B58E3E] px-4 text-xs font-semibold text-[#181E28] transition hover:bg-[#D8BE7A]"

@@ -11,7 +11,7 @@ import { db } from "@/lib/server/supabase";
 import { isWeddingSuspendedRow, listWeddingEvents, listWeddingPhotos } from "@/lib/server/weddings";
 import { verifyShareCookieValue } from "@/lib/share-pin";
 import type { WeddingPlan } from "@/lib/types";
-import { normalizeWeddingContent } from "@/lib/wedding-data";
+import { normalizeWeddingContent, resolveShareFeatures } from "@/lib/wedding-data";
 
 export const dynamic = "force-dynamic";
 
@@ -142,15 +142,20 @@ export default async function FamilySharePage({ params }: PageProps) {
     return <PinEntryView slug={slug} coupleTitle={couple} />;
   }
 
-  // Đã xác thực thành công: Tải song song events, khách mời và ảnh (tái dùng weddingRow, không gọi lại weddings)
+  const features = resolveShareFeatures(content.shareFeatures);
+  const needsGuests = features.guests || features.checkin;
+
+  // Đã xác thực thành công: Tải song song đúng dữ liệu được cấp quyền (tái dùng weddingRow, không gọi lại weddings)
   const [events, guestRowsRes, photos] = await Promise.all([
     listWeddingEvents(weddingRow.id),
-    client
-      .from("guests")
-      .select("id, name, slug, relationship_group, status, plus_ones, diet, table_number, checked_in_at, checked_in_count")
-      .eq("wedding_id", weddingRow.id)
-      .order("created_at", { ascending: false }),
-    listWeddingPhotos(weddingRow.id),
+    needsGuests
+      ? client
+          .from("guests")
+          .select("id, name, slug, relationship_group, status, plus_ones, diet, table_number, checked_in_at, checked_in_count")
+          .eq("wedding_id", weddingRow.id)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    features.photoWall ? listWeddingPhotos(weddingRow.id) : Promise.resolve([]),
   ]);
 
   const sanitizedContent = { ...content };
@@ -180,10 +185,10 @@ export default async function FamilySharePage({ params }: PageProps) {
     id: row.id,
     name: row.name,
     slug: row.slug,
-    relationshipGroup: row.relationship_group,
+    relationshipGroup: features.guests ? row.relationship_group : null,
     status: row.status,
     plusOnes: row.plus_ones,
-    diet: row.diet,
+    diet: features.guests ? row.diet : null,
     tableNumber: row.table_number ?? null,
     checkedInAt: row.checked_in_at ?? null,
     checkedInCount: typeof row.checked_in_count === "number" ? row.checked_in_count : null,
@@ -194,7 +199,8 @@ export default async function FamilySharePage({ params }: PageProps) {
       wedding={publicWedding}
       guests={guests}
       photos={photos}
-      initialModeration={content.photoModeration}
+      initialModeration={features.photoWall ? content.photoModeration : undefined}
+      features={features}
     />
   );
 }

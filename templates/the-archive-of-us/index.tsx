@@ -58,11 +58,10 @@ const INK_BLACK = "#292925";
 const STAMP_BURGUNDY = "#895E5A";
 const BORDER_ARCHIVE = "rgba(203, 187, 165, 0.65)";
 
-const TITLE_FONT = 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif';
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
 const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
-const MONO_FONT =
-  '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
-const SCRIPT_FONT = '"Dancing Script", var(--font-cormorant), Georgia, cursive';
+const MONO_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const SCRIPT_FONT = 'var(--font-alex-brush), "Alex Brush", cursive';
 
 const EASE_ARCHIVE = [0.22, 1, 0.36, 1] as const;
 const COVER_FINISH_MS = 1300;
@@ -575,6 +574,7 @@ function ExhibitionTicketCard({
           </div>
 
           <div className="mt-4">
+            {directionsUrl && (
             <a
               href={directionsUrl}
               target="_blank"
@@ -589,6 +589,7 @@ function ExhibitionTicketCard({
               />
               <span>Xem bản đồ</span>
             </a>
+            )}
           </div>
         </div>
       </div>
@@ -792,7 +793,7 @@ function ScrapbookStorySeries({
                     </h3>
                     <p
                       className="mt-1 text-base leading-tight"
-                      style={{ fontFamily: SCRIPT_FONT, color: DUSTY_BROWN }}
+                      style={{ fontFamily: SCRIPT_FONT, fontSynthesis: "none", color: DUSTY_BROWN }}
                     >
                       {noteText}
                     </p>
@@ -851,7 +852,7 @@ function ScrapbookStorySeries({
                       </p>
                       <p
                         className="mt-2.5 text-right text-lg"
-                        style={{ fontFamily: SCRIPT_FONT, color: STAMP_BURGUNDY }}
+                        style={{ fontFamily: SCRIPT_FONT, fontSynthesis: "none", color: STAMP_BURGUNDY }}
                       >
                         — Lưu giữ từ {item.year || "2020"} —
                       </p>
@@ -941,7 +942,7 @@ function ScrapbookStorySeries({
                         </h3>
                         <p
                           className="mt-1 text-base"
-                          style={{ fontFamily: SCRIPT_FONT, color: DUSTY_BROWN }}
+                          style={{ fontFamily: SCRIPT_FONT, fontSynthesis: "none", color: DUSTY_BROWN }}
                         >
                           {noteText}
                         </p>
@@ -1187,7 +1188,7 @@ function ScrapbookStorySeries({
                         </p>
                         <p
                           className="mt-3 text-lg"
-                          style={{ fontFamily: SCRIPT_FONT, color: STAMP_BURGUNDY }}
+                          style={{ fontFamily: SCRIPT_FONT, fontSynthesis: "none", color: STAMP_BURGUNDY }}
                         >
                           {noteText}
                         </p>
@@ -1281,7 +1282,7 @@ function ScrapbookStorySeries({
                 </p>
                 <p
                   className="mt-2 text-lg"
-                  style={{ fontFamily: SCRIPT_FONT, color: STAMP_BURGUNDY }}
+                  style={{ fontFamily: SCRIPT_FONT, fontSynthesis: "none", color: STAMP_BURGUNDY }}
                 >
                   {noteText}
                 </p>
@@ -2521,7 +2522,7 @@ export function TheArchiveOfUsTemplate({
 
                   <p
                     className="mt-3 text-lg leading-none"
-                    style={{ fontFamily: SCRIPT_FONT, color: DUSTY_BROWN }}
+                    style={{ fontFamily: SCRIPT_FONT, fontSynthesis: "none", color: DUSTY_BROWN }}
                   >
                     Khoảnh khắc bắt đầu hành trình chung đôi...
                   </p>
@@ -3249,7 +3250,7 @@ export function TheArchiveOfUsTemplate({
 
                 <p
                   className="mt-4 text-xl"
-                  style={{ fontFamily: SCRIPT_FONT, color: STAMP_BURGUNDY }}
+                  style={{ fontFamily: SCRIPT_FONT, fontSynthesis: "none", color: STAMP_BURGUNDY }}
                 >
                   {coupleDisplayName}
                 </p>

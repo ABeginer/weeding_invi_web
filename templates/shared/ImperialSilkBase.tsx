@@ -62,7 +62,8 @@ export interface ImperialSilkThemeConfig {
 }
 
 const TEXT_WHITE = "#FFFFFF";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const COUPLE_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 const EASE_IMPERIAL = [0.22, 1, 0.36, 1] as const;
 
 export interface ImperialSilkBaseProps extends WeddingTemplateProps {
@@ -472,13 +473,13 @@ export function ImperialSilkBase({
               {/* Tên cặp đôi 3 dòng chuẩn với break-words */}
               <div
                 className="text-center my-2 max-w-full px-2"
-                style={{ fontFamily: TITLE_FONT }}
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
-                <div className="text-2xl sm:text-3xl text-[var(--is-primary)] tracking-wide break-words drop-shadow-sm leading-tight">
+                <div className="text-[36px] sm:text-[42px] font-normal text-[var(--is-primary)] tracking-normal break-words drop-shadow-sm leading-[1.25]">
                   {groomDisplayName}
                 </div>
-                <div className="text-lg text-[var(--is-gold)] my-1 font-serif">&</div>
-                <div className="text-2xl sm:text-3xl text-[var(--is-primary)] tracking-wide break-words drop-shadow-sm leading-tight">
+                <div className="text-[22px] font-normal text-[var(--is-gold)] my-0.5 leading-none">&amp;</div>
+                <div className="text-[36px] sm:text-[42px] font-normal text-[var(--is-primary)] tracking-normal break-words drop-shadow-sm leading-[1.25]">
                   {brideDisplayName}
                 </div>
               </div>
@@ -551,13 +552,24 @@ export function ImperialSilkBase({
             {/* Tên cặp đôi 3 dòng ở Hero (tuyệt đối không lặp ngày cưới) */}
             <div
               className="my-3 text-center px-4 max-w-full"
-              style={{ fontFamily: TITLE_FONT }}
+              style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
             >
-              <h1 className="text-3xl sm:text-4xl md:text-5xl text-[var(--is-primary)] tracking-wide break-words drop-shadow-sm leading-tight">
+              <h1
+                className="text-[38px] sm:text-[46px] md:text-[52px] font-normal text-[var(--is-primary)] tracking-normal break-words drop-shadow-sm leading-[1.25]"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+              >
                 {groomDisplayName}
               </h1>
-              <div className="text-xl sm:text-2xl text-[var(--is-gold)] my-1 font-serif">&</div>
-              <h2 className="text-3xl sm:text-4xl md:text-5xl text-[var(--is-primary)] tracking-wide break-words drop-shadow-sm leading-tight">
+              <div
+                className="text-[22px] sm:text-[26px] font-normal text-[var(--is-gold)] my-0.5 leading-none"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+              >
+                &amp;
+              </div>
+              <h2
+                className="text-[38px] sm:text-[46px] md:text-[52px] font-normal text-[var(--is-primary)] tracking-normal break-words drop-shadow-sm leading-[1.25]"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+              >
                 {brideDisplayName}
               </h2>
             </div>
@@ -929,6 +941,7 @@ export function ImperialSilkBase({
 
                         {/* Nút chỉ đường & Thêm vào lịch */}
                         <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
+                          {directionsUrl && (
                           <a
                             href={directionsUrl}
                             target="_blank"
@@ -939,6 +952,7 @@ export function ImperialSilkBase({
                             <MapPin className="w-3.5 h-3.5 text-[var(--is-gold)]" />
                             <span>Chỉ Đường</span>
                           </a>
+                          )}
                           <a
                             href={calendarLinks.google}
                             target="_blank"

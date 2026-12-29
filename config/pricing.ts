@@ -118,8 +118,8 @@ export const PRICING_ROWS: PricingRow[] = [
     feature: "Xuất Video thiệp 9:16 (Story / TikTok)",
     values: {
       free: { text: "Không có" },
-      pro: { text: "Xuất video MP4/WebM kèm nhạc" },
-      vip: { text: "Xuất video MP4/WebM kèm nhạc" },
+      pro: { text: "Xuất video kèm nhạc nền" },
+      vip: { text: "Xuất video kèm nhạc nền" },
     },
   },
   {
@@ -160,11 +160,11 @@ export const PRICING_ROWS: PricingRow[] = [
   },
   {
     id: "watermark",
-    feature: "Watermark thương hiệu",
+    feature: "Logo thương hiệu trên thiệp",
     values: {
       free: { text: "Có nhãn nhỏ Inviwedd" },
-      pro: { text: "Xóa hoàn toàn watermark" },
-      vip: { text: "Xóa hoàn toàn watermark" },
+      pro: { text: "Ẩn hoàn toàn logo" },
+      vip: { text: "Ẩn hoàn toàn logo" },
     },
   },
   {
@@ -181,8 +181,8 @@ export const PRICING_ROWS: PricingRow[] = [
     feature: "Xuất danh sách khách ra Excel",
     values: {
       free: { text: "Không hỗ trợ" },
-      pro: { text: "CSV mở bằng Excel (UTF-8)" },
-      vip: { text: "CSV mở bằng Excel (UTF-8)" },
+      pro: { text: "Tải file Excel (không lỗi font tiếng Việt)" },
+      vip: { text: "Tải file Excel (không lỗi font tiếng Việt)" },
     },
   },
   {
@@ -214,7 +214,7 @@ export const PRICING_ROWS: PricingRow[] = [
   },
   {
     id: "checkin-seating",
-    feature: "Xếp bàn tiệc & Thẻ QR Check-in",
+    feature: "Xếp bàn tiệc & Thẻ mời đón tiếp QR",
     values: {
       free: { text: "Không có" },
       pro: { text: "Không có" },

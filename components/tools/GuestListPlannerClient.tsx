@@ -66,32 +66,32 @@ const CEREMONY_PRESETS: ReadonlyArray<{
   ceremonies: CeremonyId[];
   badge?: string;
 }> = [
-  {
-    id: "both_and_banquet",
-    title: "Cả 2 lễ gia tiên + Tiệc cưới",
-    description: "Tách riêng khách đi Lễ Vu Quy, Lễ Thành Hôn và Tiệc Cưới nhà hàng.",
-    ceremonies: ["vu_quy", "thanh_hon", "tiec_cuoi"],
-    badge: "Phổ biến nhất",
-  },
-  {
-    id: "groom_only",
-    title: "Lễ Thành Hôn & Tiệc Cưới",
-    description: "Phù hợp khi nhà trai tổ chức lễ đón dâu và tiệc chiêu đãi chung.",
-    ceremonies: ["thanh_hon", "tiec_cuoi"],
-  },
-  {
-    id: "bride_only",
-    title: "Lễ Vu Quy & Tiệc Cưới",
-    description: "Phù hợp khi nhà gái lên danh sách cho lễ gia tiên và tiệc báo hỷ.",
-    ceremonies: ["vu_quy", "tiec_cuoi"],
-  },
-  {
-    id: "banquet_only",
-    title: "Chỉ 1 buổi Tiệc Cưới chung",
-    description: "Gộp toàn bộ khách hai họ, bạn bè và đồng nghiệp vào một bảng.",
-    ceremonies: ["tiec_cuoi"],
-  },
-];
+    {
+      id: "both_and_banquet",
+      title: "Cả 2 lễ gia tiên + Tiệc cưới",
+      description: "Tách riêng khách đi Lễ Vu Quy, Lễ Thành Hôn và Tiệc Cưới nhà hàng.",
+      ceremonies: ["vu_quy", "thanh_hon", "tiec_cuoi"],
+      badge: "Phổ biến nhất",
+    },
+    {
+      id: "groom_only",
+      title: "Lễ Thành Hôn & Tiệc Cưới",
+      description: "Phù hợp khi nhà trai tổ chức lễ đón dâu và tiệc chiêu đãi chung.",
+      ceremonies: ["thanh_hon", "tiec_cuoi"],
+    },
+    {
+      id: "bride_only",
+      title: "Lễ Vu Quy & Tiệc Cưới",
+      description: "Phù hợp khi nhà gái lên danh sách cho lễ gia tiên và tiệc báo hỷ.",
+      ceremonies: ["vu_quy", "tiec_cuoi"],
+    },
+    {
+      id: "banquet_only",
+      title: "Chỉ 1 buổi Tiệc Cưới chung",
+      description: "Gộp toàn bộ khách hai họ, bạn bè và đồng nghiệp vào một bảng.",
+      ceremonies: ["tiec_cuoi"],
+    },
+  ];
 
 const TABLE_SIZE_PRESETS: ReadonlyArray<{
   seats: number;
@@ -99,28 +99,28 @@ const TABLE_SIZE_PRESETS: ReadonlyArray<{
   hint: string;
   badge?: string;
 }> = [
-  {
-    seats: 10,
-    title: "10 người / bàn",
-    hint: "Chuẩn bàn tròn nhà hàng & trung tâm tiệc cưới",
-    badge: "Phổ biến nhất",
-  },
-  {
-    seats: 8,
-    title: "8 người / bàn",
-    hint: "Ngồi rộng rãi, phù hợp tiệc thân mật hoặc gia đình có trẻ nhỏ",
-  },
-  {
-    seats: 12,
-    title: "12 người / bàn",
-    hint: "Bàn cỗ truyền thống hoặc mâm gia đình đông người",
-  },
-  {
-    seats: 6,
-    title: "6 người / bàn",
-    hint: "Bàn dài sân vườn, rooftop hoặc tiệc báo hỷ quy mô nhỏ",
-  },
-];
+    {
+      seats: 10,
+      title: "10 người / bàn",
+      hint: "Chuẩn bàn tròn nhà hàng & trung tâm tiệc cưới",
+      badge: "Phổ biến nhất",
+    },
+    {
+      seats: 8,
+      title: "8 người / bàn",
+      hint: "Ngồi rộng rãi, phù hợp tiệc thân mật hoặc gia đình có trẻ nhỏ",
+    },
+    {
+      seats: 12,
+      title: "12 người / bàn",
+      hint: "Bàn cỗ truyền thống hoặc mâm gia đình đông người",
+    },
+    {
+      seats: 6,
+      title: "6 người / bàn",
+      hint: "Bàn dài sân vườn, rooftop hoặc tiệc báo hỷ quy mô nhỏ",
+    },
+  ];
 
 async function copyTextToClipboard(value: string): Promise<boolean> {
   try {
@@ -512,7 +512,7 @@ export function GuestListPlannerClient() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    setActionNotice("Đã tải file CSV chuẩn UTF-8 cho Excel & Google Sheets.");
+    setActionNotice("Đã tải file Excel (.csv) tiếng Việt cho Excel & Google Sheets.");
   };
 
   const handleConfirmResetAll = () => {

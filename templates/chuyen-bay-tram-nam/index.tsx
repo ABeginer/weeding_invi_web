@@ -58,10 +58,11 @@ const PALE_CHAMPAGNE = "#DFC99B";
 const CHARCOAL_INK = "#141E29";
 const MUTED_SLATE = "#5C6773";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const DISPLAY_FONT = "var(--font-montserrat), system-ui, sans-serif";
-const MONO_FONT = "var(--font-ibm-mono), monospace";
-const BODY_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-alex-brush), "Alex Brush", cursive';
+const DISPLAY_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const MONO_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const LUGGAGE_TAG_CLIP =
   "polygon(15% 0%, 85% 0%, 100% 18%, 100% 100%, 0% 100%, 0% 18%)";
@@ -1968,24 +1969,28 @@ export function ChuyenBayTramNamTemplate({
                 </p>
 
                 <h1
-                  className="mt-1.5 font-normal drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]"
-                  style={{ fontFamily: TITLE_FONT, color: ARCHIVAL_CREAM }}
+                  className="mt-1.5 px-2 font-normal drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]"
+                  style={{
+                    fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+                    color: ARCHIVAL_CREAM,
+                    fontSynthesis: "none",
+                  }}
                 >
                   <span
-                    className="block leading-[1.06] break-words"
-                    style={{ fontSize: "clamp(1.38rem, 5.4vw, 1.95rem)" }}
+                    className="block leading-[1.25] break-words"
+                    style={{ fontSize: "clamp(1.75rem, 6.8vw, 2.35rem)" }}
                   >
                     {groomName}
                   </span>
                   <span
-                    className="my-0.5 block text-sm italic leading-none"
+                    className="my-0.5 block text-[0.58em] leading-none"
                     style={{ color: PALE_CHAMPAGNE }}
                   >
                     &amp;
                   </span>
                   <span
-                    className="block leading-[1.06] break-words"
-                    style={{ fontSize: "clamp(1.38rem, 5.4vw, 1.95rem)" }}
+                    className="block leading-[1.25] break-words"
+                    style={{ fontSize: "clamp(1.75rem, 6.8vw, 2.35rem)" }}
                   >
                     {brideName}
                   </span>
@@ -2059,21 +2064,22 @@ export function ChuyenBayTramNamTemplate({
             {/* Thẻ Lên Máy Bay Editorial phẳng kiểu bảng kẻ chỉ 0.5px */}
             <div className="mt-7 border-y border-[#B89352]/40 py-6 text-center">
               <h1
-                className="font-normal leading-[1.18] break-words"
+                className="flex flex-col items-center px-2 font-normal leading-[1.25] break-words"
                 style={{
-                  fontFamily: TITLE_FONT,
-                  fontSize: "clamp(1.6rem, 6.4vw, 2.25rem)",
+                  fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+                  fontSize: "clamp(2rem, 8.5vw, 2.75rem)",
                   color: NAVY_MIDNIGHT,
+                  fontSynthesis: "none",
                 }}
               >
-                <span className="inline-block">{groomName}</span>{" "}
+                <span className="block max-w-full break-words">{groomName}</span>
                 <span
-                  className="italic"
+                  className="my-0.5 block text-[0.58em] leading-none"
                   style={{ color: CHAMPAGNE_BRASS }}
                 >
                   &amp;
-                </span>{" "}
-                <span className="inline-block">{brideName}</span>
+                </span>
+                <span className="block max-w-full break-words">{brideName}</span>
               </h1>
 
               {/* Tuyến Khởi hành -> Điểm đến có máy bay lướt ngang */}
@@ -2749,7 +2755,7 @@ export function ChuyenBayTramNamTemplate({
                 </div>
                 <p
                   className="mt-3.5 text-2xl font-normal break-words"
-                  style={{ fontFamily: TITLE_FONT, color: NAVY_MIDNIGHT }}
+                  style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none", color: NAVY_MIDNIGHT }}
                 >
                   <span>{groomName}</span>{" "}
                   <span className="italic" style={{ color: CHAMPAGNE_BRASS }}>

@@ -49,11 +49,12 @@ export function ThemedHero({
             fontFamily: theme.coupleFontFamily,
             color: theme.textColor,
             fontStyle: "normal",
+            fontSynthesis: "none",
           }}
-          className="break-words text-2xl font-semibold leading-[1.08] tracking-wide sm:text-3xl md:text-4xl"
+          className="break-words px-2 text-[36px] font-normal leading-[1.25] tracking-normal sm:text-[44px]"
         >
           <span className="block">{couple.groomName}</span>
-          <span className="my-1 block text-base font-normal opacity-75 sm:text-lg">
+          <span className="my-0.5 block text-[0.58em] font-normal leading-none opacity-85">
             &amp;
           </span>
           <span className="block">{couple.brideName}</span>
@@ -76,7 +77,7 @@ export function ThemedHero({
                 fontFamily: theme.coupleFontFamily,
                 color: theme.accentTextColor,
               }}
-              className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap text-6xl font-bold opacity-20 sm:text-7xl"
+              className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap text-6xl font-normal opacity-20 sm:text-7xl"
             >
               Wedding Day
             </div>
@@ -98,8 +99,8 @@ export function ThemedHero({
                 )}
               </div>
               <p
-                style={{ fontFamily: theme.coupleFontFamily }}
-                className="mt-3 text-center text-xl font-bold text-stone-700 sm:text-2xl"
+                style={{ fontFamily: theme.coupleFontFamily, fontSynthesis: "none" }}
+                className="mt-3 text-center text-2xl font-normal leading-[1.25] text-stone-700 sm:text-3xl"
               >
                 {couple.groomName} &amp; {couple.brideName}
               </p>
@@ -278,10 +279,10 @@ export function ThemedHero({
           <p
             style={{
               color: theme.textColor,
-              fontFamily: theme.coupleFontFamily,
+              fontFamily: theme.headingFontFamily,
               fontStyle: "italic",
             }}
-            className="font-inv-quote text-xs leading-relaxed sm:text-sm"
+            className="text-xs leading-relaxed sm:text-sm"
           >
             &ldquo;{quote}&rdquo;
           </p>

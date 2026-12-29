@@ -15,7 +15,7 @@ export interface SuggestedExpenseCategory {
 
 export const TOOLS_HUB_COPY = {
   seo: {
-    title: `Công cụ cưới miễn phí | ${SITE_NAME}`,
+    title: "Công cụ cưới miễn phí",
     description:
       "Tổng hợp công cụ chuẩn bị đám cưới miễn phí: ước tính tổng chi phí tiệc, số bàn cần đặt và lượt mừng hòa vốn ngay trên trình duyệt.",
     ogAlt: `Công cụ chuẩn bị đám cưới miễn phí ${SITE_NAME}`,
@@ -66,7 +66,7 @@ export const TOOLS_HUB_COPY = {
       id: "guest-list",
       title: "Lập danh sách khách mời",
       description:
-        "Chia khách theo Lễ Vu Quy, Thành Hôn, Tiệc Cưới, ước tính số bàn kèm bàn dự phòng, xuất Excel UTF-8 và dán thẳng 500 khách vào Inviwedd.",
+        "Chia khách theo Lễ Vu Quy, Thành Hôn, Tiệc Cưới, ước tính số bàn kèm bàn dự phòng, xuất file Excel tiếng Việt và dán thẳng 500 khách vào Inviwedd.",
       href: "/cong-cu/tao-danh-sach-khach-moi",
       ctaLabel: "Lập danh sách",
       badge: "Mới",
@@ -87,7 +87,7 @@ export const TOOLS_HUB_COPY = {
 
 export const WEDDING_CALC_COPY = {
   seo: {
-    title: `Bảng tính chi phí đám cưới online | ${SITE_NAME}`,
+    title: "Bảng tính chi phí đám cưới online",
     description:
       "Ước tính chi phí đám cưới, số bàn tiệc dự phòng và số lượt mừng hòa vốn theo giá mâm thực tế. Chạy ngay trên trình duyệt, không lưu máy chủ.",
     ogAlt: `Bảng tính chi phí đám cưới online ${SITE_NAME}`,
@@ -296,7 +296,7 @@ export const WEDDING_CALC_COPY = {
 
 export const LUNAR_CONVERTER_COPY = {
   seo: {
-    title: `Đổi ngày dương sang âm lịch | ${SITE_NAME}`,
+    title: "Đổi ngày dương sang âm lịch",
     description:
       "Chuyển đổi ngày dương lịch sang âm lịch và ngược lại (1900–2100) kèm can chi năm, tháng, ngày theo giờ Việt Nam để tham khảo ngày cưới.",
     ogAlt: `Công cụ đổi ngày dương sang âm lịch ${SITE_NAME}`,
@@ -348,7 +348,7 @@ export const GUEST_LIST_COPY = {
   seo: {
     title: "Tạo danh sách khách mời đám cưới & chia bàn theo buổi lễ",
     description:
-      "Công cụ lập danh sách khách mời đám cưới miễn phí theo Lễ Vu Quy, Thành Hôn và Tiệc Cưới. Tự chia bàn theo nhóm, xuất Excel UTF-8 và dán 500 khách vào Inviwedd.",
+      "Công cụ lập danh sách khách mời đám cưới miễn phí theo Lễ Vu Quy, Thành Hôn và Tiệc Cưới. Tự chia bàn theo nhóm, xuất file Excel tiếng Việt và dán 500 khách vào Inviwedd.",
     keywords: [
       "tạo danh sách khách mời đám cưới",
       "lập danh sách khách mời cưới",
@@ -390,7 +390,7 @@ export const GUEST_LIST_COPY = {
     {
       question: "Làm sao mở file CSV tiếng Việt trên Excel mà không bị lỗi font?",
       answer:
-        "Nút Xuất Excel (.csv) gắn sẵn mã UTF-8 BOM ở đầu tệp để Microsoft Excel trên Windows và macOS nhận diện đúng dấu tiếng Việt khi nhấp đúp mở trực tiếp, đồng thời tự động bảo vệ các ký tự đặc biệt ở đầu tên khách.",
+        "Nút Xuất Excel (.csv) được định dạng chuẩn tiếng Việt để Microsoft Excel trên Windows và macOS hiển thị đúng dấu ngay khi nhấp đúp mở trực tiếp, đồng thời tự động bảo vệ các ký tự đặc biệt ở đầu tên khách.",
     },
     {
       question: "Nút Sao chép dán Inviwedd dùng để làm gì?",

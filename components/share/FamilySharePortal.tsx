@@ -62,6 +62,11 @@ interface FamilySharePortalProps {
   guests: FamilyShareGuest[];
   photos: WeddingPhoto[];
   initialModeration?: Record<string, "pending" | "approved" | "hidden">;
+  features?: {
+    checkin: boolean;
+    photoWall: boolean;
+    guests: boolean;
+  };
 }
 
 export function FamilySharePortal({
@@ -69,15 +74,25 @@ export function FamilySharePortal({
   guests,
   photos,
   initialModeration,
+  features = { checkin: true, photoWall: true, guests: true },
 }: FamilySharePortalProps) {
   const { slug, content, events } = wedding;
   const couple = [content.couple.groomName, content.couple.brideName]
     .filter(Boolean)
     .join(" & ");
 
-  const [activeTab, setActiveTab] = React.useState<
+  const enabledTabs: Array<"checkin" | "moderation" | "rsvp"> = [];
+  if (features.checkin) enabledTabs.push("checkin");
+  if (features.photoWall) enabledTabs.push("moderation");
+  if (features.guests) enabledTabs.push("rsvp");
+
+  const [selectedTab, setActiveTab] = React.useState<
     "checkin" | "moderation" | "rsvp"
-  >("checkin");
+  >(enabledTabs[0] ?? "checkin");
+  const activeTab = enabledTabs.includes(selectedTab)
+    ? selectedTab
+    : enabledTabs[0] ?? null;
+  const canPollGuests = features.checkin || features.guests;
   const [liveGuests, setLiveGuests] = React.useState<FamilyShareGuest[]>(guests);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [guestFilter, setGuestFilter] = React.useState<
@@ -85,8 +100,9 @@ export function FamilySharePortal({
   >("all");
   const [tableProgressOpen, setTableProgressOpen] = React.useState(false);
 
-  // Đồng bộ hóa danh sách khách mời ngầm mỗi 10 giây (khi tab đang active)
+  // Đồng bộ hóa danh sách khách mời ngầm mỗi 10 giây (chỉ chạy khi được cấp quyền checkin/guests)
   React.useEffect(() => {
+    if (!canPollGuests) return;
     let cancelled = false;
 
     const syncGuests = async () => {
@@ -124,7 +140,7 @@ export function FamilySharePortal({
         document.removeEventListener("visibilitychange", onVisibilityChange);
       }
     };
-  }, [slug]);
+  }, [slug, canPollGuests]);
 
   // Tính toán tiến độ bàn tiệc & số khách đã đến
   const occupancy = React.useMemo(
@@ -232,7 +248,7 @@ export function FamilySharePortal({
               <ExternalLink className="h-3 w-3 opacity-60" />
             </Link>
 
-            {wedding.plan !== "free" && (
+            {wedding.plan !== "free" && features.photoWall && (
               <Link
                 href={`/led/${slug}`}
                 target="_blank"
@@ -250,8 +266,10 @@ export function FamilySharePortal({
 
       {/* Main Container */}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
-        {/* Navigation Tabs (3 mobile-friendly tabs) */}
+        {/* Navigation Tabs (chỉ hiện các tính năng được chủ tiệc bật) */}
+        {enabledTabs.length > 0 ? (
         <div className="flex items-center gap-2 overflow-x-auto pb-4 scrollbar-none border-b border-[#E8E2D9]">
+          {features.checkin && (
           <button
             type="button"
             onClick={() => setActiveTab("checkin")}
@@ -275,7 +293,9 @@ export function FamilySharePortal({
               {occupancy.totalArrivedGuests}/{occupancy.totalGuests}
             </span>
           </button>
+          )}
 
+          {features.photoWall && (
           <button
             type="button"
             onClick={() => setActiveTab("moderation")}
@@ -299,7 +319,9 @@ export function FamilySharePortal({
               {photos.length}
             </span>
           </button>
+          )}
 
+          {features.guests && (
           <button
             type="button"
             onClick={() => setActiveTab("rsvp")}
@@ -323,7 +345,18 @@ export function FamilySharePortal({
               {liveGuests.length}
             </span>
           </button>
+          )}
         </div>
+        ) : (
+          <div className="my-10 rounded-2xl border border-dashed border-[#E8E2D9] bg-white p-8 text-center">
+            <p className="font-serif text-lg font-semibold text-[#1F1D1A]">
+              Chưa có tính năng nào được bật
+            </p>
+            <p className="mt-2 text-xs text-[#6B655E]">
+              Chủ tiệc hiện chưa cấp quyền sử dụng tính năng nào cho cổng trợ lý này. Vui lòng liên hệ cô dâu hoặc chú rể.
+            </p>
+          </div>
+        )}
 
         {/* Sticky Live Arrival Counter & Expandable Table Progress Drawer */}
         {(activeTab === "checkin" || activeTab === "rsvp") && (
@@ -439,7 +472,7 @@ export function FamilySharePortal({
         )}
 
         {/* Tab 1: Quét QR Check-in */}
-        {activeTab === "checkin" && (
+        {features.checkin && activeTab === "checkin" && (
           <div className="mt-4">
             <QrCheckInScanner
               weddingSlug={slug}
@@ -450,7 +483,7 @@ export function FamilySharePortal({
         )}
 
         {/* Tab 2: Duyệt ảnh Photo Wall */}
-        {activeTab === "moderation" && (
+        {features.photoWall && activeTab === "moderation" && (
           <div className="mt-4">
             <PhotoModerator
               weddingSlug={slug}
@@ -462,7 +495,7 @@ export function FamilySharePortal({
         )}
 
         {/* Tab 3: Thống kê RSVP & Bàn tiệc */}
-        {activeTab === "rsvp" && (
+        {features.guests && activeTab === "rsvp" && (
           <div className="mt-4 space-y-6">
             {/* Stat Cards Grid */}
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">

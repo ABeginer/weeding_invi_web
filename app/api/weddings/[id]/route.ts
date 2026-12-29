@@ -11,6 +11,7 @@ import {
 import { listStorageKeysByPrefix } from "@/lib/server/storage";
 import { db } from "@/lib/server/supabase";
 import {
+  getEditableWedding,
   getOwnedWedding,
   getWeddingAccess,
   listWeddingEvents,
@@ -71,7 +72,7 @@ export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
 
 export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const body = await readBody(req);
@@ -162,7 +163,6 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
     .from("weddings")
     .update(patch)
     .eq("id", wedding.id)
-    .eq("owner_id", user.id)
     .select("*")
     .maybeSingle();
 
@@ -178,7 +178,6 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
       .from("weddings")
       .update(patch)
       .eq("id", wedding.id)
-      .eq("owner_id", user.id)
       .select("*")
       .maybeSingle();
     data = retry.data;

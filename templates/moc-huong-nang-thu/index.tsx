@@ -51,8 +51,9 @@ const TEXT_MUTED = "#7D6352";
 const CTA_CARAMEL = "#8C5633";
 const CTA_HOVER = "#724426";
 
-const TITLE_FONT = "'Playfair Display', Georgia, serif";
-const BODY_FONT = "'Be Vietnam Pro', sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 /* ------------------------------------------------------------
    Hiệu ứng Hạt Nắng Thu Dịu Nhẹ (AutumnLightDust)
@@ -376,8 +377,8 @@ export default function MocHuongNangThuTemplate({
             {/* Tên cặp đôi 3 dòng: Chú rể / & / Cô dâu */}
             <div className="my-3 space-y-0.5">
               <h1
-                className="text-2xl sm:text-3xl font-normal tracking-wide text-[#422B1D] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-2xl sm:text-3xl font-normal tracking-normal text-[#422B1D] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {groomName}
               </h1>
@@ -392,8 +393,8 @@ export default function MocHuongNangThuTemplate({
                 <span className="h-px w-6 bg-[#DFCBB5]" />
               </div>
               <h1
-                className="text-2xl sm:text-3xl font-normal tracking-wide text-[#422B1D] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-2xl sm:text-3xl font-normal tracking-normal text-[#422B1D] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {brideName}
               </h1>
@@ -583,8 +584,8 @@ export default function MocHuongNangThuTemplate({
             {/* Tên cặp đôi 3 dòng: Chú rể / & / Cô dâu */}
             <div className="pt-2 space-y-1">
               <h2
-                className="text-3xl sm:text-4xl font-normal tracking-wide text-[#422B1D] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-3xl sm:text-4xl font-normal tracking-normal text-[#422B1D] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {groomName}
               </h2>
@@ -599,8 +600,8 @@ export default function MocHuongNangThuTemplate({
                 <span className="h-px w-8 bg-[#DFCBB5]" />
               </div>
               <h2
-                className="text-3xl sm:text-4xl font-normal tracking-wide text-[#422B1D] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-3xl sm:text-4xl font-normal tracking-normal text-[#422B1D] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {brideName}
               </h2>
@@ -741,7 +742,7 @@ export default function MocHuongNangThuTemplate({
                   </p>
                   <p
                     className="mt-1 text-lg sm:text-xl font-normal text-[#422B1D]"
-                    style={{ fontFamily: TITLE_FONT }}
+                    style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                   >
                     {data.couple?.groomTitle ? `${data.couple.groomTitle}: ` : ""}{groomName} &amp; {data.couple?.brideTitle ? `${data.couple.brideTitle}: ` : ""}{brideName}
                   </p>
@@ -1309,7 +1310,7 @@ export default function MocHuongNangThuTemplate({
 
           <p
             className="text-lg font-normal text-[#422B1D] pt-1"
-            style={{ fontFamily: TITLE_FONT }}
+            style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
           >
             {groomName} &amp; {brideName}
           </p>

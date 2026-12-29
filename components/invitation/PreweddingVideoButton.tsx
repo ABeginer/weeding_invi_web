@@ -85,10 +85,19 @@ export function PreweddingVideoButton({
       return true;
     };
 
-    attach();
+    if (attach()) {
+      return () => {
+        if (slotEl && slotEl.parentElement) {
+          slotEl.parentElement.removeChild(slotEl);
+        }
+        setMountNode(null);
+      };
+    }
 
     const observer = new MutationObserver(() => {
-      attach();
+      if (attach()) {
+        observer.disconnect();
+      }
     });
     observer.observe(root, { childList: true, subtree: true });
 

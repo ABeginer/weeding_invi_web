@@ -48,6 +48,15 @@ export type WeddingStoryMilestone = {
   imageUrl?: string;
 };
 
+export type SharePortalFeatures = {
+  /** Quét QR Check-in sảnh tiệc (mặc định true). */
+  checkin?: boolean;
+  /** 1-Chạm duyệt ảnh Photo Wall & mở màn hình LED (mặc định true). */
+  photoWall?: boolean;
+  /** Tra cứu danh sách khách & xác nhận tham dự RSVP / số bàn (mặc định true). */
+  guests?: boolean;
+};
+
 export type WeddingContent = {
   couple: {
     groomName: string;
@@ -72,6 +81,7 @@ export type WeddingContent = {
   bridePhotoId: string | null;
   gift: WeddingGiftInfo;
   dressCode?: string[];
+  hideDressCode?: boolean;
   hiddenSections?: string[];
   sectionOrder?: string[];
   hideCouplePhotos?: boolean;
@@ -103,12 +113,18 @@ export type WeddingContent = {
   photoModeration?: Record<string, "pending" | "approved" | "hidden">;
   sharePinEnabled?: boolean;
   sharePin?: string;
+  /** Phân quyền từng tính năng trong cổng trợ lý /share/[slug] (mặc định bật cả 3). */
+  shareFeatures?: SharePortalFeatures;
   /** Link video Pre-wedding (YouTube / TikTok / Vimeo). */
   preWeddingVideoUrl?: string;
   /** Hiển thị nút "Xem Video Pre-wedding" bên dưới Album ảnh (mặc định true khi có link). */
   showPreWeddingVideo?: boolean;
+  /** Cho phép khách xác nhận tham dự (RSVP) + số người đi cùng ngay trên link chung /w/[slug] (Standard+). */
+  allowPublicRsvp?: boolean;
   /** Gửi email thông báo qua Resend khi có khách xác nhận RSVP. */
   notifyRsvpEmail?: boolean;
+  /** Email riêng nhận thông báo RSVP (ưu tiên hơn email tài khoản chủ thiệp, ví dụ email cô dâu/chú rể). */
+  notifyRsvpEmailTo?: string;
   /** Tùy chỉnh màu sắc, font chữ, monogram riêng cho cặp đôi. */
   customTheme?: WeddingCustomTheme;
 };
@@ -174,6 +190,7 @@ export type TemplateData = {
   };
   events: WeddingEvent[];
   dressCode?: string[];
+  hideDressCode?: boolean;
   hiddenSections?: string[];
   showWishesOnCard?: boolean;
   wishDisplayStyle?: "box" | "overlay";
@@ -189,6 +206,7 @@ export type TemplateData = {
     brideQuote?: string;
   };
   mealMode: "meat" | "veg" | "both";
+  allowPublicRsvp?: boolean;
   preWeddingVideoUrl?: string | null;
   showPreWeddingVideo?: boolean;
   customTheme?: WeddingCustomTheme;
@@ -395,6 +413,7 @@ export const weddingContentInputSchema = z.object({
   bridePhotoId: uuidOrNullSchema,
   gift: weddingGiftInputSchema.optional().transform((val) => val ?? emptyGiftInfo()),
   dressCode: z.array(z.string().max(40)).max(3).optional(),
+  hideDressCode: z.boolean().optional(),
   hiddenSections: z.array(z.string().max(40)).max(20).optional(),
   sectionOrder: z.array(z.string().max(40)).max(20).optional(),
   hideCouplePhotos: z.boolean().optional(),
@@ -437,11 +456,18 @@ export const weddingContentInputSchema = z.object({
     .regex(/^\d{4}$/, "Mã PIN phải gồm đúng 4 chữ số.")
     .optional()
     .or(z.literal("")),
+  shareFeatures: z
+    .object({
+      checkin: z.boolean().optional(),
+      photoWall: z.boolean().optional(),
+      guests: z.boolean().optional(),
+    })
+    .optional(),
   timeline: z
     .array(
       z.object({
         time: z.string().trim().max(5),
-        label: z.string().trim().max(80),
+        label: z.string().trim().max(110),
       }),
     )
     .max(6)
@@ -488,7 +514,20 @@ export const weddingContentInputSchema = z.object({
     .optional()
     .or(z.literal("")),
   showPreWeddingVideo: z.boolean().optional(),
+  allowPublicRsvp: z.boolean().optional(),
   notifyRsvpEmail: z.boolean().optional(),
+  notifyRsvpEmailTo: z
+    .string()
+    .trim()
+    .max(160, "Email nhận thông báo tối đa 160 ký tự.")
+    .refine(
+      (val) =>
+        !val ||
+        /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']+$/.test(val),
+      "Email nhận thông báo RSVP không hợp lệ.",
+    )
+    .optional()
+    .or(z.literal("")),
   customTheme: z
     .object({
       primaryColor: z

@@ -101,17 +101,18 @@ export function OliveGardenHero({ guestName }: OliveGardenHeroProps) {
 
         <m.h1
           variants={itemVariants}
-          className="mt-5 flex w-full flex-col items-center leading-[1.08]"
+          className="mt-5 flex w-full flex-col items-center px-2 font-normal leading-[1.25]"
           style={{
             color: OLIVE,
-            fontFamily: "var(--font-playfair)",
-            fontSize: "clamp(30px, 8vw, 44px)",
+            fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+            fontSize: "clamp(38px, 10vw, 52px)",
+            fontSynthesis: "none",
           }}
         >
           <span className="block max-w-full break-words">{data.couple.groomName}</span>
           <m.span
             variants={reduce ? REDUCED_CONTAINER : HERO_AMPERSAND}
-            className="my-1 block text-[0.48em] font-normal italic"
+            className="my-0.5 block text-[0.58em] font-normal leading-none opacity-85"
             style={{ color: "#6F7F52" }}
           >
             &amp;
@@ -144,7 +145,6 @@ export function OliveGardenHero({ guestName }: OliveGardenHeroProps) {
           >
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#E8E2D5]">
               {data.photos.heroUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={data.photos.heroUrl}
                   alt={data.photos.heroAlt}

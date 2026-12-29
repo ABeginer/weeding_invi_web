@@ -55,10 +55,11 @@ const INK_BLACK = "#1C1B18";
 const INK_MUTED = "#5A554C";
 const PRESS_CRIMSON = "#8F1D22";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const EDITORIAL_FONT = "var(--font-newsreader), Georgia, serif";
-const MONO_FONT = "var(--font-ibm-mono), monospace";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-alex-brush), "Alex Brush", cursive';
+const EDITORIAL_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const MONO_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_DRESS_COLORS = [
   "#1C1B18",
@@ -1265,16 +1266,17 @@ export function NhatBaoHySuTemplate({
 
             <div className="mx-auto my-auto w-full max-w-[360px]">
               <h1
-                className="font-bold leading-[1.08] break-words"
+                className="px-2 font-normal leading-[1.25] break-words"
                 style={{
-                  fontFamily: TITLE_FONT,
-                  fontSize: "clamp(1.65rem, 6.8vw, 2.35rem)",
+                  fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+                  fontSize: "clamp(2.25rem, 9.2vw, 3rem)",
                   color: INK_BLACK,
+                  fontSynthesis: "none",
                 }}
               >
                 <span className="block">{groomName}</span>
                 <span
-                  className="my-0.5 block text-base italic leading-none"
+                  className="my-0.5 block text-[0.58em] leading-none"
                   style={{ color: PRESS_CRIMSON }}
                 >
                   &amp;
@@ -2123,8 +2125,8 @@ export function NhatBaoHySuTemplate({
                   />
                 </div>
                 <p
-                  className="mt-3 text-xl font-bold break-words"
-                  style={{ fontFamily: TITLE_FONT, color: INK_BLACK }}
+                  className="mt-3 text-xl font-normal break-words"
+                  style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none", color: INK_BLACK }}
                 >
                   <span>{groomName}</span>{" "}
                   <span className="italic" style={{ color: PRESS_CRIMSON }}>

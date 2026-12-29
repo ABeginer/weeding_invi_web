@@ -3,7 +3,7 @@ import { PolicyLayout } from "@/components/policy/PolicyLayout";
 import { LEGAL_INFO } from "@/lib/legal-config";
 
 export const metadata: Metadata = {
-  title: "Chính sách thanh toán | Inviwedd",
+  title: "Chính sách thanh toán",
   description:
     "Chính sách và hướng dẫn thanh toán dịch vụ thiệp cưới điện tử Inviwedd qua cổng VietQR payOS tự động ngay sau khi ghi nhận giao dịch thành công.",
 };

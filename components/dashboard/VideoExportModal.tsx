@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Download, Film, Loader2, Music2, Sparkles, X } from "lucide-react";
+import { Download, Film, Loader2, Music2, Share2, Sparkles, X } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import type { Wedding, WeddingContent, WeddingEvent, WeddingPhoto } from "@/lib/types";
+import { isInAppBrowserOrIos } from "@/lib/user-agent";
 import {
   generateInvitationMotionVideo,
   resolveMusicSrcForVideo,
@@ -33,7 +34,12 @@ export function VideoExportModal({
   const [stageLabel, setStageLabel] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [videoUrl, setVideoUrl] = React.useState<string | null>(null);
+  const [videoBlob, setVideoBlob] = React.useState<Blob | null>(null);
   const [videoExt, setVideoExt] = React.useState<"mp4" | "webm">("mp4");
+  const [sharing, setSharing] = React.useState(false);
+  const [inAppOrIos] = React.useState(() =>
+    typeof window !== "undefined" ? isInAppBrowserOrIos() : false,
+  );
 
   const previewCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const abortRef = React.useRef<AbortController | null>(null);
@@ -45,6 +51,7 @@ export function VideoExportModal({
       activeUrlRef.current = null;
     }
     setVideoUrl(null);
+    setVideoBlob(null);
   }, []);
 
   React.useEffect(() => {
@@ -124,6 +131,7 @@ export function VideoExportModal({
       const url = URL.createObjectURL(result.blob);
       activeUrlRef.current = url;
       setVideoUrl(url);
+      setVideoBlob(result.blob);
       setVideoExt(result.extension);
     } catch (err) {
       if (!controller.signal.aborted) {
@@ -138,15 +146,101 @@ export function VideoExportModal({
     }
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!videoUrl) return;
+    const filename = `thiep-cuoi-${wedding.slug}.${videoExt}`;
+
+    if (inAppOrIos && videoBlob && typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        const mimeType = videoBlob.type || (videoExt === "mp4" ? "video/mp4" : "video/webm");
+        const file = new File([videoBlob], filename, { type: mimeType });
+        const canShareFiles =
+          typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] });
+        if (canShareFiles) {
+          setSharing(true);
+          await navigator.share({
+            files: [file],
+            title: "Video thiệp cưới",
+          });
+          return;
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
+      } finally {
+        setSharing(false);
+      }
+    }
+
     const a = document.createElement("a");
     a.href = videoUrl;
-    a.download = `thiep-cuoi-${wedding.slug}.${videoExt}`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
   };
+
+  const footerActions = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {rendering ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            abortRef.current?.abort();
+            setRendering(false);
+          }}
+        >
+          <X className="h-3.5 w-3.5" />
+          Hủy
+        </Button>
+      ) : (
+        <>
+          <Button type="button" variant="outline" size="sm" onClick={handleClose}>
+            Đóng
+          </Button>
+          {videoUrl ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleGenerate()}
+              >
+                Tạo lại
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={sharing}
+                onClick={() => void handleDownload()}
+              >
+                {inAppOrIos ? (
+                  <Share2 className="h-3.5 w-3.5" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                {inAppOrIos ? "Lưu / Chia sẻ video" : `Tải video (.${videoExt})`}
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => void handleGenerate()}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Tạo video thiệp ngay
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
 
   return (
     <Dialog
@@ -154,6 +248,7 @@ export function VideoExportModal({
       onClose={handleClose}
       title="Xuất video thiệp cưới (9:16)"
       description="Tạo 1 bản video thiệp động (~16 giây) để gửi nhanh qua Zalo, Messenger hoặc đăng Story Facebook/TikTok."
+      footer={footerActions}
       className="max-w-lg"
     >
       <div className="space-y-4 pt-1">
@@ -237,60 +332,27 @@ export function VideoExportModal({
           </div>
         )}
 
-        {/* Thanh hành động */}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E8E2D9] pt-3">
-          {rendering ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                abortRef.current?.abort();
-                setRendering(false);
-              }}
-            >
-              <X className="h-3.5 w-3.5" />
-              Hủy
-            </Button>
-          ) : (
-            <>
-              <Button type="button" variant="outline" size="sm" onClick={handleClose}>
-                Đóng
-              </Button>
-              {videoUrl ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void handleGenerate()}
-                  >
-                    Tạo lại
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    onClick={handleDownload}
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Tải video (.{videoExt})
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={() => void handleGenerate()}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Tạo video thiệp ngay
-                </Button>
-              )}
-            </>
-          )}
-        </div>
+        {videoUrl && videoExt === "webm" && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-900">
+            <p className="font-semibold">
+              Lưu ý định dạng video trên trình duyệt này:
+            </p>
+            <p className="mt-0.5">
+              Trình duyệt hiện tại chỉ hỗ trợ ghi định dạng <strong>.webm</strong> (một số máy iPhone/Zalo có thể chưa xem trực tiếp được). Để có video <strong>.mp4</strong> tương thích tốt nhất, bạn nên mở trên Safari (iPhone/Mac) hoặc Chrome bản mới nhất.
+            </p>
+          </div>
+        )}
+
+        {videoUrl && inAppOrIos && (
+          <div className="rounded-xl border border-[#B89B72]/40 bg-[#FAF8F5] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#6B655E]">
+            <p className="font-semibold text-[#1F1D1A]">
+              Mẹo lưu video trên Zalo / iPhone:
+            </p>
+            <p className="mt-0.5">
+              Bấm nút <strong>Lưu / Chia sẻ video</strong> bên dưới rồi chọn <em>Lưu video</em>. Nếu trình duyệt trong Zalo chặn tải xuống, hãy bấm biểu tượng <strong>⋯</strong> góc trên phải → <strong>Mở bằng Safari / Chrome</strong>.
+            </p>
+          </div>
+        )}
       </div>
     </Dialog>
   );

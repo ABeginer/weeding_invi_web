@@ -388,7 +388,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Hạc Vũ Lưu Ly",
     subtitle: "Pháp Lam Đêm Trăng",
     description:
-      "Thiệp cưới Pháp Lam Đêm Trăng chuẩn Standard với nghi thức mở quạt xếp 60fps cùng âm thanh đàn hạc độc quyền, thẻ lật chân dung 3D, thẻ cào ánh trăng, thước phim 35mm và rương sính lễ lưu ly.",
+      "Thiệp cưới Pháp Lam Đêm Trăng chuẩn Standard với nghi thức mở quạt xếp mượt mà cùng âm thanh đàn hạc độc quyền, thẻ lật chân dung 3D, thẻ cào ánh trăng, thước phim kỷ niệm và rương sính lễ lưu ly.",
     plan: "pro",
     coverImage: "/templates/hac-vu-luu-ly/cover.webp",
     defaultMusic: {
@@ -792,7 +792,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Hương Cảng Đêm Neon",
     subtitle: "Thước Phim VHS Mong Kok 1990s",
     description:
-      "Tuyệt tác Standard phố đêm Mong Kok neon rực rỡ: HUD VHS cổ điển, Thẻ Cào Neon tiết lộ ngày cưới, Lật Thẻ Cast 3D, Chuyện Chúng Mình cuộn phim 35mm, Kịch Bản Đêm Tiệc và Hộp Băng VHS Collector 3 trạng thái.",
+      "Tuyệt tác Standard phố đêm Hồng Kông neon rực rỡ: màn hình băng cổ điển, Thẻ Cào Neon tiết lộ ngày cưới, Lật Thẻ Nhân Vật 3D, Chuyện Chúng Mình cuộn phim kỷ niệm, Kịch Bản Đêm Tiệc và Hộp Băng Kỷ Niệm 3 trạng thái.",
     plan: "pro",
     coverImage: "/templates/huong-cang-dem-neon/cover.webp",
     defaultMusic: {
@@ -818,7 +818,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Nhật Ký Mùa Yêu",
     subtitle: "Nhật Ký Sổ Tay",
     description:
-      "Thiệp sổ tay kỷ niệm chuẩn Standard: mở bìa bung băng keo rơi xoay 3D trong gió lộ mặt sau Hero, hiệu ứng dán washi tape lên từng khung ảnh và chồng giấy Chuyện Chúng Mình kéo tay 60fps.",
+      "Thiệp sổ tay kỷ niệm chuẩn Standard: mở bìa bung băng keo rơi xoay 3D trong gió hé mở ảnh cưới, hiệu ứng dán băng keo lên từng khung ảnh và chồng giấy Chuyện Chúng Mình kéo tay mượt mà.",
     plan: "pro",
     coverImage: "/templates/nhat-ky-mua-yeu/cover.webp?v=2",
     defaultMusic: {
@@ -869,7 +869,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Tinh Khôi Ban Mai",
     subtitle: "K-Minimalist Editorial",
     description:
-      "Thiệp cưới tối giản Hàn Quốc chuẩn Standard: bìa giấy can mờ nhìn thấu ảnh cưới & tháo dải lụa dấu sáp ngọc trai 60fps, chồng thẻ Lookbook lật trang tương tác, lịch đóng dấu sáp & thẻ vải Dresscode xếp quạt.",
+      "Thiệp cưới tối giản Hàn Quốc chuẩn Standard: bìa giấy can mờ nhìn thấu ảnh cưới & tháo dải lụa dấu sáp ngọc trai mượt mà, chồng thẻ ảnh lật trang tương tác, lịch đóng dấu sáp & thẻ vải trang phục xếp quạt.",
     plan: "pro",
     coverImage: "/templates/tinh-khoi-ban-mai/cover.webp",
     defaultMusic: {
@@ -902,7 +902,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Phía Sau Ánh Nắng",
     subtitle: "K-Minimalist Photobook Editorial",
     description:
-      "Thiệp cưới phong cách Photobook tối giản chuẩn Standard: bìa xé dải giấy matte & mở hai cánh cửa nắng 60fps, âm thanh xé giấy & piano mộc, Chuyện Chúng Mình lật trang bất đối xứng, lịch chạm ngày bật note giấy xé và hộp quà nơ vải lanh 3 trạng thái.",
+      "Thiệp cưới phong cách sách ảnh tối giản chuẩn Standard: bìa xé dải giấy mờ & mở hai cánh cửa nắng mượt mà, âm thanh xé giấy & piano mộc, Chuyện Chúng Mình lật trang bất đối xứng, lịch chạm ngày bật mẩu giấy xé và hộp quà nơ vải lanh 3 trạng thái.",
     plan: "pro",
     coverImage: "/templates/phia-sau-anh-nang/cover.webp",
     defaultMusic: {
@@ -935,7 +935,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Một Ngày Trong Trẻo",
     subtitle: "Korean Botanical Stationery & Photobooth",
     description:
-      "Thiệp cưới thư tay văn phòng phẩm Hàn Quốc chuẩn Standard: mở phong bì cotton thật 3 bước (tháo nơ champagne, lật nắp 2 pha, kéo thiệp ảnh Photobooth lên Hero), lật bưu thiếp 3D đọc tâm sự mặt sau, lịch đóng dấu sáp olive và hộp quà thắt nơ olive 3 trạng thái.",
+      "Thiệp cưới thư tay phong cách Hàn Quốc chuẩn Standard: mở phong bì cotton thật 3 bước (tháo nơ champagne, lật nắp, kéo dải ảnh kỷ niệm), lật bưu thiếp 3D đọc tâm sự mặt sau, lịch đóng dấu sáp olive và hộp quà thắt nơ olive 3 trạng thái.",
     plan: "pro",
     coverImage: "/templates/mot-ngay-trong-treo/cover.webp",
     defaultMusic: {
@@ -968,7 +968,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "The Archive of Us",
     subtitle: "Museum Archive Editorial",
     description:
-      "Thiệp cưới triển lãm lưu trữ nghệ thuật chuẩn Standard: mở hồ sơ bìa kraft & lật giấy can 4 pha 60fps, vé triển lãm xé cuống đóng dấu \"ĐÃ LƯU\", tủ hồ sơ kỷ vật 4 ngăn, lịch đóng dấu mộc #895E5A, hộp Memory Box 3 trạng thái và dải Contact Sheet 35mm.",
+      "Thiệp cưới triển lãm lưu trữ nghệ thuật chuẩn Standard: mở hồ sơ bìa kraft & lật giấy can mượt mà, vé triển lãm xé cuống đóng dấu \"ĐÃ LƯU\", tủ hồ sơ kỷ vật 4 ngăn, lịch đóng dấu mộc nâu trầm, hộp kỷ vật 3 trạng thái và dải ảnh phim cổ điển.",
     plan: "pro",
     coverImage: "/templates/the-archive-of-us/cover.webp",
     defaultMusic: {
@@ -993,7 +993,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
       "Tối giản",
       "Standard",
       "Nghệ thuật",
-      "Contact Sheet",
+      "Dải ảnh phim",
     ],
   },
   {
@@ -1001,7 +1001,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Từng Mảnh Ký Ức",
     subtitle: "Sổ Tay Kỷ Niệm Thủ Công",
     description:
-      "Thiệp cưới Pure Analog Scrapbook chuẩn Standard: mở cuốn sổ bìa kraft buộc dây gai 60fps, gáy khâu chỉ tay, nhấc ảnh Hero xem lời viết tay ẩn dưới trang sổ, mở mẩu giấy xé Chuyện Chúng Mình, xé mảnh màu trang phục, tự vẽ trái tim bút đỏ gạch trên lịch và phong bì sáp tim 3 trạng thái.",
+      "Thiệp cưới sổ tay kỷ niệm thủ công chuẩn Standard: mở cuốn sổ bìa kraft buộc dây gai mượt mà, gáy khâu chỉ tay, nhấc ảnh bìa xem lời viết tay ẩn dưới trang sổ, mở mẩu giấy xé Chuyện Chúng Mình, xé mảnh màu trang phục, tự vẽ trái tim bút đỏ gạch trên lịch và phong bì sáp tim 3 trạng thái.",
     plan: "pro",
     coverImage: "/templates/tung-manh-ky-uc/cover.webp",
     defaultMusic: {
@@ -1034,7 +1034,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Những Ngày Mình Có Nhau",
     subtitle: "Nhật Ký Polaroid & Dakku",
     description:
-      "Thiệp cưới Pure Analog Scrapbook chuẩn Standard: bìa nhật ký ảnh Polaroid gáy sổ còng 60fps, lật mặt sau Polaroid đọc thư tay, vé kỷ niệm kẹp đồng, bóc băng keo Washi mở chuyện chúng mình, lịch tự khoanh bút chì hồng đất và hộp quà dây cotton 3 trạng thái.",
+      "Thiệp cưới nhật ký ảnh thủ công chuẩn Standard: bìa nhật ký ảnh Polaroid gáy sổ còng mượt mà, lật mặt sau ảnh đọc thư tay, vé kỷ niệm kẹp đồng, bóc băng keo mở chuyện chúng mình, lịch tự khoanh bút chì hồng đất và hộp quà dây cotton 3 trạng thái.",
     plan: "pro",
     coverImage: "/templates/nhung-ngay-minh-co-nhau/cover.webp",
     defaultMusic: {
@@ -1067,7 +1067,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Mùa Thương",
     subtitle: "Collage Đồng Quê Vải Linen & Ren",
     description:
-      "Thiệp cưới Rural Textile & Keepsake Collage chuẩn Standard: bìa vải linen & ren cotton móc trượt mở 60fps, ảnh Hero treo kẹp gỗ hé thiệp mời, gia đình bưu thiếp cổ, dây phơi Chuyện Chúng Mình kéo mở giấy báo xé, mảnh vải thợ may, lịch tự vẽ trái tim nhánh lúa và túi quà kraft 3 trạng thái.",
+      "Thiệp cưới vải linen & kỷ vật thủ công chuẩn Standard: bìa vải linen & ren cotton móc trượt mở mượt mà, ảnh cưới treo kẹp gỗ hé thiệp mời, gia đình bưu thiếp cổ, dây phơi Chuyện Chúng Mình kéo mở giấy báo xé, mảnh vải thợ may, lịch tự vẽ trái tim nhánh lúa và túi quà kraft 3 trạng thái.",
     plan: "pro",
     coverImage: "/templates/mua-thuong/cover.webp",
     defaultMusic: {
@@ -1100,7 +1100,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Chuyến Bay Trăm Năm",
     subtitle: "Thẻ Lên Máy Bay Hạng Nhất",
     description:
-      "Thiệp cưới phong cách Chuyên Cơ Hạng Nhất: vách khoang máy bay đục rỗng, mây trôi dập dìu, trượt mở màn chắn zoom xuyên cửa sổ 60fps, đồng hồ Split-Flap sân bay, sổ hộ chiếu đóng dấu visa và thẻ hành lý vát góc.",
+      "Thiệp cưới phong cách Chuyên Cơ Hạng Nhất: vách khoang máy bay đục rỗng, mây trôi dịu nhẹ, trượt mở màn chắn xuyên cửa sổ, đồng hồ bảng lật sân bay, sổ hộ chiếu đóng dấu visa và thẻ hành lý vát góc.",
     plan: "pro",
     coverImage: "/templates/chuyen-bay-tram-nam/cover.webp",
     defaultMusic: {
@@ -1177,7 +1177,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Dấu Son Trang Lịch",
     subtitle: "Thuần Typography & Lịch Tháng Hiện Đại",
     description:
-      "Thiệp cưới kiến trúc Swiss Editorial tối giản: bìa tờ lịch xé răng cưa 60fps, con dấu mộc đỏ thuần Việt, chồng thẻ chỉ mục Chuyện Chúng Mình, lịch bút lông đỏ tương tác và hộp mừng cưới 3 trạng thái.",
+      "Thiệp cưới phong cách tối giản Thụy Sĩ: bìa tờ lịch xé răng cưa mượt mà, con dấu mộc đỏ thuần Việt, chồng thẻ chỉ mục Chuyện Chúng Mình, lịch bút lông đỏ tương tác và hộp mừng cưới 3 trạng thái.",
     plan: "pro",
     coverImage: "/templates/dau-son-trang-lich/cover.webp",
     defaultMusic: {
@@ -1202,7 +1202,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Họa Nét Bình Yên",
     subtitle: "Line-art Tối Giản & Giấy Can Sáp Ngọc Trai",
     description:
-      "Thiệp cưới Fine-Art vẽ nét bút chì: mở 2 cánh giấy can qua dấu sáp ngọc trai kèm monogram, hiệu ứng vẽ nét cô dâu chú rể 60fps, sổ phác thảo Chuyện Chúng Mình và lịch khoanh nét tay.",
+      "Thiệp cưới mỹ thuật vẽ nét bút chì: mở 2 cánh giấy can qua dấu sáp ngọc trai kèm chữ lồng, hiệu ứng vẽ nét cô dâu chú rể mượt mà, sổ phác thảo Chuyện Chúng Mình và lịch khoanh nét tay.",
     plan: "pro",
     coverImage: "/templates/hoa-net-binh-yen/cover.webp",
     defaultMusic: {
@@ -1227,7 +1227,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     name: "Hỷ Sắc Son Vàng",
     subtitle: "Gấm Nhung Đỏ Ép Kim & Lịch Âm Dương Truyền Thống",
     description:
-      "Thiệp cưới gấm nhung đỏ 3D mở ấn Song Hỷ vàng kim: chữ lớn 16–17px độ tương phản cao thân thiện ông bà cha mẹ, lịch Âm – Dương song hành và hộp sơn mài mừng cưới.",
+      "Thiệp cưới gấm nhung đỏ 3D mở ấn Song Hỷ vàng kim: chữ lớn dễ đọc, độ tương phản cao thân thiện ông bà cha mẹ, lịch Âm – Dương song hành và hộp sơn mài mừng cưới.",
     plan: "pro",
     coverImage: "/templates/hy-sac-son-vang/cover.webp",
     defaultMusic: {
@@ -1325,7 +1325,7 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
   {
     id: "thanh-an-tinh-khoi",
     name: "Thánh Ân Tinh Khôi",
-    subtitle: "Pure Minimalism Trắng Cotton & Thánh Giá Nét Mảnh",
+    subtitle: "Tối Giản Trắng Cotton & Thánh Giá Nét Mảnh",
     description:
       "Thiệp cưới Công Giáo tối giản hiện đại: lật bìa sách giấy cotton 3D bản lề trái, nét Thánh Giá ánh sáng, Lookbook Chuyện Chúng Mình và vòng cát ấm.",
     plan: "pro",
@@ -1365,6 +1365,373 @@ export const TEMPLATE_REGISTRY: WeddingTemplateMeta[] = [
     category: "minimal",
     color: "green",
     styleTags: ["Vườn kính", "Dạ tiệc", "Huyền ảo"],
+  },
+  {
+    id: "bao-hy-co-dien",
+    name: "Báo Hỷ Cổ Điển",
+    subtitle: "Giấy Trắng Ngà & Mực Đỏ Rượu Vang",
+    description:
+      "Thiệp báo hỷ cổ điển tinh giản trên nền giấy mỹ thuật trắng ngà ánh nhũ, chữ thư pháp đỏ rượu vang, khung viền mảnh trang trọng và tờ lịch đánh dấu trái tim.",
+    plan: "free",
+    coverImage: "/templates/bao-hy-co-dien/cover.webp",
+    defaultMusic: {
+      src: "/media/co-dien.mp3",
+      title: "Báo Hỷ Cổ Điển",
+    },
+    hasAdvancedEffects: false,
+    accentSwatch: "#6E2634",
+    tone: "bright",
+    category: "minimal-typo",
+    color: "red",
+    styleTags: ["Báo Hỷ", "Cổ điển", "Đỏ rượu vang", "Tối giản"],
+  },
+  {
+    id: "chateau-jardin-ivory",
+    name: "Vườn Thệ Ước",
+    subtitle: "Lâu Đài Sân Vườn Pháp",
+    description:
+      "Bìa rèm lụa ren mở sân khấu lâu đài màu nước Pháp, khung Rococo thanh lịch, lịch trình đường cong 6 mốc giờ trên nền nhung xanh rêu và album ảnh cưới 2 cột tối đa 12 ảnh.",
+    plan: "pro",
+    coverImage: "/templates/chateau-jardin-ivory/cover.webp",
+    defaultMusic: {
+      src: "/media/san-vuon.mp3",
+      title: "Sân vườn tự nhiên",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#3D502E",
+    tone: "bright",
+    category: "romantic",
+    color: "green",
+    extraFeatureIds: [
+      "curtain-stage-cover",
+      "watercolor-gift-box",
+      "s-curve-timeline",
+    ],
+    styleTags: ["Sân vườn", "Màu nước Pháp", "Xanh rêu", "Baroque", "Standard"],
+  },
+  {
+    id: "hoai-niem-song-hy",
+    name: "Hoài Niệm Song Hỷ",
+    subtitle: "Đông Dương Hoài Cổ & Thiên Điểu",
+    description:
+      "Bìa phong bì mở 3D 2 pha lót đỏ sao vàng, giấy dó kem cổ phối vải lanh xanh lục bảo, họa tiết Song Hỷ hoa Thiên Điểu, đoàn rước dâu màu nước và khung tem thư răng cưa.",
+    plan: "pro",
+    coverImage: "/templates/hoai-niem-song-hy/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Hoài Niệm Song Hỷ",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#1B4332",
+    tone: "dark",
+    category: "traditional",
+    color: "green",
+    extraFeatureIds: [
+      "indochine-envelope-cover",
+      "stamp-gallery-frames",
+      "watercolor-procession-band",
+      "tropical-song-hy-gift",
+    ],
+    styleTags: ["Đông Dương", "Song Hỷ", "Xanh lục bảo", "Hoài cổ", "Standard"],
+  },
+  {
+    id: "hy-su-nha-meo",
+    name: "Hỷ Sự Nhà Mèo",
+    subtitle: "Truyện Tranh Cổ Điển & Đôi Mèo Quý Tộc",
+    description:
+      "Minh họa màu nước mực sepia kiểu sách cổ điển châu Âu về đôi mèo Tam Thể & Ba Tư thanh lịch, hộp quà ruy-băng xanh rêu bật nắp VietQR, vòng lịch tai mèo vàng đồng và album ảnh cưới linh hoạt kèm tranh đời thường.",
+    plan: "pro",
+    coverImage: "/templates/hy-su-nha-meo/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Hỷ Sự Nhà Mèo",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#24352E",
+    tone: "bright",
+    category: "romantic",
+    color: "neutral",
+    extraFeatureIds: [
+      "storybook-cat-cover",
+      "storybook-gift-box",
+      "hybrid-cat-album",
+      "gold-cat-calendar-ring",
+    ],
+    styleTags: ["Cổ điển", "Minh họa", "Nhà Mèo", "Giấy ngà", "Standard"],
+  },
+  {
+    id: "meo-cam-ruoc-dau",
+    name: "Mèo Cam Rước Nàng",
+    subtitle: "Áo Dài Đỏ & Đôi Mèo Hài Hước",
+    description:
+      "Minh họa màu nước tươi ấm về đôi Mèo Cam × Mèo Anh Lông Ngắn diện Áo Dài cưới truyền thống Việt Nam, tráp sơn mài đỏ son bật nắp VietQR, vòng lịch tai mèo đỏ và câu chuyện 3 mốc dí dỏm.",
+    plan: "pro",
+    coverImage: "/templates/meo-cam-ruoc-dau/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Mèo Cam Rước Nàng",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#C43B2B",
+    tone: "bright",
+    category: "traditional",
+    color: "red",
+    extraFeatureIds: [
+      "ginger-aodai-cover",
+      "lacquer-gift-box",
+      "red-cat-calendar-ring",
+      "comic-story-timeline",
+    ],
+    styleTags: ["Truyền thống", "Áo dài", "Nhà Mèo", "Vui nhộn", "Standard"],
+  },
+  {
+    id: "noc-nha-munchkin",
+    name: "Nóc Nhà & Chàng Khổng Lồ",
+    subtitle: "Maine Coon × Munchkin & Màu Nước Thanh Lịch",
+    description:
+      "Minh họa màu nước tinh tế về đôi mèo Maine Coon khổng lồ và Munchkin chân ngắn quyền lực, hộp quà xanh navy nơ vàng bật nắp VietQR, vòng lịch tai mèo vương miện vàng sâm-panh và 3 mốc câu chuyện đáng yêu.",
+    plan: "pro",
+    coverImage: "/templates/noc-nha-munchkin/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Nóc Nhà & Chàng Khổng Lồ",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#2B3A55",
+    tone: "bright",
+    category: "romantic",
+    color: "blue-purple",
+    extraFeatureIds: [
+      "munchkin-command-cover",
+      "navy-gold-gift-box",
+      "crown-cat-calendar-ring",
+      "height-gap-story",
+    ],
+    styleTags: ["Hiện đại", "Minh họa", "Nhà Mèo", "Xanh navy", "Standard"],
+  },
+  {
+    id: "meo-muop-xom-nho",
+    name: "Mèo Mướp & Nàng Bông",
+    subtitle: "Thanh Mai Trúc Mã & Xóm Nhỏ Hoa Giấy",
+    description:
+      "Minh họa màu nước mực sepia ấm nắng thập niên 90 về đôi Mèo Mướp và Nàng Bông thanh mai trúc mã diện Áo Dài xanh ngọc – kem ngà, bìa phong thư buộc dây cói, xe Cub 50 chỉ đường, hộp quà sơn mài VietQR và vòng lịch hoa giấy.",
+    plan: "pro",
+    coverImage: "/templates/meo-muop-xom-nho/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Mèo Mướp & Nàng Bông",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#2F5D50",
+    tone: "bright",
+    category: "traditional",
+    color: "green",
+    extraFeatureIds: [
+      "muop-envelope-cover",
+      "jade-lacquer-gift-box",
+      "jade-blossom-calendar-ring",
+      "childhood-story-album",
+    ],
+    styleTags: ["Truyền thống", "Minh họa", "Nhà Mèo", "Xanh ngọc", "Standard"],
+  },
+  {
+    id: "nga-xanh-va-ragdoll",
+    name: "Tĩnh Lặng Bên Nhau",
+    subtitle: "Mèo Nga Xanh & Nàng Ragdoll",
+    description:
+      "Phong cách màu nước lụa châu Âu Quiet Luxury về chú rể Mèo Nga Xanh mắt lục bảo và cô dâu Ragdoll mắt xanh biển, bìa phong thư xanh sương sớm dấu sáp bạc, hộp quà lụa ngọc trai VietQR và vòng lịch linh lan.",
+    plan: "pro",
+    coverImage: "/templates/nga-xanh-va-ragdoll/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Tĩnh Lặng Bên Nhau",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#4B6378",
+    tone: "bright",
+    category: "romantic",
+    color: "blue-purple",
+    extraFeatureIds: [
+      "ragdoll-silk-cover",
+      "pearl-silk-gift-box",
+      "silver-lily-calendar-ring",
+      "quiet-luxury-cat-album",
+    ],
+    styleTags: ["Hiện đại", "Minh họa", "Nhà Mèo", "Xanh dương", "Standard"],
+  },
+  {
+    id: "bengal-va-tai-cup",
+    name: "Báo Nhỏ & Tai Cụp",
+    subtitle: "Tiệc Cưới Sân Vườn Đồi Thông",
+    description:
+      "Minh họa màu nước thảo mộc sân vườn Đà Lạt về chú rể mèo Bengal và cô dâu Scottish Fold tai cụp, bìa phong thư kraft buộc dây gai cài lá khuynh diệp, xe Jeep đồi thông, hộp quà gỗ thông VietQR và vòng lịch cúc trắng.",
+    plan: "pro",
+    coverImage: "/templates/bengal-va-tai-cup/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Báo Nhỏ & Tai Cụp",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#4A6352",
+    tone: "bright",
+    category: "romantic",
+    color: "green",
+    extraFeatureIds: [
+      "dalat-kraft-cover",
+      "pine-wood-gift-box",
+      "sage-daisy-calendar-ring",
+      "dalat-garden-story-album",
+    ],
+    styleTags: ["Hiện đại", "Minh họa", "Nhà Mèo", "Xanh rêu", "Standard"],
+  },
+  {
+    id: "vuon-chanh-amalfi",
+    name: "Hương Chanh Amalfi",
+    subtitle: "Vườn Chanh Địa Trung Hải",
+    description:
+      "Minh họa màu nước nắng vàng Địa Trung Hải với gốm xanh cobalt Majolica về đôi mèo Abyssinian và Chinchilla, bìa phong bì dấu sáp chanh vàng, xe Vespa phố biển, hộp quà gốm VietQR và vòng lịch hoa chanh.",
+    plan: "pro",
+    coverImage: "/templates/vuon-chanh-amalfi/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Hương Chanh Amalfi",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#244C82",
+    tone: "bright",
+    category: "romantic",
+    color: "blue-purple",
+    extraFeatureIds: [
+      "amalfi-ceramic-cover",
+      "majolica-gift-box",
+      "lemon-blossom-calendar-ring",
+      "amalfi-story-album",
+    ],
+    styleTags: ["Hiện đại", "Minh họa", "Nhà Mèo", "Xanh dương", "Standard"],
+  },
+  {
+    id: "co-do-co-phuc",
+    name: "Cố Đô Cổ Phục",
+    subtitle: "Việt Phục Áo Tấc & Nhật Bình",
+    description:
+      "Minh họa màu nước giấy dó truyền thống cố đô Huế về đôi mèo Birman và Đồi Mồi diện Áo Tấc lam chàm & Nhật Bình đỏ son, bìa phong bì hồi văn dấu sáp sen, thuyền sông Hương, tráp sơn mài VietQR và vòng lịch lá sen.",
+    plan: "pro",
+    coverImage: "/templates/co-do-co-phuc/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Cố Đô Cổ Phục",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#9E352B",
+    tone: "bright",
+    category: "traditional",
+    color: "red",
+    extraFeatureIds: [
+      "giay-do-cover",
+      "hue-lacquer-gift-box",
+      "lotus-wreath-calendar-ring",
+      "imperial-hue-story-album",
+    ],
+    styleTags: ["Truyền thống", "Minh họa", "Nhà Mèo", "Đỏ son", "Standard"],
+  },
+  {
+    id: "vuon-tra-anh-dao",
+    name: "Hẹn Mùa Anh Đào",
+    subtitle: "Vườn Trà & Hoa Anh Đào Kyoto",
+    description:
+      "Minh họa màu nước Wabi-Sabi trên giấy washi thủ công về đôi mèo Phương Đông và Đuôi Cộc Nhật, bìa phong bì dây mizuhiki, xe đạp Kyoto chở hoa anh đào, hộp quà khăn furoshiki VietQR và vòng lịch cọ matcha.",
+    plan: "pro",
+    coverImage: "/templates/vuon-tra-anh-dao/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Hẹn Mùa Anh Đào",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#E8B4BC",
+    tone: "bright",
+    category: "romantic",
+    color: "pink",
+    extraFeatureIds: [
+      "washi-mizuhiki-cover",
+      "furoshiki-gift-box",
+      "sakura-matcha-calendar-ring",
+      "kyoto-tea-story-album",
+    ],
+    styleTags: ["Hiện đại", "Minh họa", "Nhà Mèo", "Hồng phấn", "Standard"],
+  },
+  {
+    id: "hop-dong-tron-doi",
+    name: "Hợp Đồng Trọn Đời",
+    subtitle: "Dành riêng gửi hội bạn thân & đồng nghiệp Gen Z",
+    description:
+      "Thiết kế hồ sơ editorial tối giản kết hợp đạo cụ văn phòng chụp phẳng studio (kẹp bướm đồng, dấu sáp đỏ, bút máy, dấu mộc tròn). Dành riêng gửi hội bạn thân và đồng nghiệp Gen Z với lời dẫn hóm hỉnh, ấm áp, lồng ảnh cưới thật sắc nét.",
+    plan: "pro",
+    coverImage: "/templates/hop-dong-tron-doi/cover.webp",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Hợp Đồng Trọn Đời",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#C0392B",
+    tone: "bright",
+    category: "editorial-print",
+    color: "neutral",
+    extraFeatureIds: [
+      "contract-folder-cover",
+      "studio-binder-hero",
+      "rubber-stamp-calendar-ring",
+      "evidence-dossier-album",
+    ],
+    styleTags: ["Hiện đại", "Gen Z", "Ấn phẩm", "Tối giản", "Standard"],
+  },
+  {
+    id: "wedding-init",
+    name: "wedding.init",
+    subtitle: "Dành riêng gửi đồng nghiệp IT & hội bạn thân",
+    description:
+      "Thiết kế thiệp cưới phong cách dark keynote tối giản lấy cảm hứng từ Pull Request và git merge dành riêng gửi đồng nghiệp, anh chị em ngành công nghệ và hội bạn thân. Tông đen obsidian phối vàng champagne sang trọng, lồng ảnh cưới thật sắc nét cùng bộ ảnh studio chế tác riêng (keycap nhẫn cưới, bàn sáng espresso, hộp quà mở nắp & wafer silicon).",
+    plan: "pro",
+    coverImage: "/templates/wedding-init/cover.webp?v=3",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu wedding.init",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#D4B475",
+    tone: "dark",
+    category: "editorial-print",
+    color: "black-gold",
+    extraFeatureIds: [
+      "dev-pr-merge-cover",
+      "git-log-story-timeline",
+      "contrib-heatmap-calendar",
+    ],
+    styleTags: ["Hiện đại", "Đồng nghiệp", "Dark Luxury", "Tối giản", "Standard"],
+  },
+  {
+    id: "thiep-hong-tulip",
+    name: "Thiệp Hồng Tulip",
+    subtitle: "Phong bì hồng phấn, hoa tulip & thẻ nhung đỏ",
+    description:
+      "Thiết kế lấy cảm hứng từ phong bì hồng phấn gắn dấu sáp kem viền vàng, thẻ nhung đỏ viền ren thắt nơ kem, hoa tulip hồng thanh lịch và khung ruy-băng 3 nơ đỏ cổ điển. Phối màu kem ấm – hồng phấn – đỏ nhung – vàng champagne sang trọng, lồng ảnh cưới Polaroid thật.",
+    plan: "pro",
+    coverImage: "/templates/thiep-hong-tulip/cover.webp?v=4",
+    defaultMusic: {
+      src: "/media/priority1.mp3",
+      title: "Giai điệu Thiệp Hồng Tulip",
+    },
+    hasAdvancedEffects: true,
+    accentSwatch: "#960E0C",
+    tone: "bright",
+    category: "romantic",
+    color: "pink",
+    extraFeatureIds: [
+      "tulip-blush-envelope-cover",
+      "polaroid-tulip-hero",
+      "crimson-bow-family-arch",
+      "gold-filigree-ceremony-date",
+    ],
+    styleTags: ["Lãng mạn", "Hoa Tulip", "Hồng phấn", "Phong bì", "Standard"],
   },
 ];
 

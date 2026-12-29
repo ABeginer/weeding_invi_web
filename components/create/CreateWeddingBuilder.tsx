@@ -400,10 +400,10 @@ export function CreateWeddingBuilder({
     if (saved.brideName) setBrideName(saved.brideName);
     if (saved.groomSaintName) setGroomSaintName(saved.groomSaintName);
     if (saved.brideSaintName) setBrideSaintName(saved.brideSaintName);
-    if (saved.date) {
-      setDate(toIsoPlus07(saved.date) || parsedInitialDateIso || DEFAULT_WEDDING_DATE_ISO);
-    } else if (parsedInitialDateIso) {
+    if (parsedInitialDateIso) {
       setDate(parsedInitialDateIso);
+    } else if (saved.date) {
+      setDate(toIsoPlus07(saved.date) || DEFAULT_WEDDING_DATE_ISO);
     }
     if (saved.quote) setQuote(saved.quote);
     if (saved.slug) {
@@ -1327,7 +1327,7 @@ export function CreateWeddingBuilder({
                               type="text"
                               value={groomParents}
                               onChange={(e) => setGroomParents(e.target.value)}
-                              placeholder="Ông Nguyễn Văn A & Bà Trần Thị B"
+                              placeholder="Ông Nguyễn Minh Quân & Bà Trần Thu Hà"
                               className="mt-1.5 h-10 w-full rounded-xl border border-[#E8E2D9] bg-[#FAF8F5] px-3.5 text-base text-[#1F1D1A] outline-none focus:bg-white focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-xs"
                             />
                           </div>

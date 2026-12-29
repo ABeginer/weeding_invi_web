@@ -62,9 +62,9 @@ const WATERCOLOR_BG = "#F4F8FC";
 const SLATE_MUTED = "#5A6D84";
 const SILVER_BLUE = "#9BB8D4";
 
-const TITLE_FONT = "var(--font-cormorant), var(--font-eb-garamond), Georgia, serif";
-const PROSE_FONT = "var(--font-lora), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const PROSE_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_STORY: Array<{ year?: string; title: string; content: string }> = [
   {
@@ -84,7 +84,7 @@ const DEFAULT_STORY: Array<{ year?: string; title: string; content: string }> = 
   },
   {
     year: "2027",
-    title: "Hiệp Dâng Thành Lễ",
+    title: "Hiệp Dâng Thánh Lễ",
     content: "Trước bàn thờ hoa huệ trắng tinh khôi, tụi mình chính thức nên duyên vợ chồng.",
   },
 ];
@@ -204,8 +204,12 @@ function MarianHeroFrame({
   useHeading: boolean;
   highPriority: boolean;
 }) {
-  const nameClassName = "mt-3 text-4xl font-medium italic leading-[1.08] sm:text-5xl";
-  const nameStyle: React.CSSProperties = { fontFamily: TITLE_FONT, color: SAPPHIRE_INK };
+  const nameClassName = "mt-3 px-2 text-[40px] font-normal leading-[1.25] sm:text-[48px]";
+  const nameStyle: React.CSSProperties = {
+    fontFamily: 'var(--font-great-vibes), "Great Vibes", cursive',
+    color: SAPPHIRE_INK,
+    fontSynthesis: "none",
+  };
 
   return (
     <div className="px-5 pt-10 text-center">
@@ -572,7 +576,7 @@ export function ThienThanhHoaHueTemplate({
     () =>
       getVisibleEventsForGuest(data.events, null, {
         date: data.date,
-        title: "Thành Lễ",
+        title: "Thánh Lễ",
         venueName: "Nhà Thờ Đức Bà",
         venueAddress: "TP. Hồ Chí Minh",
       }),
@@ -636,7 +640,7 @@ export function ThienThanhHoaHueTemplate({
   const googleCalUrl = React.useMemo(
     () =>
       buildGoogleCalendarUrl({
-        title: `Thành Lễ ${couplePlain}`,
+        title: `Thánh Lễ ${couplePlain}`,
         eventDateStr: calendarExportEvent?.startsAt || eventDateStr,
         details: data.quote,
         location: calendarExportEvent?.venueName
@@ -685,7 +689,7 @@ export function ThienThanhHoaHueTemplate({
     const parts = formatWeddingDateParts(ev.startsAt || eventDateStr);
     return {
       day: activeDayInView,
-      title: ev.title || "Thành Lễ",
+      title: ev.title || "Thánh Lễ",
       time: parts.time || "09:00",
     };
   }, [calActiveEvent, liturgyEvent, targetEvent, eventDateStr, activeDayInView]);
@@ -1342,7 +1346,7 @@ export function ThienThanhHoaHueTemplate({
                             Phần I · Nghi Thức Thánh Đường
                           </p>
                           <h2 className="mt-2 text-3xl font-normal italic text-[#F4F8FC]" style={{ fontFamily: TITLE_FONT }}>
-                            {liturgyEvent.title || "Thành Lễ"}
+                            {liturgyEvent.title || "Thánh Lễ"}
                           </h2>
                           <p className="mt-2.5 inline-flex items-center gap-1.5 text-sm text-[#C7DCEF]">
                             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1361,7 +1365,7 @@ export function ThienThanhHoaHueTemplate({
                           )}
                           {getEventDirectionsUrl(liturgyEvent) && (
                             <a
-                              href={getEventDirectionsUrl(liturgyEvent)}
+                              href={getEventDirectionsUrl(liturgyEvent) || undefined}
                               target="_blank"
                               rel="noreferrer"
                               className="mt-5 inline-flex min-h-[40px] items-center gap-1.5 border border-[#C7DCEF] px-5 text-xs font-medium tracking-[0.12em] uppercase text-[#F4F8FC] transition hover:bg-[#F4F8FC] hover:text-[#17324F]"

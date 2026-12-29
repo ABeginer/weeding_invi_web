@@ -115,14 +115,14 @@ function LandingNavbarContent({
 
         <nav
           aria-label="Điều hướng chính"
-          className="hidden items-center gap-8 md:flex"
+          className="hidden items-center gap-6 lg:flex lg:gap-7"
         >
           {LANDING_COPY.navbar.links.map((item) =>
             item.href.includes("#") ? (
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-[#1F1D1A]/80 transition-colors hover:text-[#7A1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
+                className="whitespace-nowrap text-sm font-medium text-[#1F1D1A]/80 transition-colors hover:text-[#7A1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
               >
                 {item.label}
               </a>
@@ -130,7 +130,7 @@ function LandingNavbarContent({
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-[#1F1D1A]/80 transition-colors hover:text-[#7A1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
+                className="whitespace-nowrap text-sm font-medium text-[#1F1D1A]/80 transition-colors hover:text-[#7A1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24]"
               >
                 {item.label}
               </Link>
@@ -138,7 +138,7 @@ function LandingNavbarContent({
           )}
         </nav>
 
-        <div className="hidden items-center gap-3.5 md:flex">
+        <div className="hidden items-center gap-3.5 lg:flex">
           {!hideThemeToggle && <ThemeToggle />}
           {isAuthenticated ? (
             <ProfileMenu email={userEmail} />
@@ -160,7 +160,7 @@ function LandingNavbarContent({
         </div>
 
         {/* Điều khiển mobile: Theme / Profile + CTA Tạo thiệp + Nút mở menu */}
-        <div className="flex items-center md:hidden">
+        <div className="flex items-center lg:hidden">
           {!hideThemeToggle && (
             <div className="mr-2">
               <ThemeToggle />
@@ -206,7 +206,7 @@ function LandingNavbarContent({
 
       {/* Menu mở rộng trên điện thoại */}
       {menuOpen && (
-        <div className="border-t border-[#E8E2D9] bg-[#FAF8F5] px-4 py-4 md:hidden">
+        <div className="border-t border-[#E8E2D9] bg-[#FAF8F5] px-4 py-4 lg:hidden">
           <nav aria-label="Menu di động" className="flex flex-col gap-2">
             {LANDING_COPY.navbar.links.map((item) =>
               item.href.includes("#") ? (

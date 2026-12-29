@@ -48,8 +48,9 @@ const IVORY_ROYAL = "#FAF7F0";
 const TEXT_BODY_EMERALD = "#FAF7F0";
 const TEXT_BODY_IVORY = "#334A41";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_TIMELINE = [
   { time: "16:30", label: "Đón tiếp quan khách & Chụp ảnh lưu niệm" },
@@ -508,8 +509,8 @@ export default function BichNgocHoangTrieuTemplate({
               {/* Tên cặp đôi 3 dòng Ánh Vàng Vua Chúa #F0D89C sắc nét */}
               <div className="relative z-20 my-2 flex flex-col items-center">
                 <h1
-                  className="text-2xl sm:text-3xl font-normal text-[#F0D89C] tracking-wide"
-                  style={{ fontFamily: TITLE_FONT }}
+                  className="text-2xl sm:text-3xl font-normal text-[#F0D89C] tracking-normal"
+                  style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                 >
                   <span className="block leading-tight">{groomDisplayName}</span>
                   <span className="block text-[#D4B26A] text-xl sm:text-2xl my-1 font-serif italic">&amp;</span>
@@ -648,8 +649,8 @@ export default function BichNgocHoangTrieuTemplate({
             {/* Tên cặp đôi */}
             <HeroReveal showBody={showBody} delay={0.48} y={14}>
               <h2
-                className="text-2xl sm:text-3xl md:text-4xl text-[#F0D89C] font-normal tracking-wide my-1 z-10"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-2xl sm:text-3xl md:text-4xl text-[#F0D89C] font-normal tracking-normal my-1 z-10"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 <span className="block leading-tight">{groomDisplayName}</span>
                 <span className="block text-[#D4B26A] text-xl sm:text-2xl my-1 font-serif italic">&amp;</span>
@@ -890,6 +891,7 @@ export default function BichNgocHoangTrieuTemplate({
                           </div>
 
                           {/* Nút chỉ đường Google Maps */}
+                          {directionsUrl && (
                           <a
                             href={directionsUrl}
                             target="_blank"
@@ -904,6 +906,7 @@ export default function BichNgocHoangTrieuTemplate({
                             <MapPin className="w-4 h-4 text-[#D4B26A]" />
                             <span>Chỉ Đường ({evt.title || `Lễ #${idx + 1}`})</span>
                           </a>
+                          )}
                         </div>
                         </ImperialReveal>
                       );

@@ -53,8 +53,9 @@ const TEXT_DARK = "#3D151C";
 const TEXT_MUTED = "#7A5C61";
 const TEXT_LIGHT = "#FBF7F2";
 
-const TITLE_FONT = "'Playfair Display', Georgia, serif";
-const BODY_FONT = "'Be Vietnam Pro', sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 /* ------------------------------------------------------------
    Hiệu ứng Ánh Kim Sa / Hạt Bụi Vàng Trôi Êm (GoldShimmerDrift)
@@ -433,16 +434,25 @@ export default function YenChiMauDonTemplate({
 
                 {/* Tên cặp đôi 3 dòng chuẩn quy cách */}
                 <div
-                  className="w-full my-1 flex flex-col items-center"
-                  style={{ fontFamily: TITLE_FONT }}
+                  className="w-full my-2 flex flex-col items-center px-2"
+                  style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                 >
-                  <h1 className="text-2xl sm:text-3xl text-[#4A0E17] font-normal tracking-wide break-words">
+                  <h1
+                    className="text-[36px] sm:text-[42px] text-[#4A0E17] font-normal leading-[1.25] tracking-normal break-words"
+                    style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+                  >
                     {groomName}
                   </h1>
-                  <span className="text-lg sm:text-xl text-[#C6A052] italic my-0.5">
-                    &
+                  <span
+                    className="text-[20px] sm:text-[24px] text-[#C6A052] font-normal leading-none my-0.5"
+                    style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+                  >
+                    &amp;
                   </span>
-                  <h2 className="text-2xl sm:text-3xl text-[#4A0E17] font-normal tracking-wide break-words">
+                  <h2
+                    className="text-[36px] sm:text-[42px] text-[#4A0E17] font-normal leading-[1.25] tracking-normal break-words"
+                    style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+                  >
                     {brideName}
                   </h2>
                 </div>
@@ -551,8 +561,8 @@ export default function YenChiMauDonTemplate({
                   )}
                 </div>
                 <span
-                  className="mt-3 text-xs italic text-[#7A5C61] tracking-wide"
-                  style={{ fontFamily: TITLE_FONT }}
+                  className="mt-3 text-xs  text-[#7A5C61] tracking-normal"
+                  style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                 >
                   {groomName} & {brideName}
                 </span>
@@ -1347,7 +1357,7 @@ export default function YenChiMauDonTemplate({
             </div>
             <p
               className="text-2xl sm:text-3xl font-normal text-[#4A0E17] mb-2"
-              style={{ fontFamily: TITLE_FONT }}
+              style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
             >
               {groomName} & {brideName}
             </p>

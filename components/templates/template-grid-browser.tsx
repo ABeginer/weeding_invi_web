@@ -41,6 +41,7 @@ export interface TemplateGridBrowserProps {
 
 const CATEGORY_TABS: { id: "all" | TemplateCategory; label: string }[] = [
   { id: "all", label: "Tất cả" },
+  { id: "cute-cat", label: "Mèo dễ thương" },
   { id: "k-minimalist", label: "K-Minimalist" },
   { id: "scrapbook", label: "Scrapbook" },
   { id: "editorial-print", label: "Ấn Phẩm Độc Bản" },
@@ -305,7 +306,12 @@ export function TemplateGridBrowser({
     const matched = templates.filter((template) => {
       // 1. Category filter
       if (category !== "all") {
-        if (template.category) {
+        if (category === "cute-cat") {
+          const isCuteCat =
+            template.category === "cute-cat" ||
+            Boolean(template.styleTags?.includes("Nhà Mèo"));
+          if (!isCuteCat) return false;
+        } else if (template.category) {
           if (template.category !== category) return false;
         } else {
           // Fallback matching if category not explicitly set
@@ -584,50 +590,32 @@ export function TemplateGridBrowser({
           )}
 
           {/* DESKTOP FILTER BAR (>= 640px) */}
-          <div className="hidden space-y-3 sm:block">
-            {/* Row 1: Category Tabs + Search Input */}
-            <div className="flex items-center justify-between gap-4">
-              {/* Category Filter Tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
-                {CATEGORY_TABS.map((tab) => {
-                  const isActive = category === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setCategory(tab.id)}
-                      className={`cursor-pointer whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-medium transition-all sm:text-sm ${isActive
-                        ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
-                        : "border border-[#E8E2D9] bg-white text-[#1F1D1A]/80 hover:border-[#B89B72] hover:bg-[#F4EFEA]"
-                        }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Desktop Search Input */}
-              <div className="relative w-64 lg:w-72">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6B655E]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Tìm tên mẫu, phong cách…"
-                  className="h-9.5 w-full rounded-full border border-[#E8E2D9] bg-white pr-4 pl-9 text-xs text-[#1F1D1A] outline-none transition-colors placeholder:text-[#6B655E]/60 focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24] sm:text-sm"
-                />
-              </div>
+          <div className="hidden space-y-2.5 sm:block">
+            {/* Row 1: Category Filter Pills (all 11 fit on 1 row at 1280px+; wrap cleanly on tablet) */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {CATEGORY_TABS.map((tab) => {
+                const isActive = category === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setCategory(tab.id)}
+                    className={`cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all ${isActive
+                      ? "bg-[#1F1D1A] text-[#FAF8F5] shadow-xs"
+                      : "border border-[#E8E2D9] bg-white text-[#1F1D1A]/80 hover:border-[#B89B72] hover:bg-[#F4EFEA]"
+                      }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Row 2: Color Swatches + Plan Tier + Counter (merged from 2 rows into 1) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E2D9]/60 pt-2.5">
+            {/* Row 2: Color Swatches + Plan Tier (left) + Search + Counter (right) */}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-t border-[#E8E2D9]/60 pt-2.5">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-xs text-[#6B655E]">Màu chủ đạo:</span>
+                  <span className="whitespace-nowrap text-xs text-[#6B655E]">Màu chủ đạo:</span>
                   <div className="flex items-center gap-2">
                     {COLOR_SWATCHES.map((swatch) => {
                       const isSelected = color === swatch.id;
@@ -663,7 +651,7 @@ export function TemplateGridBrowser({
                 <span className="hidden h-4 w-px bg-[#E8E2D9] lg:inline-block" aria-hidden="true" />
 
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-[#6B655E]">Hạng:</span>
+                  <span className="whitespace-nowrap text-xs text-[#6B655E]">Hạng:</span>
                   <div className="flex items-center gap-1.5">
                     {PLAN_FILTER_TABS.map((tab) => {
                       const isActive = planFilter === tab.id;
@@ -690,13 +678,40 @@ export function TemplateGridBrowser({
                 </div>
               </div>
 
-              {/* Result Counter */}
-              <div className="text-xs text-[#6B655E]">
-                Hiển thị{" "}
-                <span className="font-semibold text-[#1F1D1A]">
-                  {filtered.length}
-                </span>{" "}
-                mẫu thiệp
+              <div className="flex items-center gap-4">
+                {/* Desktop Search Input (non-shrinking, clear button) */}
+                <div className="relative w-60 shrink-0 lg:w-64">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6B655E]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Tìm tên mẫu, phong cách…"
+                    className="h-9 w-full rounded-full border border-[#E8E2D9] bg-white pr-8 pl-9 text-xs text-[#1F1D1A] outline-none transition-colors placeholder:text-[#6B655E]/65 focus:border-[#7A1C24] focus:ring-1 focus:ring-[#7A1C24]"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      aria-label="Xóa từ khóa tìm kiếm"
+                      className="absolute top-1/2 right-1.5 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#6B655E] hover:bg-[#F4EFEA] hover:text-[#1F1D1A]"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Result Counter */}
+                <div className="whitespace-nowrap text-xs text-[#6B655E]">
+                  Hiển thị{" "}
+                  <span className="font-semibold text-[#1F1D1A]">
+                    {filtered.length}
+                  </span>{" "}
+                  mẫu thiệp
+                </div>
               </div>
             </div>
           </div>

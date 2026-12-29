@@ -292,29 +292,30 @@ export function EventsManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="font-display text-2xl font-semibold text-fg">
+      <div className="flex items-start justify-between gap-2 sm:items-center">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-semibold text-fg sm:text-2xl">
             Lễ &amp; địa điểm tổ chức
           </h2>
           <p className="text-xs text-fg-muted sm:text-sm">
-            Đang có {events.length}/{limits.events} lễ (gói {getPlanLabel(plan)}). Lễ đầu
-            tiên được dùng cho đồng hồ đếm ngược.
+            Đang có {events.length}/{limits.events} lễ (gói {getPlanLabel(plan)}).
+            <span className="hidden sm:inline"> Lễ đầu tiên được dùng cho đồng hồ đếm ngược.</span>
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="primary"
             size="sm"
             onClick={openCreateModal}
             disabled={reachedLimit}
             title={reachedLimit ? getEventLimitMessage(plan) : undefined}
+            className="min-h-[40px]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Thêm buổi lễ</span>
             {reachedLimit && plan === "free" && (
-              <span className="ml-1.5 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-fg">
+              <span className="ml-1 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-fg">
                 Standard
               </span>
             )}
@@ -322,7 +323,7 @@ export function EventsManager({
           {reachedLimit && plan === "free" && (
             <Link
               href="/#bang-gia"
-              className="text-xs font-semibold text-accent-text underline underline-offset-2 hover:text-accent-hover"
+              className="hidden text-xs font-semibold text-accent-text underline underline-offset-2 hover:text-accent-hover sm:inline"
             >
               Nâng cấp Standard
             </Link>
@@ -356,7 +357,7 @@ export function EventsManager({
           </Button>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[#E8E2D7] lg:bg-white lg:divide-y lg:divide-[#EFECE6]">
           {events.map((evt, index) => {
             const dateParts = formatWeddingDateParts(evt.startsAt);
             const isDragging = draggingId === evt.id;
@@ -370,7 +371,7 @@ export function EventsManager({
                 onDrop={() => handleDropOnEvent(evt.id)}
                 onDragEnd={() => setDraggingId(null)}
                 className={cn(
-                  "p-4 transition-all sm:p-5",
+                  "p-4 transition-all sm:p-5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-6 lg:shadow-none",
                   isDragging && "border-accent opacity-60",
                 )}
               >
@@ -385,13 +386,13 @@ export function EventsManager({
                   )}
 
                   <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-text">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="shrink-0 rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-text">
                             #{index + 1}
                           </span>
-                          <h3 className="truncate font-display text-xl font-semibold text-fg">
+                          <h3 className="truncate font-display text-lg font-semibold text-fg sm:text-xl">
                             {evt.title}
                           </h3>
                         </div>
@@ -401,7 +402,7 @@ export function EventsManager({
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-0.5">
                         {events.length > 1 && (
                           <>
                             <Button
@@ -444,7 +445,7 @@ export function EventsManager({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border bg-bg p-3 text-xs">
+                    <div className="rounded-xl border border-border bg-bg p-3 text-xs lg:rounded-r-xl lg:rounded-l-none lg:border-0 lg:border-l-2 lg:border-l-[#B6965E]/55 lg:bg-[#FAF8F5]/75">
                       <p className="font-semibold text-fg">{evt.venueName}</p>
                       {evt.venueAddress && (
                         <p className="mt-0.5 text-fg-muted">{evt.venueAddress}</p>

@@ -32,27 +32,65 @@ const TONES: Record<
 };
 
 /**
- * Sổ lưu bút: danh sách lời chúc **cuộn dọc** vô tận, cao bằng ô xác nhận tham dự.
- * Nội dung chia 2 nhóm GIỐNG HỆT nhau rồi trượt đúng -50% → nối liền không thấy mối.
+ * Sổ lưu bút tự giãn chiều cao theo số lượng lời chúc:
+ * - Ít lời chúc: khung ôm gọn đúng nội dung, không để khoảng trống thừa.
+ * - Nhiều lời chúc vượt trần `maxHeight`: tự khóa ở chiều cao cực đại và cuộn dọc vô tận.
  */
 export function WishMarquee({
   tone = "olive",
   className,
   title = "Sổ lưu bút - nơi lưu giữ lời yêu thương",
-  heightClassName = "h-[500px] sm:h-[540px]",
+  heightClassName = "max-h-[420px] sm:max-h-[460px]",
 }: {
   tone?: MarqueeTone;
   className?: string;
   title?: string;
-  /** Chiều cao khung cuộn — chỉnh để khớp với ô xác nhận tham dự. */
+  /** Chiều cao cực đại của khung (mặc định tự ôm nội dung đến khi chạm trần rồi mới cuộn). */
   heightClassName?: string;
 }) {
   const { wishes, enabled, style } = usePublicWishes();
+  const frameRef = React.useRef<HTMLDivElement | null>(null);
+  const listRef = React.useRef<HTMLDivElement | null>(null);
+  const [shouldScroll, setShouldScroll] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!enabled || style === "overlay" || wishes.length <= 1) {
+      const raf = requestAnimationFrame(() => setShouldScroll(false));
+      return () => cancelAnimationFrame(raf);
+    }
+
+    const frame = frameRef.current;
+    const list = listRef.current;
+    if (!frame || !list) return;
+
+    const measure = () => {
+      const view = frame.ownerDocument?.defaultView ?? window;
+      const computedMax = parseFloat(view.getComputedStyle(frame).maxHeight);
+      const maxH = Number.isFinite(computedMax) && computedMax > 0 ? computedMax : 420;
+      const listH = list.scrollHeight;
+      setShouldScroll((prev) => {
+        const next = listH > maxH + 2;
+        return prev === next ? prev : next;
+      });
+    };
+
+    const raf = requestAnimationFrame(measure);
+    if (typeof ResizeObserver === "undefined") {
+      return () => cancelAnimationFrame(raf);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(list);
+    ro.observe(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [enabled, style, wishes]);
 
   if (!enabled || style === "overlay" || wishes.length === 0) return null;
 
   const palette = TONES[tone];
-  const animate = wishes.length > 1;
+  const animate = shouldScroll && wishes.length > 1;
   const duration = Math.max(24, wishes.length * 5);
 
   const item = (wish: PublicWish, key: string) => (
@@ -81,7 +119,7 @@ export function WishMarquee({
     <div className={cn("w-full", className)} role="region" aria-label={title}>
       <p
         className={cn(
-          "mb-2 text-center text-[14px] font-semibold uppercase leading-snug tracking-[0.16em] sm:text-[15px]",
+          "mb-2 text-balance text-center text-[13px] font-semibold uppercase leading-snug tracking-[0.14em] sm:text-[14px]",
           palette.name,
         )}
       >
@@ -89,6 +127,7 @@ export function WishMarquee({
       </p>
 
       <div
+        ref={frameRef}
         className={cn(
           "relative w-full overflow-hidden rounded-2xl border",
           palette.frame,
@@ -100,19 +139,16 @@ export function WishMarquee({
             className="wish-marquee-y flex flex-col"
             style={{ "--wish-marquee-duration": `${duration}s` } as React.CSSProperties}
           >
-            {[0, 1].map((group) => (
-              <div
-                key={group}
-                className="flex shrink-0 flex-col gap-2 px-2 pb-2"
-                aria-hidden={group === 1 ? true : undefined}
-              >
-                {wishes.map((wish) => item(wish, `${group}-${wish.id}`))}
-              </div>
-            ))}
+            <div ref={listRef} className="flex shrink-0 flex-col gap-2 px-2 pt-2 pb-2">
+              {wishes.map((wish) => item(wish, `0-${wish.id}`))}
+            </div>
+            <div className="flex shrink-0 flex-col gap-2 px-2 pb-2" aria-hidden="true">
+              {wishes.map((wish) => item(wish, `1-${wish.id}`))}
+            </div>
           </div>
         ) : (
-          <div className="flex h-full items-center px-2">
-            <div className="w-full">{item(wishes[0], wishes[0].id)}</div>
+          <div ref={listRef} className="flex flex-col gap-2 p-2.5">
+            {wishes.map((wish) => item(wish, wish.id))}
           </div>
         )}
       </div>

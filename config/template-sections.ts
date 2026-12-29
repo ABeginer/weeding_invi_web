@@ -19,6 +19,8 @@ export interface TemplateSections {
   reorderable: boolean;
   /** Có đọc và áp dụng 3 màu trang phục tùy chỉnh (`data.dressCode`). */
   dressCodeEditor: boolean;
+  /** Có hỗ trợ công tắc ẩn riêng phần Dress code nhưng vẫn giữ Lịch trình (`data.hideDressCode`). */
+  hideDressCodeSupported?: boolean;
   /** Có hiển thị lịch trình ngày cưới (`data.timeline`). */
   timelineEditor: boolean;
   /** Có hiển thị khối Chuyện chúng mình (`data.story`). */
@@ -259,6 +261,72 @@ const TEMPLATE_OVERRIDES: Record<string, Partial<TemplateSections>> = {
   "phi-thuy-dong-duong": NO_STORY_NO_COUPLE,
   "song-hac-kim-van": NO_STORY_NO_COUPLE,
   "tu-dang-da-khuc": NO_STORY_NO_COUPLE,
+  "bao-hy-co-dien": {
+    sections: ["calendar", "gift", "rsvp", "music"],
+    couplePhotos: false,
+    hostFirst: false,
+    reorderable: false,
+    dressCodeEditor: false,
+    timelineEditor: false,
+    storySupported: false,
+  },
+  "chateau-jardin-ivory": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: true,
+    hideDressCodeSupported: true,
+  },
+  "hoai-niem-song-hy": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "hy-su-nha-meo": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "meo-cam-ruoc-dau": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "noc-nha-munchkin": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "meo-muop-xom-nho": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "nga-xanh-va-ragdoll": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "bengal-va-tai-cup": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "vuon-chanh-amalfi": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "co-do-co-phuc": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "vuon-tra-anh-dao": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "hop-dong-tron-doi": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "wedding-init": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
+  "thiep-hong-tulip": {
+    ...DEFAULT_TEMPLATE_SECTIONS,
+    couplePhotos: false,
+  },
 };
 
 /**
@@ -431,6 +499,36 @@ const PHOTO_OVERRIDES: Record<string, Partial<TemplatePhotoSlots>> = {
   "am-ap-nguyen-duong": { hero: true, couple: false, gallery: true },
   // Thánh Ân Tinh Khôi: thuần Typography hoặc 1 khung chữ nhật sắc nét + Album tùy chọn
   "thanh-an-tinh-khoi": { hero: true, couple: false, gallery: true },
+  // Báo Hỷ Cổ Điển: thuần Stationery 3 tờ (Bìa phong bì, Tờ thiệp chính, Tờ lịch), không dùng ảnh upload
+  "bao-hy-co-dien": { hero: false, couple: false, gallery: false },
+  // Vườn Thệ Ước: Hero tranh lâu đài màu nước thuần, có 2 ảnh chân dung cô dâu/chú rể riêng dưới khung gia đình & album phòng tranh
+  "chateau-jardin-ivory": { hero: false, couple: true, gallery: true },
+  // Hoài Niệm Song Hỷ: Hero lồng ảnh cưới trong khung vòm cổ điển phía trên Song Hỷ Thiên Điểu, không dùng 2 ảnh chân dung riêng, có album tem thư
+  "hoai-niem-song-hy": { hero: true, couple: false, gallery: true },
+  // Hỷ Sự Nhà Mèo: Hero minh họa đôi mèo cổ điển thuần, có hỗ trợ upload ảnh cưới ở album (fallback 2 tranh đời thường khi chưa tải ảnh)
+  "hy-su-nha-meo": { hero: false, couple: false, gallery: true },
+  // Mèo Cam Rước Nàng: Hero minh họa Áo Dài đôi mèo thuần, hỗ trợ upload ảnh cưới ở album khi có ảnh
+  "meo-cam-ruoc-dau": { hero: false, couple: false, gallery: true },
+  // Nóc Nhà & Chàng Khổng Lồ: Hero minh họa Maine Coon × Munchkin thuần, hỗ trợ album ảnh cưới thật (fallback tranh đời thường)
+  "noc-nha-munchkin": { hero: false, couple: false, gallery: true },
+  // Mèo Mướp & Nàng Bông: Hero minh họa đôi mèo xóm nhỏ bên cửa sổ xanh ngọc, hỗ trợ album ảnh cưới (fallback 2 tranh kỷ niệm)
+  "meo-muop-xom-nho": { hero: false, couple: false, gallery: true },
+  // Tĩnh Lặng Bên Nhau: Hero minh họa đôi mèo Nga Xanh & Ragdoll dưới vòm hoa linh lan, hỗ trợ album ảnh cưới (fallback 2 tranh kỷ niệm)
+  "nga-xanh-va-ragdoll": { hero: false, couple: false, gallery: true },
+  // Báo Nhỏ & Tai Cụp: Hero minh họa đôi Bengal & Scottish Fold trước cổng gỗ đồi thông, hỗ trợ album ảnh cưới (fallback 2 tranh dã ngoại)
+  "bengal-va-tai-cup": { hero: false, couple: false, gallery: true },
+  // Hương Chanh Amalfi: Hero minh họa đôi Abyssinian & Chinchilla dưới vòm gốm xanh giàn chanh, hỗ trợ album ảnh cưới (fallback 2 tranh Địa Trung Hải)
+  "vuon-chanh-amalfi": { hero: false, couple: false, gallery: true },
+  // Cố Đô Cổ Phục: Hero minh họa đôi Birman & Đồi Mồi mặc Áo Tấc & Nhật Bình dưới hiên Huế, hỗ trợ album ảnh cưới (fallback 2 tranh cố đô)
+  "co-do-co-phuc": { hero: false, couple: false, gallery: true },
+  // Hẹn Mùa Anh Đào: Hero minh họa đôi Phương Đông & Đuôi Cộc Nhật bên cửa tròn anh đào, hỗ trợ album ảnh cưới (fallback 2 tranh Kyoto)
+  "vuon-tra-anh-dao": { hero: false, couple: false, gallery: true },
+  // Hợp Đồng Trọn Đời: Hero lồng ảnh cưới thật kẹp bởi binder clip đồng, có album ảnh cưới thật (không dùng 2 ảnh chân dung riêng)
+  "hop-dong-tron-doi": { hero: true, couple: false, gallery: true },
+  // wedding.init: Hero lồng ảnh cưới thật trong khung dark keynote + thumbnail keycap nhẫn cưới, có album ảnh cưới thật
+  "wedding-init": { hero: true, couple: false, gallery: true },
+  // Thiệp Hồng Tulip: Hero 2 ảnh Polaroid cưới thật xếp chồng cạnh bó tulip hồng, có album ảnh Polaroid (không dùng 2 chân dung riêng)
+  "thiep-hong-tulip": { hero: true, couple: false, gallery: true },
 };
 
 export function getTemplatePhotos(templateId?: string | null): TemplatePhotoSlots {

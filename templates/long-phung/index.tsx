@@ -49,11 +49,11 @@ const GOLD_SOFT = "rgba(233, 206, 145, 0.38)";
 const INK = "#E9CE91";
 const MUTED = "#BFA478";
 
-const SERIF = "var(--font-playfair), Georgia, serif";
+const SERIF = 'var(--font-playfair), "Playfair Display", Georgia, serif';
 /** Tên cô dâu chú rể: chữ nghiêng mảnh, có dấu tiếng Việt. */
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
+const NAME_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
 /** Nội dung: Lora như mô tả. */
-const BODY = "var(--font-lora), Georgia, serif";
+const BODY = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -437,7 +437,7 @@ function Cover({
 
             <h1
               className="mt-4 text-[27px] leading-[1.2]"
-              style={{ fontFamily: NAME_FONT, color: GOLD, fontStyle: "italic" }}
+              style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: GOLD, fontStyle: "italic" }}
             >
               <span className="block break-words">{data.couple.groomName}</span>
               <span className="my-1 block text-[18px]" style={{ fontFamily: SERIF, color: GOLD_DEEP }}>
@@ -537,10 +537,10 @@ function Hero({ data, guestName, showBody }: { data: TemplateData; guestName: st
 
           <HeroReveal showBody={showBody} delay={0.24} y={14} className="mt-3 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1 text-right">
-              <p className="text-[10px] uppercase tracking-[0.2em]" style={{ color: ON_RED }}>
+              <p className="text-[10px]  tracking-[0.2em]" style={{ color: ON_RED }}>
                 {data.couple.groomTitle || "Chú rể"}
               </p>
-              <p className="mt-0.5 break-words text-[21px]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+              <p className="mt-0.5 break-words text-[21px]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
                 {data.couple.groomName}
               </p>
             </div>
@@ -550,10 +550,10 @@ function Hero({ data, guestName, showBody }: { data: TemplateData; guestName: st
             </span>
 
             <div className="min-w-0 flex-1 text-left">
-              <p className="text-[10px] uppercase tracking-[0.2em]" style={{ color: ON_RED }}>
+              <p className="text-[10px]  tracking-[0.2em]" style={{ color: ON_RED }}>
                 {data.couple.brideTitle || "Cô dâu"}
               </p>
-              <p className="mt-0.5 break-words text-[21px]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+              <p className="mt-0.5 break-words text-[21px]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
                 {data.couple.brideName}
               </p>
             </div>
@@ -653,18 +653,18 @@ function FamilySection({ data }: { data: TemplateData }) {
             Trân trọng báo tin lễ thành hôn của con chúng tôi
           </p>
 
-          <h2 className="mt-4 break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+          <h2 className="mt-4 break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
             {data.couple.groomFullName || data.couple.groomName}
           </h2>
           <p className="mt-1 text-[10px] uppercase tracking-[0.24em]" style={{ color: MUTED }}>
             {data.couple.groomTitle || "Chú rể"}
           </p>
 
-          <p className="my-2 text-lg" style={{ fontFamily: NAME_FONT, color: GOLD_DEEP }}>
+          <p className="my-2 text-lg" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", color: GOLD_DEEP }}>
             &amp;
           </p>
 
-          <h2 className="break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+          <h2 className="break-words text-[30px] leading-[1.15]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
             {data.couple.brideFullName || data.couple.brideName}
           </h2>
           <p className="mt-1 text-[10px] uppercase tracking-[0.24em]" style={{ color: MUTED }}>
@@ -743,6 +743,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                 </div>
 
                 <div className="mt-4">
+                  {directionsUrl && (
                   <a
                     href={directionsUrl}
                     target="_blank"
@@ -756,6 +757,7 @@ function EventsSection({ data }: { data: TemplateData }) {
                   >
                     {data.ui.directionsButtonLabel || "Chỉ đường"}
                   </a>
+                  )}
                 </div>
               </article>
               </ImperialReveal>
@@ -1373,7 +1375,7 @@ export default function DoTruyenThongTemplate({
 
         <footer className="px-4 pb-10 pt-6 text-center" style={{ backgroundColor: "transparent" }}>
           <ImperialReveal direction="up">
-            <p className="text-[22px]" style={{ fontFamily: NAME_FONT, fontStyle: "italic", color: GOLD }}>
+            <p className="text-[22px]" style={{ fontFamily: NAME_FONT, fontSynthesis: "none", fontStyle: "italic", color: GOLD }}>
               {data.couple.groomName} &amp; {data.couple.brideName}
             </p>
             <p className="mt-1 text-[10px] uppercase tracking-[0.24em]" style={{ color: MUTED }}>

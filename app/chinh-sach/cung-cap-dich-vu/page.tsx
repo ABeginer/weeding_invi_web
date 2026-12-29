@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PolicyLayout } from "@/components/policy/PolicyLayout";
 
 export const metadata: Metadata = {
-  title: "Chính sách cung cấp dịch vụ | Inviwedd",
+  title: "Chính sách cung cấp dịch vụ",
   description:
     "Quy định phương thức bàn giao phần mềm trực tuyến (SaaS), thời gian kích hoạt ngay lập tức và phạm vi cung cấp dịch vụ thiệp cưới điện tử Inviwedd.",
 };

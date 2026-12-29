@@ -3,7 +3,7 @@ import { PolicyLayout } from "@/components/policy/PolicyLayout";
 import { LEGAL_INFO } from "@/lib/legal-config";
 
 export const metadata: Metadata = {
-  title: "Điều khoản sử dụng & Quy trình giao dịch | Inviwedd",
+  title: "Điều khoản sử dụng & Quy trình giao dịch",
   description:
     "Quy chế hoạt động, điều khoản sử dụng dịch vụ thiệp cưới điện tử Inviwedd, quy trình giao dịch 4 bước và quyền nghĩa vụ của khách hàng theo quy định Bộ Công Thương.",
 };

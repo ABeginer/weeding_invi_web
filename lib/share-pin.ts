@@ -99,9 +99,11 @@ export async function signOgInviteParams(params: {
   guest: string;
   date: string;
   style: string;
+  prefix?: string;
 }): Promise<string> {
   const enc = new TextEncoder();
-  const payload = `og:${params.couple}|${params.guest}|${params.date}|${params.style}`;
+  const base = `og:${params.couple}|${params.guest}|${params.date}|${params.style}`;
+  const payload = params.prefix ? `${base}|${params.prefix}` : base;
   const key = await crypto.subtle.importKey(
     "raw",
     enc.encode(getShareSecret()),
@@ -117,7 +119,7 @@ export async function signOgInviteParams(params: {
 }
 
 export async function verifyOgInviteParams(
-  params: { couple: string; guest: string; date: string; style: string },
+  params: { couple: string; guest: string; date: string; style: string; prefix?: string },
   providedSig: string | null | undefined,
 ): Promise<boolean> {
   if (!providedSig || typeof providedSig !== "string") return false;

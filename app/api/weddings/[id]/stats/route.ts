@@ -1,7 +1,7 @@
 import { authRoute, fail, json } from "@/lib/server/http";
 import { fetchAllRows } from "@/lib/server/pagination";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding, listWeddingEvents } from "@/lib/server/weddings";
+import { getReadableWedding, listWeddingEvents } from "@/lib/server/weddings";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -26,9 +26,7 @@ function isMissingV4GuestColumns(error: unknown): boolean {
 
 export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id, user.email, {
-    emailVerified: user.emailVerified,
-  });
+  const wedding = await getReadableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const client = db();

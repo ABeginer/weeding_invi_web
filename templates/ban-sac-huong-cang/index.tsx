@@ -948,6 +948,7 @@ export function BanSacHuongCangTemplate({
 
                         {/* Nút chỉ đường Google Maps */}
                         <div className="mt-5">
+                          {directionsUrl && (
                           <a
                             href={directionsUrl}
                             target="_blank"
@@ -958,6 +959,7 @@ export function BanSacHuongCangTemplate({
                             <span>CHỈ ĐƯỜNG TRÊN GOOGLE MAPS</span>
                             <ExternalLink className="h-3.5 w-3.5" />
                           </a>
+                          )}
                         </div>
                       </div>
                     );

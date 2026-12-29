@@ -14,6 +14,8 @@ import {
   Loader2,
 } from "lucide-react";
 import { updateContent } from "@/lib/api";
+import { resolveShareFeatures } from "@/lib/wedding-data";
+import type { SharePortalFeatures } from "@/lib/wedding-types";
 import type { WeddingContent, WeddingPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -44,7 +46,14 @@ export function AssistantPinManager({
     content.sharePinEnabled ?? false,
   );
   const [pinValue, setPinValue] = React.useState<string>(content.sharePin ?? "");
+  const [optimisticFeatures, setOptimisticFeatures] = React.useState<{
+    checkin: boolean;
+    photoWall: boolean;
+    guests: boolean;
+  } | null>(null);
+  const features = optimisticFeatures ?? resolveShareFeatures(content.shareFeatures);
   const [pinBusy, setPinBusy] = React.useState(false);
+  const [featureBusyKey, setFeatureBusyKey] = React.useState<keyof SharePortalFeatures | null>(null);
   const [copiedShareLink, setCopiedShareLink] = React.useState(false);
   const [upgradeDialogOpen, setUpgradeDialogOpen] = React.useState(false);
 
@@ -55,6 +64,44 @@ export function AssistantPinManager({
   React.useEffect(() => {
     setPinValue(content.sharePin ?? "");
   }, [content.sharePin]);
+
+  const handleToggleFeature = async (
+    key: keyof SharePortalFeatures,
+    label: string,
+  ) => {
+    if (plan !== "vip") {
+      setUpgradeDialogOpen(true);
+      return;
+    }
+    const nextFeatures = { ...features, [key]: !features[key] };
+    setOptimisticFeatures(nextFeatures);
+    setFeatureBusyKey(key);
+
+    const nextContent: WeddingContent = {
+      ...content,
+      shareFeatures: nextFeatures,
+    };
+
+    try {
+      const saved = await updateContent(weddingId, { content: nextContent });
+      onContentChange(saved.content);
+      setOptimisticFeatures(null);
+      showToast(
+        nextFeatures[key]
+          ? `Đã bật "${label}" cho trợ lý`
+          : `Đã tắt "${label}" cho trợ lý`,
+        "success",
+      );
+    } catch {
+      setOptimisticFeatures(null);
+      showToast("Không thể cập nhật quyền trợ lý lúc này", "error");
+    } finally {
+      setFeatureBusyKey(null);
+    }
+  };
+
+  const allFeaturesDisabled =
+    !features.checkin && !features.photoWall && !features.guests;
 
   const handleTogglePinEnabled = async () => {
     if (plan !== "vip") {
@@ -300,45 +347,97 @@ export function AssistantPinManager({
         )}
       </div>
 
-      {/* 3 Thẻ tính năng hỗ trợ của Cổng Trợ Lý */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Feature 1 */}
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-4 sm:p-5 shadow-2xs space-y-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ECF5F0] text-[#2F6F4E]">
-            <QrCode className="h-5 w-5" />
-          </div>
-          <h4 className="font-semibold text-sm text-[#1F1D1A]">
-            Quét QR Check-in sảnh tiệc
-          </h4>
-          <p className="text-xs text-[#6B655E] leading-relaxed">
-            Dùng camera điện thoại quét thẻ Boarding Pass của khách để đánh dấu &quot;Đã đến&quot; và tra cứu nhanh số bàn tiệc thời gian thực.
+      {/* 3 Thẻ tính năng hỗ trợ của Cổng Trợ Lý (bật/tắt quyền riêng cho từng mục) */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <p className="text-xs font-semibold text-[#1F1D1A]">
+            Phân quyền tính năng cho trợ lý
+          </p>
+          <p className="text-[11px] text-[#6B655E]">
+            Trợ lý chỉ nhìn thấy và thao tác được những mục đang bật.
           </p>
         </div>
 
-        {/* Feature 2 */}
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-4 sm:p-5 shadow-2xs space-y-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FAF8F5] text-[#7A1C24] border border-[#E8E2D9]">
-            <Tv className="h-5 w-5" />
+        {plan === "vip" && pinEnabled && allFeaturesDisabled && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+            Bạn đang tắt cả 3 tính năng — trợ lý sẽ không thể thao tác gì khi đăng nhập cổng /share.
           </div>
-          <h4 className="font-semibold text-sm text-[#1F1D1A]">
-            1-Chạm duyệt ảnh Photo Wall
-          </h4>
-          <p className="text-xs text-[#6B655E] leading-relaxed">
-            Phụ dâu hoặc người thân duyệt nhanh ảnh khách chụp tại bàn trước khi ảnh hiển thị lên màn hình LED sân khấu.
-          </p>
-        </div>
+        )}
 
-        {/* Feature 3 */}
-        <div className="rounded-2xl border border-[#E8E2D9] bg-white p-4 sm:p-5 shadow-2xs space-y-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FAF8F5] text-[#8A6D3B] border border-[#E8E2D9]">
-            <Users className="h-5 w-5" />
-          </div>
-          <h4 className="font-semibold text-sm text-[#1F1D1A]">
-            Tra cứu khách &amp; RSVP an toàn
-          </h4>
-          <p className="text-xs text-[#6B655E] leading-relaxed">
-            Xem danh sách khách xác nhận tham dự và số lượng cỗ chay/mặn ở chế độ chỉ đọc, bảo mật toàn bộ tài khoản chính của dâu rể.
-          </p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {(
+            [
+              {
+                key: "checkin" as const,
+                label: "Quét QR Check-in sảnh tiệc",
+                desc: 'Dùng camera điện thoại quét thẻ mời điện tử của khách để đánh dấu "Đã đến" và tra cứu nhanh số bàn tiệc thời gian thực.',
+                iconBg: "bg-[#ECF5F0] text-[#2F6F4E]",
+                Icon: QrCode,
+              },
+              {
+                key: "photoWall" as const,
+                label: "1-Chạm duyệt ảnh Photo Wall",
+                desc: "Phụ dâu hoặc người thân duyệt nhanh ảnh khách chụp tại bàn trước khi ảnh hiển thị lên màn hình LED sân khấu.",
+                iconBg: "bg-[#FAF8F5] text-[#7A1C24] border border-[#E8E2D9]",
+                Icon: Tv,
+              },
+              {
+                key: "guests" as const,
+                label: "Tra cứu khách & xác nhận tham dự an toàn",
+                desc: "Xem danh sách khách xác nhận tham dự và số lượng cỗ chay/mặn ở chế độ chỉ đọc, bảo mật toàn bộ tài khoản chính của dâu rể.",
+                iconBg: "bg-[#FAF8F5] text-[#8A6D3B] border border-[#E8E2D9]",
+                Icon: Users,
+              },
+            ]
+          ).map(({ key, label, desc, iconBg, Icon }) => {
+            const enabled = plan === "vip" && features[key];
+            const isBusy = featureBusyKey === key;
+            return (
+              <div
+                key={key}
+                className={cn(
+                  "rounded-2xl border bg-white p-4 sm:p-5 shadow-2xs space-y-2.5 transition-all",
+                  enabled || plan !== "vip"
+                    ? "border-[#E8E2D9]"
+                    : "border-dashed border-[#D8CFC3] bg-[#FAF8F5]/70 opacity-75",
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", iconBg)}>
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={enabled}
+                    aria-label={enabled ? `Tắt ${label} cho trợ lý` : `Bật ${label} cho trợ lý`}
+                    disabled={isBusy}
+                    onClick={() => handleToggleFeature(key, label)}
+                    className={cn(
+                      "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:opacity-60",
+                      enabled ? "bg-[#2F6F4E]" : "bg-[#D8CFC3]",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform",
+                        enabled ? "translate-x-5.5" : "translate-x-1",
+                      )}
+                    />
+                  </button>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="font-semibold text-sm text-[#1F1D1A]">{label}</h4>
+                  {plan === "vip" && !features[key] && (
+                    <span className="rounded-full bg-[#EFECE6] px-2 py-0.5 text-[10px] font-semibold text-[#6B655E]">
+                      Đã tắt
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[#6B655E] leading-relaxed">{desc}</p>
+              </div>
+            );
+          })}
         </div>
       </div>
 

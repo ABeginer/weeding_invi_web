@@ -7,7 +7,7 @@ import { SITE_LINKS, SITE_NAME, toAbsoluteSiteUrl } from "@/config/site";
 import { getAllBlogPosts } from "@/lib/blog";
 
 const BLOG_INDEX_URL = toAbsoluteSiteUrl("/blog");
-const OG_IMAGE_URL = toAbsoluteSiteUrl("/templates/basic-1/cover.webp");
+const OG_IMAGE_URL = toAbsoluteSiteUrl("/images/og-cover.png");
 
 export const dynamic = "force-static";
 
@@ -40,8 +40,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: OG_IMAGE_URL,
-        width: 600,
-        height: 800,
+        width: 1200,
+        height: 630,
         alt: `Cẩm nang cưới ${SITE_NAME}`,
       },
     ],

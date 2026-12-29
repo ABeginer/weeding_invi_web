@@ -145,7 +145,7 @@ export function UpgradeModal({
         setError(
           err instanceof Error
             ? err.message
-            : "Không thể khởi tạo cổng thanh toán payOS. Vui lòng thử lại.",
+            : "Không thể khởi tạo cổng thanh toán ngân hàng. Vui lòng thử lại.",
         );
       } finally {
         if (reqSeq === orderRequestSeqRef.current) {
@@ -463,7 +463,7 @@ export function UpgradeModal({
                       </li>
                       <li className="flex items-center gap-1.5">
                         <Check className="h-3.5 w-3.5 text-[#2F6F4E] shrink-0" />
-                        <span>Xuất danh sách RSVP &amp; Lời chúc ra Excel</span>
+                        <span>Xuất danh sách khách &amp; lời chúc ra Excel</span>
                       </li>
                     </>
                   ) : (
@@ -502,7 +502,7 @@ export function UpgradeModal({
                 <div className="flex flex-col items-center justify-center py-10 text-center">
                   <Loader2 className="h-8 w-8 animate-spin text-[#7A1C24]" />
                   <p className="mt-3 text-xs text-[#6B655E]">
-                    Đang kết nối cổng thanh toán payOS...
+                    Đang kết nối cổng thanh toán ngân hàng...
                   </p>
                 </div>
               ) : error ? (
@@ -715,7 +715,7 @@ export function UpgradeModal({
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7A1C24] transition hover:underline"
                       >
-                        <span>Mở trang thanh toán bảo mật payOS</span>
+                        <span>Mở cổng thanh toán ngân hàng bảo mật</span>
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     </div>

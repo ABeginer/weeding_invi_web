@@ -60,10 +60,10 @@ const GOLD_BRIGHT = "#E5C687";
 const MUTED_SAND = "#6E5A4C";
 
 // Chữ thanh thoát sang trọng chuẩn Châu Âu & Công Giáo (loại bỏ Fraunces nặng thô)
-const TITLE_FONT = "var(--font-cormorant), var(--font-eb-garamond), Georgia, serif";
-const SERIF_FONT = "var(--font-eb-garamond), Georgia, serif";
-const PROSE_FONT = "var(--font-lora), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const SERIF_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const PROSE_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_STORY: Array<{ year?: string; title: string; content: string }> = [
   {
@@ -84,7 +84,7 @@ const DEFAULT_STORY: Array<{ year?: string; title: string; content: string }> = 
   {
     year: "2027",
     title: "Chung Một Đức Tin",
-    content: "Rất hân hạnh được đón tiếp quý khách đến chung vui trong Thành lễ và bữa tiệc thân mật.",
+    content: "Rất hân hạnh được đón tiếp quý khách đến chung vui trong Thánh lễ và bữa tiệc thân mật.",
   },
 ];
 
@@ -204,8 +204,12 @@ function ChapelHeroArch({
   useHeading: boolean;
   highPriority: boolean;
 }) {
-  const nameClassName = "mt-3 text-4xl font-medium italic leading-[1.08] sm:text-5xl";
-  const nameStyle: React.CSSProperties = { fontFamily: TITLE_FONT, color: WALNUT_INK };
+  const nameClassName = "mt-3 px-2 text-[40px] font-normal leading-[1.25] sm:text-[48px]";
+  const nameStyle: React.CSSProperties = {
+    fontFamily: 'var(--font-great-vibes), "Great Vibes", cursive',
+    color: WALNUT_INK,
+    fontSynthesis: "none",
+  };
 
   return (
     <div className="px-5 pt-10 text-center">
@@ -631,7 +635,7 @@ export function AmApNguyenDuongTemplate({
     () =>
       getVisibleEventsForGuest(data.events, null, {
         date: data.date,
-        title: "Thành Lễ",
+        title: "Thánh Lễ",
         venueName: "Nguyện Đường Đá Cổ",
         venueAddress: "TP. Đà Lạt",
       }),
@@ -695,7 +699,7 @@ export function AmApNguyenDuongTemplate({
   const googleCalUrl = React.useMemo(
     () =>
       buildGoogleCalendarUrl({
-        title: `Thành Lễ ${couplePlain}`,
+        title: `Thánh Lễ ${couplePlain}`,
         eventDateStr: calendarExportEvent?.startsAt || eventDateStr,
         details: data.quote,
         location: calendarExportEvent?.venueName
@@ -744,7 +748,7 @@ export function AmApNguyenDuongTemplate({
     const parts = formatWeddingDateParts(ev.startsAt || eventDateStr);
     return {
       day: activeDayInView,
-      title: ev.title || "Thành Lễ",
+      title: ev.title || "Thánh Lễ",
       time: parts.time || "15:00",
     };
   }, [calActiveEvent, liturgyEvent, targetEvent, eventDateStr, activeDayInView]);
@@ -1503,12 +1507,12 @@ export function AmApNguyenDuongTemplate({
           </section>
         )}
 
-        {/* 3. MAP & LITURGY SHEET: TƯƠNG PHẢN GỖ ĐẬM THÀNH LỄ - GIẤY SÁNG TIỆC CƯỚI */}
+        {/* 3. MAP & LITURGY SHEET: TƯƠNG PHẢN GỖ ĐẬM THÁNH LỄ - GIẤY SÁNG TIỆC CƯỚI */}
         {!hiddenSections.has("map") && visibleEvents.length > 0 && (
           <section style={{ order: orderOf("map") }} className="px-5 py-7">
             <StandardReveal>
               <div className="overflow-hidden border border-[#B38440]/65 shadow-md">
-                {/* PHẦN I: THÀNH LỄ TRÊN NỀN GỖ ÓC CHÓ TRẦM ẤM */}
+                {/* PHẦN I: THÁNH LỄ TRÊN NỀN GỖ ÓC CHÓ TRẦM ẤM */}
                 {liturgyEvent && (
                   <div
                     className="p-4 pb-6"
@@ -1529,7 +1533,7 @@ export function AmApNguyenDuongTemplate({
                         Phần I · Nghi Thức Thánh Đường
                       </p>
                       <h2 className="mt-2 text-3xl font-normal italic" style={{ fontFamily: TITLE_FONT, color: "#FAF3E4" }}>
-                        {liturgyEvent.title || "Thành Lễ"}
+                        {liturgyEvent.title || "Thánh Lễ"}
                       </h2>
                       <p className="mt-2.5 inline-flex items-center gap-1.5 text-sm" style={{ color: GOLD_BRIGHT }}>
                         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1550,7 +1554,7 @@ export function AmApNguyenDuongTemplate({
                       )}
                       {getEventDirectionsUrl(liturgyEvent) && (
                         <a
-                          href={getEventDirectionsUrl(liturgyEvent)}
+                          href={getEventDirectionsUrl(liturgyEvent) || undefined}
                           target="_blank"
                           rel="noreferrer"
                           className="mt-5 inline-flex min-h-[40px] items-center gap-1.5 border border-[#E5C687] px-5 text-xs font-medium tracking-[0.12em] uppercase text-[#FAF3E4] transition hover:bg-[#E5C687] hover:text-[#2B1D15]"

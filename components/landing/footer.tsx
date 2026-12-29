@@ -11,9 +11,12 @@ import {
 import { LEGAL_INFO, LEGAL_POLICIES } from "@/lib/legal-config";
 
 const RITUAL_LINKS = [
-  { label: "Lễ Vu Quy", href: `${SITE_LINKS.templates}?ceremony=vu-quy` },
-  { label: "Lễ Thành Hôn", href: `${SITE_LINKS.templates}?ceremony=thanh-hon` },
-  { label: "Lễ Báo Hỷ", href: `${SITE_LINKS.templates}?ceremony=bao-hy` },
+  { label: "Lễ Vu Quy", href: "/thiep-cuoi/vu-quy" },
+  { label: "Lễ Thành Hôn", href: "/thiep-cuoi/thanh-hon" },
+  { label: "Lễ Báo Hỷ", href: "/thiep-cuoi/bao-hy" },
+  { label: "Công Giáo", href: "/thiep-cuoi/cong-giao" },
+  { label: "Tối giản Hàn Quốc", href: "/thiep-cuoi/toi-gian" },
+  { label: "Truyền thống", href: "/thiep-cuoi/truyen-thong" },
   { label: "Tất cả mẫu thiệp", href: SITE_LINKS.templates },
 ];
 
@@ -23,7 +26,8 @@ const TOOL_LINKS = [
   { label: "Đổi ngày âm lịch", href: "/cong-cu/doi-am-lich" },
   { label: "Tạo lời mời Zalo", href: "/cong-cu/tao-loi-moi-zalo" },
   { label: "Blog cẩm nang cưới", href: SITE_LINKS.blog },
-  { label: "Tất cả công cụ", href: SITE_LINKS.tools },
+  { label: "Bảng giá dịch vụ", href: SITE_LINKS.pricing },
+  { label: "Giới thiệu Inviwedd", href: SITE_LINKS.about },
 ];
 
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {

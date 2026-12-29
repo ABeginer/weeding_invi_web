@@ -604,6 +604,7 @@ export interface GuestPage {
   total: number;
   totalPages: number;
   summary?: GuestPageSummary;
+  allGuestNames?: string[];
 }
 
 export function listGuestsPage(
@@ -646,6 +647,8 @@ export function listGuestsPage(
 export interface CreateGuestPayload {
   name: string;
   relationshipGroup?: Guest["relationshipGroup"] | null;
+  customPronounHost?: string | null;
+  customPronounGuest?: string | null;
   tableNumber?: string | null;
   dietaryPreference?: Guest["dietaryPreference"] | null;
   side?: Guest["side"];
@@ -694,6 +697,8 @@ export function updateGuest(
   guestId: string,
   body: {
     name?: string;
+    status?: GuestStatus;
+    plusOnes?: number;
     relationshipGroup?: Guest["relationshipGroup"] | null;
     customPronounHost?: string | null;
     customPronounGuest?: string | null;
@@ -742,6 +747,18 @@ export function bulkAssignTable(
   return authRequest(
     `/api/weddings/${encodeURIComponent(weddingId)}/guests/bulk`,
     patch({ ids: guestIds, tableNumber }),
+  );
+}
+
+/** Đánh dấu hàng loạt trạng thái đã gửi / chưa gửi lên DB */
+export function bulkSetGuestsSent(
+  weddingId: string,
+  guestIds: string[],
+  isSent: boolean,
+): Promise<{ updated: number }> {
+  return authRequest(
+    `/api/weddings/${encodeURIComponent(weddingId)}/guests/bulk`,
+    patch({ ids: guestIds, isSent }),
   );
 }
 

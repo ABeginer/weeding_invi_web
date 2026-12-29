@@ -2,7 +2,7 @@ import { authRoute, fail, json, readBody } from "@/lib/server/http";
 import { toWedding, type WeddingRow } from "@/lib/server/mappers";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 import { validateWeddingSlug } from "@/lib/wedding-slug";
 
@@ -23,7 +23,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   if (!limited.ok) return tooManyRequests(limited);
 
   const { id } = await params;
-  const parent = await getOwnedWedding(id, user.id);
+  const parent = await getEditableWedding(id, user);
   if (!parent) return fail("Không tìm thấy thiệp cưới.", 404);
 
   if (parent.plan !== "pro" && parent.plan !== "vip") {
@@ -113,7 +113,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
     const { data: inserted, error: insertError } = await client
       .from("weddings")
       .insert({
-        owner_id: user.id,
+        owner_id: parent.owner_id,
         slug: candidateSlug,
         template_id: parent.template_id,
         plan: "pro",
@@ -226,6 +226,48 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
         createdChild = updatedChild as WeddingRow;
       }
     }
+  }
+
+  // Sao chép toàn bộ sự kiện lễ cưới từ thiệp gốc sang thiệp thứ 2
+  const { data: parentEvents, error: eventsReadErr } = await client
+    .from("events")
+    .select("title, starts_at, lunar_date, venue_name, venue_address, map_embed_url, map_directions_url, position")
+    .eq("wedding_id", parent.id)
+    .order("position", { ascending: true });
+
+  if (eventsReadErr) throw eventsReadErr;
+  if (parentEvents && parentEvents.length > 0) {
+    const clonedEvents = parentEvents.map((ev) => ({
+      wedding_id: childId,
+      title: ev.title,
+      starts_at: ev.starts_at,
+      lunar_date: ev.lunar_date ?? null,
+      venue_name: ev.venue_name,
+      venue_address: ev.venue_address,
+      map_embed_url: ev.map_embed_url ?? null,
+      map_directions_url: ev.map_directions_url ?? null,
+      position: ev.position,
+    }));
+    const { error: eventsInsertErr } = await client.from("events").insert(clonedEvents);
+    if (eventsInsertErr) throw eventsInsertErr;
+  }
+
+  // Sao chép danh sách đồng quản lý (wedding_collaborators) để editor vừa tạo thiệp thứ 2 không bị văng 403/404
+  const { data: parentCollabs, error: collabReadErr } = await client
+    .from("wedding_collaborators")
+    .select("email, role, invited_by")
+    .eq("wedding_id", parent.id);
+
+  if (!collabReadErr && parentCollabs && parentCollabs.length > 0) {
+    const clonedCollabs = parentCollabs.map((c) => ({
+      wedding_id: childId,
+      email: c.email,
+      role: c.role,
+      invited_by: c.invited_by ?? parent.owner_id,
+    }));
+    await client
+      .from("wedding_collaborators")
+      .upsert(clonedCollabs, { onConflict: "wedding_id,email", ignoreDuplicates: true });
   }
 
   return json(

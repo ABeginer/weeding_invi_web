@@ -176,7 +176,7 @@ export function HeroSection() {
       .then((mod) => {
         if (!cancelled) setDemoData(mod.getDemoTemplateData(activeTemplate.id));
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
     };
@@ -215,7 +215,7 @@ export function HeroSection() {
             </h1>
 
             <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#6B655E] sm:text-base lg:mx-0 lg:text-lg">
-              Tạo thiệp trong 5 phút, tự động đổi xưng hô theo vai vế, xem ai đã mở thiệp qua Zalo và quản lý RSVP, bàn tiệc thông minh. Gói Standard 159.000đ tặng sẵn 2 thiệp riêng cho Nhà Trai &amp; Nhà Gái.
+              Tạo thiệp trong 5 phút, tự động đổi xưng hô theo vai vế, xem ai đã mở thiệp qua Zalo và quản lý khách tham dự, bàn tiệc thông minh. Gói Standard 159.000đ tặng sẵn 2 thiệp riêng cho Nhà Trai &amp; Nhà Gái.
             </p>
 
             {/* CTAs */}
@@ -271,13 +271,12 @@ export function HeroSection() {
                       />
                       <img
                         src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-                        alt={activeTemplate.name}
+                        alt={`Mẫu thiệp cưới online Inviwedd - ${activeTemplate.name}`}
                         loading="eager"
                         fetchPriority="high"
                         decoding="async"
-                        className={`h-full w-full object-cover object-center transition-opacity duration-200 ${
-                          isHeroLive && isHeroReady ? "pointer-events-none opacity-0" : "opacity-100"
-                        }`}
+                        className={`h-full w-full object-cover object-center transition-opacity duration-200 ${isHeroLive && isHeroReady ? "pointer-events-none opacity-0" : "opacity-100"
+                          }`}
                       />
                     </picture>
                     {isHeroLive && demoData && (

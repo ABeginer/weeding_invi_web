@@ -42,8 +42,9 @@ const TEXT_IVORY = "#EDE6DB";
 const SAGE_BTN = "#7D9D85";
 const SAGE_TEXT = "#0E2417";
 
-const SERIF = "var(--font-playfair), 'Cormorant Garamond', Georgia, serif";
-const BODY = "var(--font-lora), Georgia, serif";
+const SERIF = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 const DEFAULT_TIMELINE = [
@@ -286,8 +287,8 @@ function VuonkinhCover({
         {/* Couple Names (3 lines: Chú rể / & / Cô dâu) */}
         <div className="relative mt-3 sm:mt-4">
           <span
-            className="block text-xl font-normal tracking-wide sm:text-2xl lg:text-3xl"
-            style={{ color: TEXT_CREAM, fontFamily: SERIF }}
+            className="block text-xl font-normal tracking-normal sm:text-2xl lg:text-3xl"
+            style={{ color: TEXT_CREAM, fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
           >
             {data.couple.groomName}
           </span>
@@ -298,8 +299,8 @@ function VuonkinhCover({
             &amp;
           </span>
           <span
-            className="block text-xl font-normal tracking-wide sm:text-2xl lg:text-3xl"
-            style={{ color: TEXT_CREAM, fontFamily: SERIF }}
+            className="block text-xl font-normal tracking-normal sm:text-2xl lg:text-3xl"
+            style={{ color: TEXT_CREAM, fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
           >
             {data.couple.brideName}
           </span>
@@ -706,8 +707,8 @@ export default function VuonkinhXanhTemplate({
                 Thiệp mời tham dự lễ cưới
               </p>
               <h1
-                className="mt-3 text-3xl font-normal tracking-wide sm:text-4xl"
-                style={{ color: TEXT_CREAM, fontFamily: SERIF }}
+                className="mt-3 text-3xl font-normal tracking-normal sm:text-4xl"
+                style={{ color: TEXT_CREAM, fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {data.couple.groomName}
               </h1>
@@ -718,8 +719,8 @@ export default function VuonkinhXanhTemplate({
                 &amp;
               </p>
               <h1
-                className="text-3xl font-normal tracking-wide sm:text-4xl"
-                style={{ color: TEXT_CREAM, fontFamily: SERIF }}
+                className="text-3xl font-normal tracking-normal sm:text-4xl"
+                style={{ color: TEXT_CREAM, fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {data.couple.brideName}
               </h1>
@@ -1280,8 +1281,8 @@ export default function VuonkinhXanhTemplate({
             />
           </div>
           <p
-            className="mt-3 text-lg font-normal tracking-wide text-[#FAF6F0]"
-            style={{ fontFamily: SERIF }}
+            className="mt-3 text-lg font-normal tracking-normal text-[#FAF6F0]"
+            style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
           >
             {data.couple.groomName} &amp; {data.couple.brideName}
           </p>

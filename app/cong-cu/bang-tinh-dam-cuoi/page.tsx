@@ -4,11 +4,11 @@ import { JsonLd } from "@/components/tools/JsonLd";
 import { ToolFaqSection } from "@/components/tools/ToolFaqSection";
 import { ToolsPageShell } from "@/components/tools/ToolsPageShell";
 import { WeddingCalcClient } from "@/components/tools/WeddingCalcClient";
-import { SITE_LINKS, toAbsoluteSiteUrl } from "@/config/site";
+import { SITE_LINKS, SITE_NAME, toAbsoluteSiteUrl } from "@/config/site";
 import { WEDDING_CALC_COPY } from "@/config/tools-copy";
 
 const canonicalUrl = toAbsoluteSiteUrl(SITE_LINKS.toolWeddingCalc);
-const ogImageUrl = toAbsoluteSiteUrl("/templates/bach-lan-lua-nga/cover.webp");
+const ogImageUrl = toAbsoluteSiteUrl("/images/og-cover.png");
 
 export const dynamic = "force-static";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     canonical: canonicalUrl,
   },
   openGraph: {
-    title: WEDDING_CALC_COPY.seo.title,
+    title: `${WEDDING_CALC_COPY.seo.title} | ${SITE_NAME}`,
     description: WEDDING_CALC_COPY.seo.description,
     type: "website",
     locale: "vi_VN",
@@ -27,15 +27,15 @@ export const metadata: Metadata = {
     images: [
       {
         url: ogImageUrl,
-        width: 600,
-        height: 800,
+        width: 1200,
+        height: 630,
         alt: WEDDING_CALC_COPY.seo.ogAlt,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: WEDDING_CALC_COPY.seo.title,
+    title: `${WEDDING_CALC_COPY.seo.title} | ${SITE_NAME}`,
     description: WEDDING_CALC_COPY.seo.description,
     images: [ogImageUrl],
   },
@@ -49,9 +49,10 @@ export default function WeddingBudgetCalculatorPage() {
       name: WEDDING_CALC_COPY.h1,
       description: WEDDING_CALC_COPY.seo.description,
       url: canonicalUrl,
-      inLanguage: "vi",
+      inLanguage: "vi-VN",
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Web",
+      publisher: { "@id": `${toAbsoluteSiteUrl("/")}#organization` },
       offers: {
         "@type": "Offer",
         price: "0",

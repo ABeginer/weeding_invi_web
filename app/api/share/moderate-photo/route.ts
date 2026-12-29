@@ -4,7 +4,7 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/supabase";
 import { isWeddingSuspendedRow } from "@/lib/server/weddings";
 import { readShareCookieFromRequest, verifyShareCookieValue } from "@/lib/share-pin";
-import { normalizeWeddingContent } from "@/lib/wedding-data";
+import { normalizeWeddingContent, resolveShareFeatures } from "@/lib/wedding-data";
 import { validateWeddingSlug } from "@/lib/wedding-slug";
 
 export const POST = route(async (req: Request) => {
@@ -51,6 +51,7 @@ export const POST = route(async (req: Request) => {
 
   // Kiểm tra quyền: Cookie mã PIN hợp lệ (khi đang bật và khớp PIN hiện tại) HOẶC chủ sở hữu đã đăng nhập Auth0
   let isAuthorized = false;
+  let isOwner = false;
 
   const shareCookie = readShareCookieFromRequest(req, slug);
 
@@ -65,11 +66,16 @@ export const POST = route(async (req: Request) => {
     const user = await getUser(req);
     if (user && user.id === wedding.owner_id) {
       isAuthorized = true;
+      isOwner = true;
     }
   }
 
   if (!isAuthorized) {
     return fail("Bạn không có quyền thực hiện thao tác này.", 401);
+  }
+
+  if (!isOwner && !resolveShareFeatures(content.shareFeatures).photoWall) {
+    return fail("Chủ tiệc đã tắt tính năng duyệt ảnh Photo Wall cho trợ lý.", 403);
   }
 
   // Xác minh ảnh tồn tại và thuộc về thiệp cưới này (SEC-07)

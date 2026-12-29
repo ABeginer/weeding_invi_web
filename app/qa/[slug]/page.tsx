@@ -72,6 +72,7 @@ export default async function QaTestRunnerPage({ params, searchParams }: PagePro
         hiddenSections: parsed.hiddenSections ?? baseData.hiddenSections,
         sectionOrder: parsed.sectionOrder ?? baseData.sectionOrder,
         dressCode: parsed.dressCode ?? baseData.dressCode,
+        hideDressCode: parsed.hideDressCode ?? baseData.hideDressCode,
         plan: parsed.plan ?? baseData.plan,
         hostFirst: parsed.hostFirst ?? baseData.hostFirst,
         hideCouplePhotos: parsed.hideCouplePhotos ?? baseData.hideCouplePhotos,

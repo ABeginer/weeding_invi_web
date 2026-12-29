@@ -6,6 +6,7 @@ import { LandingFooter } from "@/components/landing/footer";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { ToolsPreviewSection } from "@/components/landing/tools-preview";
 import { LANDING_COPY } from "@/config/landing";
+import { PRICING_TIERS, TOTAL_TEMPLATE_COUNT } from "@/config/pricing";
 import {
   resolveAppBaseUrl,
   SITE_CONFIG,
@@ -14,6 +15,7 @@ import {
   toAbsoluteSiteUrl,
   ZALO_SUPPORT_URL,
 } from "@/config/site";
+import { LEGAL_INFO } from "@/lib/legal-config";
 
 // Trang chủ là static; trạng thái đăng nhập được đọc phía client (/auth/profile)
 // để không phải render lại toàn trang theo session.
@@ -75,7 +77,25 @@ export default function HomePage() {
         url: siteUrl,
         logo: toAbsoluteSiteUrl("/icon.png"),
         description: LANDING_COPY.seo.description,
+        email: SUPPORT_EMAIL,
         areaServed: "VN",
+        founder: {
+          "@type": "Person",
+          name: LEGAL_INFO.ownerName,
+        },
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: LEGAL_INFO.address,
+          addressCountry: "VN",
+        },
+        knowsAbout: [
+          "Thiệp cưới online",
+          "Thiệp cưới điện tử",
+          "Xác nhận tham dự RSVP",
+          "Mừng cưới VietQR",
+          "Check-in QR tiệc cưới",
+          "Màn hình LED sảnh tiệc",
+        ],
         contactPoint: {
           "@type": "ContactPoint",
           telephone: "+84902955594",
@@ -98,21 +118,65 @@ export default function HomePage() {
       },
       {
         "@type": "WebApplication",
+        "@id": `${siteUrl}/#webapp`,
         name: SITE_NAME,
         applicationCategory: "LifestyleApplication",
         operatingSystem: "All",
+        browserRequirements: "Trình duyệt web hiện đại (Safari, Chrome, Edge, Firefox)",
+        inLanguage: "vi-VN",
         url: siteUrl,
+        screenshot: toAbsoluteSiteUrl("/images/og-cover.png"),
         description: LANDING_COPY.seo.description,
+        featureList: [
+          `${TOTAL_TEMPLATE_COUNT}+ mẫu thiệp cưới online chuẩn lễ nghĩa Việt Nam`,
+          "Cá nhân hóa tên và xưng hô từng khách gửi qua Zalo",
+          "Tặng sẵn 2 thiệp riêng cho Nhà Trai và Nhà Gái (Gói Standard)",
+          "Xác nhận tham dự (RSVP) thời gian thực & xuất Excel tiếng Việt",
+          "Mừng cưới VietQR, nhạc nền MP3 riêng & Album ảnh QR cho khách",
+          "Vé mời số bàn, check-in QR & trình chiếu ảnh trực tiếp lên màn hình LED (Gói Pro)",
+        ],
         publisher: {
           "@id": organizationId,
         },
-        offers: {
-          "@type": "AggregateOffer",
+        offers: PRICING_TIERS.filter((tier) => !tier.hidden).map((tier) => ({
+          "@type": "Offer",
+          name: tier.name,
+          description: tier.tagline,
+          price: tier.id === "free" ? "0" : tier.id === "pro" ? "159000" : "399000",
           priceCurrency: "VND",
-          lowPrice: "0",
-          highPrice: "399000",
-          offerCount: "3",
-        },
+          availability: "https://schema.org/InStock",
+          url: `${siteUrl}/bang-gia`,
+        })),
+      },
+      {
+        "@type": "HowTo",
+        name: "Cách tạo thiệp cưới online trên Inviwedd trong 3 bước",
+        description:
+          "Tạo thiệp cưới điện tử cá nhân hóa tên từng khách gửi qua Zalo và theo dõi xác nhận tham dự trực tuyến.",
+        inLanguage: "vi-VN",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Chọn mẫu thiệp cưới",
+            text: "Lựa chọn thiết kế yêu thích trong bộ sưu tập hoặc tự do tinh chỉnh bằng công cụ thiết kế chuyên nghiệp.",
+            url: toAbsoluteSiteUrl("/thiep-cuoi"),
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Nhập danh sách khách",
+            text: "Tải danh sách khách mời qua Excel hoặc thêm nhanh từng người; hệ thống tự động gán đúng xưng hô lễ phép.",
+            url: toAbsoluteSiteUrl("/tao-thiep"),
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Gửi link riêng qua Zalo",
+            text: "Sao chép lời mời đã soạn sẵn kèm link riêng cho từng khách và theo dõi phản hồi tham dự theo thời gian thực.",
+            url: toAbsoluteSiteUrl("/cong-cu/tao-loi-moi-zalo"),
+          },
+        ],
       },
       {
         "@type": "FAQPage",

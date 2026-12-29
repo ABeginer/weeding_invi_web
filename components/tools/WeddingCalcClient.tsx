@@ -725,11 +725,11 @@ export function WeddingCalcClient() {
             eyebrow="TRÁNH DƯ BÀN TIỆC"
             title={
               result.canCalculate && result.tablesWithReserve > 0
-                ? `Dự kiến khoảng ${result.tablesWithReserve} mâm tiệc? Hãy chốt danh sách khách chuẩn xác bằng RSVP online.`
+                ? `Dự kiến khoảng ${result.tablesWithReserve} mâm tiệc? Hãy chốt danh sách khách chuẩn xác bằng xác nhận tham dự trực tuyến.`
                 : "Chốt danh sách khách chuẩn xác, không lo dư bàn tiệc"
             }
             description="Tính mâm chuẩn là một chuyện, nhưng khách đến thực tế mới quyết định chi phí. Tạo thiệp online để khách bấm xác nhận đi 1 hay 2 người, hệ thống tự động cộng dồn bàn tiệc cho bạn."
-            buttonText="Tạo thiệp & Quản lý RSVP miễn phí →"
+            buttonText="Tạo thiệp & Quản lý khách mời miễn phí →"
             buttonHref="/tao-thiep"
           />
         </div>

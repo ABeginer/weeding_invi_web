@@ -30,7 +30,7 @@ const INFO_POPOVER_TEXTS = {
   videoExport:
     "Xuất ngay video thiệp cưới tỷ lệ dọc 9:16 có sẵn ảnh cưới, ngày giờ lễ và nhạc nền để đăng Story Facebook, TikTok hoặc gửi Zalo.",
   collaborators:
-    "Mời thêm tối đa 3 email (cô dâu, chú rể, người thân) cùng chỉnh sửa nội dung, cập nhật danh sách khách mời và theo dõi RSVP.",
+    "Mời thêm tối đa 3 email (cô dâu, chú rể, người thân) cùng chỉnh sửa nội dung, cập nhật danh sách khách mời và theo dõi phản hồi tham dự.",
   excel:
     "Tải toàn bộ danh sách xác nhận tham dự & thực đơn mặn/chay ra file Excel chuẩn tiếng Việt chỉ với 1 chạm.",
   secondWedding:
@@ -50,7 +50,6 @@ export function PricingTable({
   const router = useRouter();
   const copy = LANDING_COPY.pricing;
   const [mobileTier, setMobileTier] = React.useState<"free" | "pro" | "vip">("pro");
-  const [showCompareMatrix, setShowCompareMatrix] = React.useState(false);
 
   const handleChoosePaidPlan = (plan: "pro" | "vip") => {
     if (!isAuthenticated) {
@@ -274,9 +273,9 @@ export function PricingTable({
                 <li className="flex items-start gap-2.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7A1C24]" />
                   <div className="flex items-center gap-1.5">
-                    <span>Upload nhạc nền riêng &amp; Chuyện chúng mình</span>
+                    <span>Tải nhạc nền riêng &amp; Chuyện chúng mình</span>
                     <FeatureInfoPopover
-                      title="Upload nhạc nền riêng"
+                      title="Tải nhạc nền riêng"
                       content={INFO_POPOVER_TEXTS.music}
                       variant="light"
                     />
@@ -332,7 +331,7 @@ export function PricingTable({
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7A1C24]" />
-                  <span>Lưu trữ 2 năm (+30 ngày ân hạn) · Xóa hoàn toàn watermark</span>
+                  <span>Lưu trữ 2 năm (+30 ngày ân hạn) · Ẩn hoàn toàn logo Inviwedd</span>
                 </li>
               </ul>
             </div>
@@ -436,7 +435,7 @@ export function PricingTable({
                 <li className="flex items-start gap-2.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B89B72]" />
                   <span>
-                    Xuất file in bảng QR để bàn (A5/A6) &amp; Tải trọn bộ ảnh (.ZIP)
+                    Xuất file in bảng QR để bàn (A5/A6) &amp; Tải trọn bộ ảnh kỷ niệm
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -456,40 +455,30 @@ export function PricingTable({
           </article>
         </div>
 
-        {/* Bảng so sánh chi tiết 3 gói (có thể mở rộng) */}
-        <div className="mt-8 text-center">
-          <button
-            type="button"
-            onClick={() => setShowCompareMatrix((v) => !v)}
-            aria-expanded={showCompareMatrix}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-5 py-2 text-xs font-semibold text-[#1F1D1A] shadow-2xs transition hover:border-[#7A1C24]/40 hover:text-[#7A1C24]"
-          >
-            <span>
-              {showCompareMatrix
-                ? "Ẩn bảng so sánh chi tiết"
-                : "So sánh chi tiết 3 gói (Miễn phí · Standard · Pro)"}
-            </span>
+        {/* Bảng so sánh chi tiết 3 gói — render sẵn trong SSR HTML qua <details> để bot AI & Google trích xuất trực tiếp */}
+        <details className="group mt-8">
+          <summary className="mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full border border-[#E8E2D9] bg-white px-5 py-2 text-xs font-semibold text-[#1F1D1A] shadow-2xs transition hover:border-[#7A1C24]/40 hover:text-[#7A1C24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A1C24] [&::-webkit-details-marker]:hidden">
+            <span>So sánh chi tiết 3 gói (Miễn phí · Standard · Pro)</span>
             <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform ${showCompareMatrix ? "rotate-180" : ""}`}
+              className="h-3.5 w-3.5 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
               aria-hidden="true"
             />
-          </button>
-          <p className="mt-2 text-[11px] text-[#6B655E]">
+          </summary>
+
+          <p className="mt-2 text-center text-[11px] text-[#6B655E]">
             Mẹo: Bạn có thể chọn mẫu Standard để <strong>dùng thử 5 ngày miễn phí</strong> (tối đa 10 khách mời &amp; 50 lượt xem link chung) trước khi quyết định nâng cấp.
           </p>
-        </div>
 
-        {showCompareMatrix && (
           <div className="mt-4 overflow-x-auto rounded-2xl border border-[#E8E2D9] bg-white shadow-2xs">
             <table className="w-full min-w-[560px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E8E2D9] bg-[#FAF8F5] text-[11px] font-semibold uppercase tracking-wide text-[#6B655E]">
                   <th className="px-4 py-3">Quyền lợi</th>
-                  <th className="px-4 py-3 text-center">Miễn phí</th>
+                  <th className="px-4 py-3 text-center">Miễn phí (0đ)</th>
                   <th className="bg-[#FDF6F6] px-4 py-3 text-center text-[#7A1C24]">
-                    Standard (159k)
+                    Standard (159.000đ)
                   </th>
-                  <th className="px-4 py-3 text-center">Pro (399k)</th>
+                  <th className="px-4 py-3 text-center">Pro (399.000đ)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E8E2D9]/70">
@@ -530,7 +519,7 @@ export function PricingTable({
               </tbody>
             </table>
           </div>
-        )}
+        </details>
 
         {/* Banner ngang Editorial — Dịch vụ Thiết kế riêng (Thuần Việt) */}
         <div className="mt-10 rounded-2xl border border-[#E5DDD5] bg-[#FAF7F2] p-6 sm:p-8 shadow-2xs">

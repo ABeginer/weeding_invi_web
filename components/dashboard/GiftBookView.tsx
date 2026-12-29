@@ -49,7 +49,7 @@ const METHOD_LABELS: Record<GiftMethod, string> = {
   other: "Khác",
 };
 
-const MAX_GIFT_AMOUNT = 100_000_000_000; // 100 tỷ VNĐ
+const MAX_GIFT_AMOUNT = 1_000_000_000; // 1 tỷ VNĐ (khớp giới hạn DB gifts.amount)
 
 function formatDots(value: number): string {
   if (value === 0) return "0";
@@ -464,7 +464,7 @@ export function GiftBookView() {
                 id="wedding-picker"
                 value={selectedWeddingId ?? ""}
                 onChange={(e) => setSelectedWeddingId(e.target.value)}
-                className="h-9 rounded-lg border border-border bg-surface px-3 text-xs text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                className="h-10 rounded-lg border border-border bg-surface px-3 text-base text-fg focus:outline-none focus:ring-2 focus:ring-accent lg:h-9 lg:text-xs"
               >
                 {weddings.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -654,7 +654,7 @@ export function GiftBookView() {
               value={giftSearch}
               onChange={(e) => setGiftSearch(e.target.value)}
               placeholder="Tìm tên người mừng, ghi chú..."
-              className="h-10 w-full rounded-xl border border-border bg-bg pr-10 pl-9 text-base text-fg placeholder:text-fg-muted outline-none focus:border-accent sm:h-9 sm:text-xs"
+              className="h-10 w-full rounded-xl border border-border bg-bg pr-10 pl-9 text-base text-fg placeholder:text-fg-muted outline-none focus:border-accent lg:h-9 lg:text-xs"
             />
             {giftSearch && (
               <button
@@ -926,7 +926,7 @@ export function GiftBookView() {
                 value={form.guestId ?? ""}
                 onChange={handleGuestSelect}
                 disabled={submitting}
-                className="h-10 w-full rounded-xl border border-border bg-bg px-3 text-xs text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+                className="h-10 w-full rounded-xl border border-border bg-bg px-3 text-base text-fg focus:outline-none focus:ring-2 focus:ring-accent lg:text-xs"
               >
                 <option value="">-- Nhập tên tự do hoặc chọn từ danh sách --</option>
                 {guests.map((g) => (
@@ -962,7 +962,7 @@ export function GiftBookView() {
                 value={form.amountStr}
                 onChange={handleAmountChange}
                 placeholder="500.000"
-                className="h-10 w-full rounded-xl border border-border bg-bg pr-10 pl-3.5 text-sm tabular-nums text-fg placeholder:text-fg-muted/70 focus:outline-none focus:ring-2 focus:ring-accent"
+                className="h-10 w-full rounded-xl border border-border bg-bg pr-10 pl-3.5 text-base tabular-nums text-fg placeholder:text-fg-muted/70 focus:outline-none focus:ring-2 focus:ring-accent lg:text-sm"
               />
               <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-fg-muted">
                 đ

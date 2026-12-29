@@ -1226,6 +1226,7 @@ export function CuuLongHyYenTemplate({
 
                       {/* Nút chỉ đường Google Maps */}
                       <div className="mt-4 flex justify-center">
+                        {directionsUrl && (
                         <a
                           href={directionsUrl}
                           target="_blank"
@@ -1236,6 +1237,7 @@ export function CuuLongHyYenTemplate({
                           <span>CHỈ ĐƯỜNG TRÊN GOOGLE MAPS</span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
+                        )}
                       </div>
                     </div>
                   );

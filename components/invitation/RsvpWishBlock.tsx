@@ -56,8 +56,13 @@ export function RsvpWishBlock({
       : mealMode === "veg"
         ? [{ value: "veg" as const, label: "Chay" }]
         : [{ value: "meat" as const, label: "Mặn" }];
-  const isPublicMode = !isReadOnlyPreview && mode === "public";
-  const isNameLocked = !isPublicMode && !isReadOnlyPreview && Boolean(guestName && guestName.trim().length > 0);
+  const isPublicRsvpEnabled = data.allowPublicRsvp === true && data.plan !== "free";
+  const isPublicMode = !isReadOnlyPreview && mode === "public" && !isPublicRsvpEnabled;
+  const isNameLocked =
+    mode !== "public" &&
+    !isPublicMode &&
+    !isReadOnlyPreview &&
+    Boolean(guestName && guestName.trim().length > 0);
   const effectiveWeddingSlug = weddingSlug ?? data.weddingSlug;
 
   const [status, setStatus] = React.useState<GuestStatus>(initialStatus);

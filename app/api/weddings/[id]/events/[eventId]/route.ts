@@ -1,14 +1,14 @@
 import { authRoute, fail, json, readBody, UUID_RE } from "@/lib/server/http";
 import { toEvent, type EventRow } from "@/lib/server/mappers";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
 import { weddingEventInputSchema } from "@/lib/wedding-types";
 
 type Ctx = { params: Promise<{ id: string; eventId: string }> };
 
 export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   const { id, eventId } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!UUID_RE.test(eventId)) return fail("Không tìm thấy lễ.", 404);
 
@@ -57,7 +57,7 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
 
 export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id, eventId } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!UUID_RE.test(eventId)) return fail("Không tìm thấy lễ.", 404);
 

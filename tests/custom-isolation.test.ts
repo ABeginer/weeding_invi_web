@@ -40,7 +40,7 @@ describe("Prompt 05 — Exclusive Custom Template Isolation & CustomTheme Saniti
 
     assert.match(mauPageSrc, /!t\.isPrivate/);
     assert.match(mauPageSrc, /tpl\.isPrivate/);
-    assert.match(sitemapSrc, /!tpl\.isPrivate/);
+    assert.equal(sitemapSrc.includes("/mau/"), false);
     assert.match(registrySrc, /filterPublicTemplates/);
     assert.match(createWeddingSrc, /meta\.isPrivate/);
     assert.match(patchContentSrc, /delete mergedContent\.customTheme/);

@@ -8,7 +8,7 @@ import {
 } from "@/lib/server/storage";
 import { safeDeleteUnreferencedStorageKeys } from "@/lib/server/storage-cleanup";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
 import { getWeddingTrialState } from "@/lib/server/trial";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 import { MUSIC_MAX_BYTES } from "@/config/plans";
@@ -27,7 +27,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   if (!limited.ok) return tooManyRequests(limited);
 
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (getWeddingTrialState(wedding).effectivePlan === "free") {
     return fail("Nâng cấp lên Standard để tải file nhạc riêng.", 403);
@@ -93,7 +93,6 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
     .from("weddings")
     .update({ content: nextContent, updated_at: new Date().toISOString() })
     .eq("id", wedding.id)
-    .eq("owner_id", user.id)
     .select("*")
     .maybeSingle();
 

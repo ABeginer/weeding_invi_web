@@ -1,84 +1,21 @@
-import { authRoute, fail, json, readBody, text, UUID_RE } from "@/lib/server/http";
+import { authRoute, fail, json, readBody, UUID_RE } from "@/lib/server/http";
 import { toGuest, type GuestRow } from "@/lib/server/mappers";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
+import { parseManualGuestPatch } from "@/lib/guest-patch";
 
 type Ctx = { params: Promise<{ id: string; guestId: string }> };
 
 export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   const { id, guestId } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!UUID_RE.test(guestId)) return fail("Không tìm thấy khách mời.", 404);
 
   const body = await readBody(req);
-  const patch: Record<string, unknown> = {};
-
-  if (body?.name !== undefined) {
-    const name = text(body.name, 100);
-    if (!name) return fail("Tên không hợp lệ (tối đa 100 ký tự).");
-    patch.name = name;
-  }
-
-  if (body?.relationshipGroup !== undefined) {
-    const value = body.relationshipGroup;
-    if (
-      value !== null &&
-      value !== "elder" &&
-      value !== "peer_formal" &&
-      value !== "close_friend" &&
-      value !== "family"
-    ) {
-      return fail("Nhóm vai vế không hợp lệ.");
-    }
-    patch.relationship_group = value;
-  }
-
-  if (body?.customPronounHost !== undefined) {
-    patch.custom_pronoun_host = text(body.customPronounHost, 60);
-  }
-  if (body?.customPronounGuest !== undefined) {
-    patch.custom_pronoun_guest = text(body.customPronounGuest, 60);
-  }
-  if (body?.tableNumber !== undefined) {
-    const rawTable = text(body.tableNumber, 40);
-    if (rawTable !== null && wedding.plan !== "vip") {
-      return fail("Tính năng xếp bàn và thẻ check-in chỉ khả dụng trên gói Pro.", 403);
-    }
-    patch.table_number = rawTable;
-  }
-  if (body?.dietaryPreference !== undefined) {
-    const value = body.dietaryPreference;
-    if (value !== null && value !== "standard" && value !== "vegetarian") {
-      return fail("Chế độ ăn không hợp lệ.");
-    }
-    patch.dietary_preference = value;
-    patch.diet = value === "vegetarian" ? "veg" : value === "standard" ? "meat" : null;
-  }
-  if (typeof body?.isSent === "boolean") {
-    patch.is_sent = body.isSent;
-    patch.sent_at = body.isSent ? new Date().toISOString() : null;
-  }
-  if (body?.side !== undefined) {
-    const value = body.side;
-    if (value !== null && value !== "groom" && value !== "bride" && value !== "both") {
-      return fail("Bên mời không hợp lệ.");
-    }
-    patch.side = value;
-  }
-  if (body?.groupLabel !== undefined) {
-    patch.group_label = text(body.groupLabel, 60);
-  }
-  if (body?.phone !== undefined) {
-    patch.phone = text(body.phone, 30);
-  }
-  if (body?.note !== undefined) {
-    patch.note = text(body.note, 300);
-  }
-
-  if (Object.keys(patch).length === 0) {
-    return fail("Không có trường nào cần cập nhật.");
-  }
+  const parsed = parseManualGuestPatch(body, wedding.plan);
+  if (!parsed.ok) return fail(parsed.error, parsed.status);
+  const { patch } = parsed;
 
   const { data, error } = await db()
     .from("guests")
@@ -128,7 +65,7 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
 
 export const DELETE = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id, guestId } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!UUID_RE.test(guestId)) return fail("Không tìm thấy khách mời.", 404);
 

@@ -9,7 +9,7 @@ import { SITE_LINKS, SITE_NAME, toAbsoluteSiteUrl } from "@/config/site";
 import { WEDDING_QUIZ_COPY } from "@/config/tools-copy";
 
 const canonicalUrl = toAbsoluteSiteUrl(SITE_LINKS.toolWeddingQuiz);
-const ogImageUrl = toAbsoluteSiteUrl("/templates/vuon-o-liu/cover.webp");
+const ogImageUrl = toAbsoluteSiteUrl("/images/og-cover.png");
 
 export const dynamic = "force-static";
 

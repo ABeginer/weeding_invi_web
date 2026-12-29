@@ -7,8 +7,16 @@ import {
   type PhotoRow,
   type WeddingRow,
 } from "./mappers";
+import { resolveOpsRole } from "./ops";
 import { db } from "./supabase";
 import type { WeddingEvent, WeddingPhoto } from "../types";
+import {
+  canWriteWedding,
+  resolveWeddingAccessLevel,
+  type WeddingAccessLevel,
+} from "../wedding-access";
+
+export { canWriteWedding, resolveWeddingAccessLevel, type WeddingAccessLevel };
 
 export async function ensureUserRecord(user: AuthUser): Promise<void> {
   const { error } = await db()
@@ -17,8 +25,6 @@ export async function ensureUserRecord(user: AuthUser): Promise<void> {
 
   if (error) throw error;
 }
-
-export type WeddingAccessLevel = "owner" | "editor" | "viewer";
 
 export async function getWeddingAccess(
   weddingId: string,
@@ -42,7 +48,7 @@ export async function getWeddingAccess(
     return { wedding, access: "owner" };
   }
 
-  // Chỉ cấp quyền đồng quản lý khi email đã xác minh (fail-closed)
+  // Chỉ cấp quyền đồng quản lý hoặc ops staff khi email đã xác minh (fail-closed)
   const cleanEmail = userEmail?.trim().toLowerCase();
   if (cleanEmail && emailVerified === true) {
     const { data: collab, error: collabError } = await client
@@ -52,9 +58,21 @@ export async function getWeddingAccess(
       .eq("email", cleanEmail)
       .maybeSingle();
 
-    if (!collabError && collab) {
-      const role = collab.role === "editor" ? "editor" : "viewer";
-      return { wedding, access: role };
+    const collabRole = !collabError && collab ? String(collab.role ?? "") : null;
+    if (collabRole === "editor" || collabRole === "viewer") {
+      return { wedding, access: collabRole };
+    }
+
+    const opsRole = await resolveOpsRole(cleanEmail).catch(() => null);
+    const resolved = resolveWeddingAccessLevel({
+      weddingOwnerId: wedding.owner_id,
+      userId: ownerId,
+      emailVerified,
+      collaboratorRole: collabRole,
+      opsRole,
+    });
+    if (resolved) {
+      return { wedding, access: resolved };
     }
   }
 
@@ -74,8 +92,28 @@ export async function getOwnedWedding(
     options?.emailVerified,
   );
   if (!result) return null;
-  if (options?.requireEditor && result.access === "viewer") return null;
+  if (options?.requireEditor && !canWriteWedding(result.access)) return null;
   return result.wedding;
+}
+
+export async function getEditableWedding(
+  weddingId: string,
+  user: Pick<AuthUser, "id" | "email" | "emailVerified">,
+): Promise<WeddingRow | null> {
+  return getOwnedWedding(weddingId, user.id, user.email, {
+    emailVerified: user.emailVerified,
+    requireEditor: true,
+  });
+}
+
+export async function getReadableWedding(
+  weddingId: string,
+  user: Pick<AuthUser, "id" | "email" | "emailVerified">,
+): Promise<WeddingRow | null> {
+  return getOwnedWedding(weddingId, user.id, user.email, {
+    emailVerified: user.emailVerified,
+    requireEditor: false,
+  });
 }
 
 export async function listCollaboratorWeddingIds(

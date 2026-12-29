@@ -7,7 +7,7 @@ import { SITE_LINKS, SITE_NAME, toAbsoluteSiteUrl } from "@/config/site";
 import { TOOLS_HUB_COPY } from "@/config/tools-copy";
 
 const canonicalUrl = toAbsoluteSiteUrl(SITE_LINKS.tools);
-const ogImageUrl = toAbsoluteSiteUrl("/templates/vuon-o-liu/cover.webp");
+const ogImageUrl = toAbsoluteSiteUrl("/images/og-cover.png");
 
 export const dynamic = "force-static";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     canonical: canonicalUrl,
   },
   openGraph: {
-    title: TOOLS_HUB_COPY.seo.title,
+    title: `${TOOLS_HUB_COPY.seo.title} | ${SITE_NAME}`,
     description: TOOLS_HUB_COPY.seo.description,
     type: "website",
     locale: "vi_VN",
@@ -26,15 +26,15 @@ export const metadata: Metadata = {
     images: [
       {
         url: ogImageUrl,
-        width: 600,
-        height: 800,
+        width: 1200,
+        height: 630,
         alt: TOOLS_HUB_COPY.seo.ogAlt,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: TOOLS_HUB_COPY.seo.title,
+    title: `${TOOLS_HUB_COPY.seo.title} | ${SITE_NAME}`,
     description: TOOLS_HUB_COPY.seo.description,
     images: [ogImageUrl],
   },
@@ -53,9 +53,10 @@ export default function ToolsHubPage() {
       name: TOOLS_HUB_COPY.title,
       description: TOOLS_HUB_COPY.seo.description,
       url: canonicalUrl,
-      inLanguage: "vi",
+      inLanguage: "vi-VN",
       isPartOf: {
         "@type": "WebSite",
+        "@id": `${toAbsoluteSiteUrl("/")}#website`,
         name: SITE_NAME,
         url: toAbsoluteSiteUrl("/"),
       },

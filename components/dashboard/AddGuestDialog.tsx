@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { ChevronDown } from "lucide-react";
 import { ApiError, createGuest, setGuestEvents } from "@/lib/api";
 import type { Guest, WeddingEvent } from "@/lib/types";
 import { cn, formatWeddingDateParts } from "@/lib/utils";
@@ -37,6 +38,9 @@ export function AddGuestDialog({
   const { showToast } = useToast();
   const [name, setName] = React.useState("");
   const [selectedRole, setSelectedRole] = React.useState<string | null>(null);
+  const [customPronounHost, setCustomPronounHost] = React.useState("");
+  const [customPronounGuest, setCustomPronounGuest] = React.useState("");
+  const [showCustomPronouns, setShowCustomPronouns] = React.useState(false);
   const [side, setSide] = React.useState<"groom" | "bride" | "both" | null>(null);
   const [phone, setPhone] = React.useState("");
   const [dietary, setDietary] = React.useState<"standard" | "vegetarian">("standard");
@@ -49,6 +53,9 @@ export function AddGuestDialog({
     if (open) {
       setName("");
       setSelectedRole(null);
+      setCustomPronounHost("");
+      setCustomPronounGuest("");
+      setShowCustomPronouns(false);
       setSide(null);
       setPhone("");
       setDietary("standard");
@@ -97,6 +104,8 @@ export function AddGuestDialog({
         name: trimmedName,
         relationshipGroup,
         groupLabel,
+        customPronounHost: customPronounHost.trim() || null,
+        customPronounGuest: customPronounGuest.trim() || null,
         side,
         phone: trimmedPhone,
         tableNumber: trimmedTable,
@@ -139,8 +148,23 @@ export function AddGuestDialog({
       title="Thêm khách mời"
       description="Hệ thống sẽ tự tạo một link thiệp mang tên riêng cho khách mời này."
       className="max-w-md sm:max-w-lg"
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={submitting}>
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            form="add-guest-form"
+            variant="primary"
+            loading={submitting}
+          >
+            Thêm khách
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form id="add-guest-form" onSubmit={handleSubmit} className="space-y-4">
         <Input
           label="Tên hiển thị trên thiệp *"
           placeholder="Ví dụ: Anh Minh & Chị Hoa"
@@ -175,6 +199,39 @@ export function AddGuestDialog({
                 </button>
               );
             })}
+          </div>
+          <div className="mt-2.5 rounded-xl border border-[#E8E2D9] bg-[#FAF8F5]/70 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setShowCustomPronouns((v) => !v)}
+              className="flex w-full cursor-pointer items-center justify-between text-xs font-medium text-[#1F1D1A]"
+            >
+              <span>Tùy chỉnh đại từ xưng hô riêng (tùy chọn)</span>
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 text-[#6B655E] transition-transform",
+                  showCustomPronouns && "rotate-180",
+                )}
+              />
+            </button>
+            {showCustomPronouns && (
+              <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <Input
+                  label="Cách tự xưng (VD: con, cháu, tụi mình)"
+                  value={customPronounHost}
+                  onChange={(e) => setCustomPronounHost(e.target.value)}
+                  placeholder="Để trống để dùng tự động"
+                  maxLength={32}
+                />
+                <Input
+                  label="Cách gọi khách (VD: cô chú, cậu, anh chị)"
+                  value={customPronounGuest}
+                  onChange={(e) => setCustomPronounGuest(e.target.value)}
+                  placeholder="Để trống để dùng tự động"
+                  maxLength={32}
+                />
+              </div>
+            )}
           </div>
         </div>
 
@@ -330,15 +387,6 @@ export function AddGuestDialog({
             </p>
           </div>
         )}
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose} disabled={submitting}>
-            Hủy
-          </Button>
-          <Button type="submit" variant="primary" loading={submitting}>
-            Thêm khách
-          </Button>
-        </div>
       </form>
     </Dialog>
   );

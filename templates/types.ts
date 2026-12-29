@@ -70,7 +70,22 @@ export type BaseTemplateId =
   | "anh-sang-thanh-duong"
   | "thien-thanh-hoa-hue"
   | "am-ap-nguyen-duong"
-  | "thanh-an-tinh-khoi";
+  | "thanh-an-tinh-khoi"
+  | "bao-hy-co-dien"
+  | "chateau-jardin-ivory"
+  | "hoai-niem-song-hy"
+  | "hy-su-nha-meo"
+  | "meo-cam-ruoc-dau"
+  | "noc-nha-munchkin"
+  | "meo-muop-xom-nho"
+  | "nga-xanh-va-ragdoll"
+  | "bengal-va-tai-cup"
+  | "vuon-chanh-amalfi"
+  | "co-do-co-phuc"
+  | "vuon-tra-anh-dao"
+  | "hop-dong-tron-doi"
+  | "wedding-init"
+  | "thiep-hong-tulip";
 
 export type TemplateId =
   | BaseTemplateId
@@ -89,7 +104,8 @@ export type TemplateCategory =
   | "scrapbook"
   | "editorial-print"
   | "minimal-typo"
-  | "catholic";
+  | "catholic"
+  | "cute-cat";
 export type TemplateColorGroup =
   | "red"
   | "pink"

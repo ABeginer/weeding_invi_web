@@ -24,6 +24,14 @@ worker-configuration.d.ts
 # local scratch scripts & rendered reels output (không phải mã sản phẩm)
 /scratch/
 /output/
+/planing/
+
+# video-studio (Remotion độc lập)
+video-studio/node_modules
+video-studio/out
+video-studio/tmp
+video-studio/public/clips
+video-studio/public/vo
 
 # production
 /build

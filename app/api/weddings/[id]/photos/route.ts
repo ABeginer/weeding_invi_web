@@ -16,7 +16,7 @@ import {
 import { safeDeleteUnreferencedStorageKeys } from "@/lib/server/storage-cleanup";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding, listWeddingPhotos } from "@/lib/server/weddings";
+import { getEditableWedding, getReadableWedding, listWeddingPhotos } from "@/lib/server/weddings";
 import { getWeddingTrialState } from "@/lib/server/trial";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 import {
@@ -50,7 +50,7 @@ function isAllowedMime(value: string): value is AllowedUploadMimeType {
 
 export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getReadableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const photos = await listWeddingPhotos(wedding.id);
@@ -62,7 +62,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   if (!limited.ok) return tooManyRequests(limited);
 
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   let formData: FormData;
@@ -292,8 +292,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
         content: mergedContent,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", wedding.id)
-      .eq("owner_id", user.id);
+      .eq("id", wedding.id);
 
     if (contentError) throw contentError;
   }
@@ -303,7 +302,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
 
 export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   let rawJson: unknown = null;

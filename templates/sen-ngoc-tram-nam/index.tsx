@@ -37,15 +37,15 @@ const GOLD_ACCENT = "#C8A858";
 const ASSET_BASE = "/templates/sen-ngoc-tram-nam";
 const ASSET_VER = "v=8";
 
-const TAN_FONT = "var(--font-tan-nightingale), 'TAN Nightingale', var(--font-cormorant), Georgia, serif";
-const BLACKER_FONT = "var(--font-blacker-sans), 'Blacker Sans', var(--font-be-vietnam), sans-serif";
-const PICTURAMA_FONT = "'Picturama Founder', 'Picturama Alternate', var(--font-dancing-script), var(--font-great-vibes), cursive";
+const TAN_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BLACKER_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const PICTURAMA_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
 
 const DISPLAY_FONT = TAN_FONT;
 const SCRIPT_FONT = PICTURAMA_FONT;
-const SERIF_FONT = "var(--font-cormorant), var(--font-lora), Georgia, serif";
-const SANS_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
-const TIMES_FONT = "'Times New Roman', Times, Georgia, serif";
+const SERIF_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const SANS_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
+const TIMES_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_DRESS_CODE = ["#3A4932", "#C8A858", "#E892A5"];
 
@@ -654,7 +654,7 @@ function SenNgocCover({
           className="relative z-10 space-y-2"
         >
           <h2
-            className="whitespace-nowrap text-center text-[16.5px] font-normal tracking-[0.05em] text-[#FDF2EF] uppercase sm:text-[18.5px]"
+            className="whitespace-nowrap text-center text-[16.5px] font-normal tracking-[0.05em] text-[#FDF2EF]  sm:text-[18.5px]"
             style={{ fontFamily: TAN_FONT, fontSynthesis: "none" }}
           >
             <span>{data.couple.groomName}</span>
@@ -1037,14 +1037,14 @@ export default function SenNgocTramNamTemplate({
                     className="-mt-5 mb-0.5 h-6 w-auto object-contain"
                   />
                   <p
-                    className="whitespace-nowrap text-[8.5px] font-normal tracking-[0.03em] text-[#3A4932] uppercase sm:text-[9px]"
+                    className="whitespace-nowrap text-[8.5px] font-normal tracking-[0.03em] text-[#3A4932]  sm:text-[9px]"
                     style={{ fontFamily: TAN_FONT, fontSynthesis: "none" }}
                   >
                     {data.couple.groomName} &amp; {data.couple.brideName}
                   </p>
                   <p
                     className="mt-0.5 whitespace-nowrap text-[8.5px] font-normal tracking-[0.12em] text-[#3A4932] sm:text-[8px]"
-                    style={{ fontFamily: TAN_FONT }}
+                    style={{ fontFamily: TAN_FONT, fontSynthesis: "none" }}
                   >
                     {dotDate}
                   </p>
@@ -1115,20 +1115,20 @@ export default function SenNgocTramNamTemplate({
                   className="flex flex-col items-center justify-center text-center leading-tight"
                 >
                   <span
-                    className="text-lg tracking-[0.06em] uppercase sm:text-2xl"
-                    style={{ fontFamily: TAN_FONT }}
+                    className="text-lg tracking-[0.06em]  sm:text-2xl"
+                    style={{ fontFamily: TAN_FONT, fontSynthesis: "none" }}
                   >
                     THÁNG
                   </span>
                   <span
                     className="my-1 text-2xl font-normal sm:text-3xl"
-                    style={{ fontFamily: TAN_FONT }}
+                    style={{ fontFamily: TAN_FONT, fontSynthesis: "none" }}
                   >
                     {dateParts.month}
                   </span>
                   <span
                     className="text-xl tracking-[0.06em] sm:text-3xl"
-                    style={{ fontFamily: TAN_FONT }}
+                    style={{ fontFamily: TAN_FONT, fontSynthesis: "none" }}
                   >
                     {dateParts.year}
                   </span>
@@ -1784,8 +1784,8 @@ export default function SenNgocTramNamTemplate({
               </SenReveal>
               <SenReveal direction="up" delay={0.14} duration={0.95} distance={14}>
                 <h3
-                  className="relative z-10 mt-2 flex items-center justify-center gap-2 px-3 text-center whitespace-nowrap text-base tracking-[0.05em] uppercase text-[#FDF2EF] sm:text-lg"
-                  style={{ fontFamily: TAN_FONT }}
+                  className="relative z-10 mt-2 flex items-center justify-center gap-2 px-3 text-center whitespace-nowrap text-base tracking-[0.05em]  text-[#FDF2EF] sm:text-lg"
+                  style={{ fontFamily: TAN_FONT, fontSynthesis: "none" }}
                 >
                   <span>{data.couple.groomName}</span>
                   <span className="text-[#E5C97B]">♡</span>
@@ -1936,7 +1936,7 @@ export default function SenNgocTramNamTemplate({
           >
             <SenReveal direction="up" duration={0.9} distance={14}>
               <h3
-                className="text-2xl font-normal tracking-wide"
+                className="text-2xl font-normal tracking-normal"
                 style={{
                   fontFamily: SCRIPT_FONT,
                   color: OLIVE_PRIMARY,

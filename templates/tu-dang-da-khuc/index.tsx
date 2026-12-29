@@ -48,9 +48,9 @@ const TEXT_LIGHT = "#F8F4FC";
 const TEXT_MUTED = "#DFD3EC";
 const TEXT_SUBTLE = "#A692BA";
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_AMETHYST = [0.22, 1, 0.36, 1] as const;
 
@@ -590,7 +590,7 @@ export function TuDangDaKhucTemplate({
             {data.quote && (
               <p
                 className="relative z-20 mt-4 text-xs sm:text-sm text-[#DFD3EC] italic max-w-[480px] leading-relaxed"
-                style={{ fontFamily: NAME_FONT }}
+                style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
               >
                 &ldquo;{data.quote}&rdquo;
               </p>

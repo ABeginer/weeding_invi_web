@@ -88,7 +88,7 @@ export function CollaboratorsCard({
   };
 
   return (
-    <Card className="space-y-3 p-4 sm:p-5">
+    <Card className="space-y-3 p-4 sm:p-5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 font-sans text-base font-semibold text-fg">
@@ -96,7 +96,7 @@ export function CollaboratorsCard({
             <span>Đồng quản lý (Cô dâu · Chú rể · Gia đình)</span>
           </h3>
           <p className="mt-0.5 text-xs text-fg-muted">
-            Mời tối đa 3 email cùng chỉnh sửa thiệp, nhập danh sách khách mời và theo dõi RSVP mà không cần dùng chung 1 tài khoản.
+            Mời tối đa 3 email cùng chỉnh sửa thiệp, nhập danh sách khách mời và theo dõi phản hồi tham dự mà không cần dùng chung 1 tài khoản.
           </p>
         </div>
       </div>

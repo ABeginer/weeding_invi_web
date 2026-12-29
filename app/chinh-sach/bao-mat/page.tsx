@@ -3,7 +3,7 @@ import { PolicyLayout } from "@/components/policy/PolicyLayout";
 import { LEGAL_INFO } from "@/lib/legal-config";
 
 export const metadata: Metadata = {
-  title: "Chính sách bảo mật thông tin cá nhân | Inviwedd",
+  title: "Chính sách bảo mật thông tin cá nhân",
   description:
     "Chính sách bảo vệ thông tin cá nhân của Inviwedd tuân thủ đầy đủ Nghị định 52/2013/NĐ-CP, Nghị định 85/2021/NĐ-CP và Nghị định 13/2023/NĐ-CP về Bảo vệ dữ liệu cá nhân.",
 };
@@ -261,7 +261,7 @@ export default function PrivacyPolicyPage() {
             </li>
             <li>
               Hệ thống xác thực người dùng được quản lý an toàn qua giải pháp chuyên
-              dụng (Supabase Auth / OAuth Google), không lưu trữ mật khẩu thuần
+              dụng (Auth0 / OAuth Google), không lưu trữ mật khẩu thuần
               (plaintext password); cơ sở dữ liệu được phân quyền truy cập nghiêm
               ngặt theo chính sách Row Level Security (RLS) và mã định danh duy nhất.
             </li>

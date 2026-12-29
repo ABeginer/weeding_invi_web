@@ -12,9 +12,48 @@ export {
   BucketCachePurge,
 } from "./.open-next/worker.js";
 
+const PRIVATE_NO_STORE_PREFIXES = [
+  "/share/",
+  "/led/",
+  "/api/share/",
+  "/dashboard",
+  "/ops",
+] as const;
+
+function enforcePrivateNoStore(request: Request, response: Response): Response {
+  const pathname = new URL(request.url).pathname;
+  const isPrivate = PRIVATE_NO_STORE_PREFIXES.some(
+    (prefix) => pathname === prefix.replace(/\/$/, "") || pathname.startsWith(prefix),
+  );
+  if (!isPrivate) return response;
+
+  const headers = new Headers(response.headers);
+  headers.set(
+    "Cache-Control",
+    "private, no-store, no-cache, max-age=0, must-revalidate",
+  );
+  headers.set("CDN-Cache-Control", "no-store");
+  headers.set("Cloudflare-CDN-Cache-Control", "no-store");
+  headers.set("Pragma", "no-cache");
+  headers.set("Expires", "0");
+  const existingVary = headers.get("Vary");
+  if (!existingVary) {
+    headers.set("Vary", "Cookie");
+  } else if (!existingVary.toLowerCase().includes("cookie")) {
+    headers.set("Vary", `${existingVary}, Cookie`);
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export default {
-  fetch(request, env, ctx) {
-    return openNextWorker.fetch(request, env, ctx);
+  async fetch(request, env, ctx) {
+    const response = await openNextWorker.fetch(request, env, ctx);
+    return enforcePrivateNoStore(request, response);
   },
 
   async scheduled(_controller, env, ctx) {

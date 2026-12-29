@@ -5,7 +5,9 @@ import { FloatingZaloButton } from "@/components/landing/floating-zalo";
 import { LandingNavbar } from "@/components/landing/navbar";
 import { LiveTemplateCollection } from "@/components/templates/live-template-collection";
 import type { CollectionTemplate } from "@/components/templates/types";
-import { SITE_LINKS, SITE_NAME, toAbsoluteSiteUrl } from "@/config/site";
+import { JsonLd } from "@/components/tools/JsonLd";
+import { resolveAppBaseUrl, SITE_LINKS, SITE_NAME, toAbsoluteSiteUrl } from "@/config/site";
+import { TEMPLATE_CATEGORY_PAGES } from "@/config/template-categories";
 import { getTemplateCollection } from "@/templates/registry";
 
 export const metadata: Metadata = {
@@ -47,8 +49,44 @@ export default function TemplateCollectionPage() {
     }),
   );
 
+  const siteUrl = resolveAppBaseUrl().replace(/\/+$/, "");
+  const pageUrl = toAbsoluteSiteUrl(SITE_LINKS.templates);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: "Bộ sưu tập mẫu thiệp cưới online",
+        description:
+          "Tổng hợp mẫu thiệp cưới online theo phong cách tối giản, truyền thống Việt Nam, K-Minimalist và Công Giáo.",
+        url: pageUrl,
+        inLanguage: "vi-VN",
+        isPartOf: { "@id": `${siteUrl}/#website` },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: templates.length,
+          itemListElement: templates.slice(0, 30).map((tpl, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            name: tpl.name,
+            description: tpl.description,
+            url: toAbsoluteSiteUrl(tpl.demoUrl || `/mau/${tpl.id}`),
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Trang chủ", item: siteUrl },
+          { "@type": "ListItem", position: 2, name: "Mẫu thiệp cưới", item: pageUrl },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1F1D1A]">
+      <JsonLd data={jsonLd} />
       <LandingNavbar />
 
       {/* Editorial Page Header */}
@@ -76,6 +114,21 @@ export default function TemplateCollectionPage() {
             <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#6B655E]">
               Tối ưu hiển thị mượt mà trên điện thoại, hỗ trợ nhạc nền, bản đồ chỉ đường và tự động cá nhân hóa xưng hô theo từng vị khách.
             </p>
+
+            <nav
+              aria-label="Danh mục mẫu thiệp theo nghi lễ và phong cách"
+              className="mt-6 flex flex-wrap items-center justify-center gap-2"
+            >
+              {TEMPLATE_CATEGORY_PAGES.map((cat) => (
+                <Link
+                  key={cat.slug}
+                  href={`/thiep-cuoi/${cat.slug}`}
+                  className="rounded-full border border-[#E8E2D9] bg-white px-3.5 py-1.5 text-xs font-medium text-[#4A453E] transition-colors hover:border-[#7A1C24]/50 hover:text-[#7A1C24]"
+                >
+                  {cat.shortLabel}
+                </Link>
+              ))}
+            </nav>
           </div>
         </div>
       </header>
@@ -89,7 +142,7 @@ export default function TemplateCollectionPage() {
 
         <div className="border-t border-[#E8E2D9] py-12 text-center">
           <p className="mx-auto max-w-xl text-xs leading-relaxed text-[#6B655E]">
-            Mọi mẫu thiệp đều cung cấp link riêng biệt cho từng vị khách, hệ thống xác nhận tham dự (RSVP), sổ mừng trực tuyến, lịch trình và bản đồ tiệc cưới. Gói Miễn phí dùng được ngay.
+            Mọi mẫu thiệp đều cung cấp link riêng biệt cho từng vị khách, hệ thống xác nhận tham dự trực tuyến, sổ mừng cưới, lịch trình và bản đồ tiệc cưới. Gói Miễn phí dùng được ngay.
           </p>
         </div>
       </main>

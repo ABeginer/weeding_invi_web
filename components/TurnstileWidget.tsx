@@ -97,6 +97,7 @@ export function TurnstileWidget({
   action,
   className,
 }: TurnstileWidgetProps) {
+  const wrapperRef = React.useRef<HTMLDivElement | null>(null);
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const widgetIdRef = React.useRef<string | null>(null);
   const callbackRef = React.useRef(onTokenChange);
@@ -105,10 +106,45 @@ export function TurnstileWidget({
     callbackRef.current = onTokenChange;
   }, [onTokenChange]);
 
+  const [shouldLoad, setShouldLoad] = React.useState(false);
   const [status, setStatus] = React.useState<WidgetStatus>(
     SITE_KEY ? "loading" : "ready",
   );
   const [retryKey, setRetryKey] = React.useState(0);
+
+  // Hoãn tải Cloudflare Turnstile (script + iframe Proof-of-Work CPU nặng) tới khi
+  // khách thực sự cuộn gần biểu mẫu (tránh gây khựng auto-scroll lúc mới mở thiệp trên iOS WKWebView).
+  React.useEffect(() => {
+    if (!SITE_KEY || shouldLoad) return;
+    const el = wrapperRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      const id = window.setTimeout(() => setShouldLoad(true), 0);
+      return () => window.clearTimeout(id);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px", threshold: 0.01 },
+    );
+    observer.observe(el);
+
+    const formEl = el.closest("form");
+    const onFocusForm = () => {
+      setShouldLoad(true);
+      observer.disconnect();
+    };
+    formEl?.addEventListener("focusin", onFocusForm, { capture: true, once: true });
+
+    return () => {
+      observer.disconnect();
+      formEl?.removeEventListener("focusin", onFocusForm, { capture: true });
+    };
+  }, [shouldLoad]);
 
   React.useEffect(() => {
     if (!SITE_KEY) {
@@ -120,10 +156,9 @@ export function TurnstileWidget({
       }
       return;
     }
+    if (!shouldLoad) return;
 
     let cancelled = false;
-    setStatus("loading");
-
     loadTurnstileScript()
       .then(() => {
         if (cancelled || !containerRef.current || !window.turnstile) return;
@@ -157,7 +192,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [theme, action, retryKey]);
+  }, [theme, action, retryKey, shouldLoad]);
 
   React.useEffect(() => {
     if (!SITE_KEY || resetSignal === 0) return;
@@ -176,13 +211,14 @@ export function TurnstileWidget({
   const handleRetry = () => {
     callbackRef.current(null);
     resetTurnstileScript();
+    setShouldLoad(true);
     setStatus("loading");
     setRetryKey((key) => key + 1);
   };
 
   return (
-    <div className={className}>
-      {status === "loading" && (
+    <div ref={wrapperRef} className={className}>
+      {shouldLoad && status === "loading" && (
         <div
           role="status"
           aria-live="polite"

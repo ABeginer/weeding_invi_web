@@ -15,10 +15,10 @@ export function TrialBadgePill({ daysRemaining }: TrialBadgePillProps) {
       aria-live="off"
       className="pointer-events-none fixed top-2.5 left-1/2 z-30 -translate-x-1/2 select-none"
     >
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#B89B72]/40 bg-[#FAF8F5]/92 px-3 py-1 text-[10px] font-medium tracking-wide text-[#57524C] shadow-xs">
+      <span className="inline-flex items-center gap-[9px] whitespace-nowrap rounded-full border border-[#B89B72]/40 bg-[#FAF8F5]/92 px-[18px] py-1.5 text-[15px] font-medium tracking-wide text-[#57524C] shadow-xs">
         <span
           aria-hidden="true"
-          className="h-1.5 w-1.5 rounded-full bg-[#B89B72]"
+          className="h-[9px] w-[9px] rounded-full bg-[#B89B72]"
         />
         <span>Bản dùng thử · Còn {safeDays} ngày</span>
       </span>

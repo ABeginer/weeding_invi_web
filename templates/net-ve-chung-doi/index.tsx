@@ -62,10 +62,10 @@ const SAGE_SOFT = "#EEF4EF";
 const COCOA_INK = "#3E3028";
 const COCOA_MUTED = "#78675E";
 
-const TITLE_FONT = "var(--font-mali), var(--font-patrick-hand), cursive";
-const SERIF_FONT = "var(--font-fraunces), Georgia, serif";
-const HAND_FONT = "var(--font-patrick-hand), cursive";
-const BODY_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const SERIF_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const HAND_FONT = 'var(--font-alex-brush), "Alex Brush", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_DRESS_COLORS = [
   "#D97D86",

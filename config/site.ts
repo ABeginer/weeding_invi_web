@@ -81,7 +81,10 @@ export const SUPPORT_EMAIL = resolveSupportEmail();
 
 export const SITE_LINKS = {
   home: "/",
+  about: "/gioi-thieu",
+  pricing: "/bang-gia",
   templates: "/thiep-cuoi",
+  ledBackdrops: "/mau-chieu-led",
   blog: "/blog",
   tools: "/cong-cu",
   toolWeddingCalc: "/cong-cu/bang-tinh-dam-cuoi",

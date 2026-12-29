@@ -7,7 +7,7 @@ import {
 } from "@/lib/server/storage-cleanup";
 import { db } from "@/lib/server/supabase";
 import { getWeddingTrialState } from "@/lib/server/trial";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
 import { normalizeWeddingContent } from "@/lib/wedding-data";
 import { weddingContentPatchSchema } from "@/lib/wedding-types";
 import { getTemplateMeta } from "@/templates/registry";
@@ -16,8 +16,8 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
-  if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
+  const wedding = await getEditableWedding(id, user);
+  if (!wedding) return fail("Không tìm thấy thiệp cưới hoặc bạn không có quyền chỉnh sửa.", 404);
 
   const body = await readBody(req);
   if (!body) return fail("Dữ liệu cập nhật không hợp lệ.");
@@ -185,6 +185,9 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
     if (musicPresetSwitchedToCustom || musicUrlChanged) {
       return fail("Tải hoặc gắn nhạc nền tùy chỉnh chỉ dành cho gói Standard và gói Pro.", 403);
     }
+    if (content.allowPublicRsvp === true && previousContent.allowPublicRsvp !== true) {
+      return fail("Xác nhận tham dự trên link chung chỉ dành cho gói Standard và gói Pro.", 403);
+    }
   }
 
   if (wedding.plan !== "vip") {
@@ -228,12 +231,6 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   if (typeof rawPrevContent.trialExpiredEmailSentAt === "string") {
     mergedContent.trialExpiredEmailSentAt = rawPrevContent.trialExpiredEmailSentAt;
   }
-  if (typeof rawPrevContent.trialReminder1dSentAt === "string") {
-    mergedContent.trialReminder1dSentAt = rawPrevContent.trialReminder1dSentAt;
-  }
-  if (typeof rawPrevContent.trialExpiredEmailSentAt === "string") {
-    mergedContent.trialExpiredEmailSentAt = rawPrevContent.trialExpiredEmailSentAt;
-  }
 
   patch.content = mergedContent;
 
@@ -241,7 +238,6 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
     .from("weddings")
     .update(patch)
     .eq("id", wedding.id)
-    .eq("owner_id", user.id)
     .select("*")
     .maybeSingle();
 

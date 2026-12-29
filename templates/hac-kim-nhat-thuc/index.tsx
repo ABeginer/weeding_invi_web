@@ -37,9 +37,9 @@ const GOLD_LIGHT = "#F6E2B3";
 
 const TEXT_MUTED = "#B9AFA2";
 
-const TITLE_FONT = "var(--font-playfair), 'Playfair Display', Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), 'Cormorant Garamond', Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), 'Be Vietnam Pro', sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_ECLIPSE = [0.22, 1, 0.36, 1] as const;
 
@@ -443,7 +443,7 @@ export function HacKimNhatThucTemplate({
                     </span>
                     <span
                       className="text-lg sm:text-xl font-normal italic my-0.5 text-[#E0B866]"
-                      style={{ fontFamily: NAME_FONT }}
+                      style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
                     >
                       &amp;
                     </span>
@@ -572,7 +572,7 @@ export function HacKimNhatThucTemplate({
                   >
                     {groomName}
                   </span>
-                  <span className="text-xs italic text-[#E0B866] my-0.5" style={{ fontFamily: NAME_FONT }}>
+                  <span className="text-xs italic text-[#E0B866] my-0.5" style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}>
                     &amp;
                   </span>
                   <span

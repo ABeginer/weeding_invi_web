@@ -88,9 +88,9 @@ function useFloralPalette() {
   };
 }
 
-const TITLE_FONT = "var(--font-playfair), Georgia, serif";
-const NAME_FONT = "var(--font-cormorant), Georgia, serif";
-const BODY_FONT = "var(--font-lora), Georgia, serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const NAME_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 const EASE_EDITORIAL = [0.16, 1, 0.3, 1] as const;
 
 const DEFAULT_TIMELINE = [
@@ -325,22 +325,22 @@ function EnvelopeCover({ data, guestName, contained, onOpen }: EnvelopeCoverProp
         )}
 
         {/* Tên Cô Dâu & Chú Rể: Chia 3 dòng trang nhã */}
-        <div className="my-3 flex flex-col items-center">
+        <div className="my-3 flex flex-col items-center px-2">
           <span
-            className="text-2xl font-bold tracking-wide text-[var(--fp-primary)] sm:text-3xl"
-            style={{ fontFamily: NAME_FONT }}
+            className="text-[34px] font-normal leading-[1.25] tracking-normal text-[var(--fp-primary)] sm:text-[40px]"
+            style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
           >
             {data.couple?.groomName ?? "Minh Quân"}
           </span>
           <span
-            className="my-0.5 text-lg font-normal italic text-[var(--fp-gold)] sm:text-xl"
-            style={{ fontFamily: TITLE_FONT }}
+            className="my-0.5 text-[20px] font-normal leading-none text-[var(--fp-gold)] sm:text-[24px]"
+            style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
           >
             &amp;
           </span>
           <span
-            className="text-2xl font-bold tracking-wide text-[var(--fp-primary)] sm:text-3xl"
-            style={{ fontFamily: NAME_FONT }}
+            className="text-[34px] font-normal leading-[1.25] tracking-normal text-[var(--fp-primary)] sm:text-[40px]"
+            style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
           >
             {data.couple?.brideName ?? "Bạch Nguyệt"}
           </span>
@@ -389,8 +389,8 @@ function EnvelopeCover({ data, guestName, contained, onOpen }: EnvelopeCoverProp
             aria-hidden="true"
           />
           <span
-            className="relative z-10 text-xs font-semibold tracking-[0.25em] text-[var(--fp-surface)] uppercase"
-            style={{ fontFamily: BODY_FONT }}
+            className="relative z-10 text-xs font-semibold tracking-[0.25em] uppercase"
+            style={{ fontFamily: BODY_FONT, color: WARM_IVORY }}
           >
             Chạm để mở thiệp
           </span>
@@ -439,20 +439,20 @@ function HeroSection({ data, isOpened }: { data: TemplateData; isOpened: boolean
           transition={{ duration: 0.8, delay: 0.15 }}
         >
           <h1
-            className="text-3xl font-bold tracking-tight text-[var(--fp-primary)] sm:text-4xl md:text-5xl"
-            style={{ fontFamily: NAME_FONT }}
+            className="px-2 text-[38px] font-normal leading-[1.25] tracking-normal text-[var(--fp-primary)] sm:text-[46px] md:text-[52px]"
+            style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
           >
             {data.couple?.groomName ?? "Minh Quân"}
           </h1>
           <span
-            className="my-1 text-xl italic text-[var(--fp-gold)] sm:text-2xl"
-            style={{ fontFamily: TITLE_FONT }}
+            className="my-0.5 text-[22px] font-normal leading-none text-[var(--fp-gold)] sm:text-[26px]"
+            style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
           >
             &amp;
           </span>
           <h1
-            className="text-3xl font-bold tracking-tight text-[var(--fp-primary)] sm:text-4xl md:text-5xl"
-            style={{ fontFamily: NAME_FONT }}
+            className="px-2 text-[38px] font-normal leading-[1.25] tracking-normal text-[var(--fp-primary)] sm:text-[46px] md:text-[52px]"
+            style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
           >
             {data.couple?.brideName ?? "Bạch Nguyệt"}
           </h1>
@@ -583,8 +583,8 @@ function FamilySection({ data }: { data: TemplateData }) {
                 {couple?.groomTitle || "Tân Lang"}
               </p>
               <p
-                className="text-base font-bold text-[var(--fp-primary)]"
-                style={{ fontFamily: NAME_FONT }}
+                className="text-[24px] font-normal leading-[1.25] text-[var(--fp-primary)]"
+                style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
               >
                 {couple?.groomFullName || couple?.groomName || "Lê Minh Quân"}
               </p>
@@ -626,8 +626,8 @@ function FamilySection({ data }: { data: TemplateData }) {
                 {couple?.brideTitle || "Tân Nương"}
               </p>
               <p
-                className="text-base font-bold text-[var(--fp-primary)]"
-                style={{ fontFamily: NAME_FONT }}
+                className="text-[24px] font-normal leading-[1.25] text-[var(--fp-primary)]"
+                style={{ fontFamily: NAME_FONT, fontSynthesis: "none" }}
               >
                 {couple?.brideFullName || couple?.brideName || "Nguyễn Bạch Nguyệt"}
               </p>

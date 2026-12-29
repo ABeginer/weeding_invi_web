@@ -10,7 +10,7 @@ import {
   TRIAL_GUEST_LIMIT_MESSAGE,
   TRIAL_MAX_GUESTS,
 } from "@/lib/server/trial";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding } from "@/lib/server/weddings";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -21,7 +21,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   if (!limited.ok) return tooManyRequests(limited);
 
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   if (wedding.parent_wedding_id && wedding.plan === "free") {
@@ -173,7 +173,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
 /** Xóa nhiều khách trong một lần — dùng cho thanh thao tác hàng loạt. */
 export const DELETE = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const body = await readBody(req);
@@ -203,7 +203,7 @@ export const DELETE = authRoute<Ctx>(async (req, user, { params }) => {
 /** Cập nhật hàng loạt (ví dụ: gán số bàn) — dùng cho thanh thao tác hàng loạt. */
 export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const body = await readBody(req);
@@ -230,6 +230,10 @@ export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
       return fail("Tính năng xếp bàn và thẻ check-in chỉ khả dụng trên gói Pro.", 403);
     }
     patch.table_number = rawTable;
+  }
+  if (typeof body?.isSent === "boolean") {
+    patch.is_sent = body.isSent;
+    patch.sent_at = body.isSent ? new Date().toISOString() : null;
   }
 
   if (Object.keys(patch).length === 0) {

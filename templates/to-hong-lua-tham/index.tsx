@@ -41,8 +41,9 @@ import { splitParentNames } from "../shared/template-utils";
 const WINE_DEEP = "#2A060E";
 const GOLD_CHAMPAGNE = "#E8C987";
 
-const TITLE_FONT = "var(--font-playfair), 'Cormorant Garamond', Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-pinyon-script), "Pinyon Script", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_IMPERIAL = [0.22, 1, 0.36, 1] as const;
 
@@ -374,7 +375,7 @@ export default function ToHongLuaThamTemplate({
               {/* Tên cặp đôi 3 dòng chuẩn với break-words */}
               <div
                 className="text-center my-1 max-w-full px-2"
-                style={{ fontFamily: TITLE_FONT }}
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 <div className="text-2xl sm:text-3xl text-[#FDF5EE] tracking-wide break-words drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] leading-tight">
                   {groomDisplayName}
@@ -481,13 +482,24 @@ export default function ToHongLuaThamTemplate({
             {/* Tên cặp đôi 3 dòng ở Hero (tuyệt đối không lặp ngày cưới) */}
             <div
               className="my-3 text-center px-4 max-w-full"
-              style={{ fontFamily: TITLE_FONT }}
+              style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
             >
-              <h1 className="text-3xl sm:text-4xl md:text-5xl text-[#FDF5EE] tracking-wide break-words drop-shadow-sm leading-tight">
+              <h1
+                className="px-2 text-[38px] sm:text-[46px] md:text-[52px] font-normal text-[#FDF5EE] tracking-normal break-words drop-shadow-sm leading-[1.25]"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+              >
                 {groomDisplayName}
               </h1>
-              <div className="text-xl sm:text-2xl text-[#E8C987] my-1 font-serif">&</div>
-              <h2 className="text-3xl sm:text-4xl md:text-5xl text-[#FDF5EE] tracking-wide break-words drop-shadow-sm leading-tight">
+              <div
+                className="text-[22px] sm:text-[26px] font-normal text-[#E8C987] my-0.5 leading-none"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+              >
+                &amp;
+              </div>
+              <h2
+                className="px-2 text-[38px] sm:text-[46px] md:text-[52px] font-normal text-[#FDF5EE] tracking-normal break-words drop-shadow-sm leading-[1.25]"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
+              >
                 {brideDisplayName}
               </h2>
             </div>
@@ -783,6 +795,7 @@ export default function ToHongLuaThamTemplate({
 
                             {/* Nút chỉ đường & Thêm vào lịch */}
                             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
+                              {directionsUrl && (
                               <a
                                 href={directionsUrl}
                                 target="_blank"
@@ -793,6 +806,7 @@ export default function ToHongLuaThamTemplate({
                                 <MapPin className="w-3 h-3" />
                                 <span>Chỉ Đường</span>
                               </a>
+                              )}
                               <a
                                 href={calendarLinks.google}
                                 target="_blank"
@@ -1207,7 +1221,7 @@ export default function ToHongLuaThamTemplate({
             />
             <p
               className="text-base sm:text-lg text-[#FDF5EE] font-serif font-medium mb-1"
-              style={{ fontFamily: TITLE_FONT }}
+              style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
             >
               {groomDisplayName} & {brideDisplayName}
             </p>

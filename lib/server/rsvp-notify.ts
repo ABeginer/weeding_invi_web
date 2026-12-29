@@ -10,6 +10,19 @@ interface RsvpNotifyPayload {
   /** Truyền sẵn từ route để tránh query lại bảng weddings. */
   prefetchedOwnerId?: string | null;
   prefetchedNotifyEnabled?: boolean;
+  prefetchedNotifyEmailTo?: string | null;
+  prefetchedWeddingSlug?: string | null;
+  prefetchedSharePinEnabled?: boolean;
+}
+
+const SIMPLE_EMAIL_RE =
+  /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']+$/;
+
+function normalizeRecipientEmail(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim().slice(0, 160);
+  if (!trimmed || /[\r\n]/.test(trimmed)) return "";
+  return SIMPLE_EMAIL_RE.test(trimmed) ? trimmed : "";
 }
 
 function escapeHtml(text: string): string {
@@ -75,12 +88,19 @@ export async function notifyOwnerOfRsvp(payload: RsvpNotifyPayload): Promise<voi
   try {
     const client = db();
     let ownerId = payload.prefetchedOwnerId ?? "";
+    let customRecipient = normalizeRecipientEmail(payload.prefetchedNotifyEmailTo);
+    let weddingSlug = payload.prefetchedWeddingSlug?.trim() || "";
+    let sharePinEnabled = payload.prefetchedSharePinEnabled === true;
 
     if (payload.prefetchedNotifyEnabled === false) {
       return;
     }
 
-    if (!ownerId || payload.prefetchedNotifyEnabled === undefined) {
+    if (
+      !ownerId ||
+      payload.prefetchedNotifyEnabled === undefined ||
+      payload.prefetchedNotifyEmailTo === undefined
+    ) {
       const { data: wedding } = await client
         .from("weddings")
         .select("owner_id, slug, content")
@@ -91,27 +111,49 @@ export async function notifyOwnerOfRsvp(payload: RsvpNotifyPayload): Promise<voi
       const content = (wedding.content ?? {}) as Record<string, unknown>;
       if (content.notifyRsvpEmail !== true) return;
       ownerId = String(wedding.owner_id ?? "");
+      if (!customRecipient) {
+        customRecipient = normalizeRecipientEmail(content.notifyRsvpEmailTo);
+      }
+      if (!weddingSlug && typeof wedding.slug === "string") {
+        weddingSlug = wedding.slug.trim();
+      }
+      if (payload.prefetchedSharePinEnabled === undefined) {
+        sharePinEnabled = content.sharePinEnabled === true;
+      }
     }
 
-    if (!ownerId) return;
+    let recipientEmail = customRecipient;
+    const isCustomRecipient = Boolean(customRecipient);
 
-    const { data: owner } = await client
-      .from("users")
-      .select("email")
-      .eq("id", ownerId)
-      .maybeSingle();
+    if (!recipientEmail) {
+      if (!ownerId) return;
+      const { data: owner } = await client
+        .from("users")
+        .select("email")
+        .eq("id", ownerId)
+        .maybeSingle();
+      recipientEmail = normalizeRecipientEmail(owner?.email);
+    }
 
-    const ownerEmail = typeof owner?.email === "string" ? owner.email.trim() : "";
-    if (!ownerEmail) return;
+    if (!recipientEmail) return;
 
     const statusText =
       payload.status === "accepted" ? "Sẽ tham dự" : "Rất tiếc không thể tham dự";
+    const totalAttendees = payload.plusOnes + 1;
     const headcountText =
-      payload.status === "accepted" && payload.plusOnes > 0
-        ? ` (đi cùng +${payload.plusOnes} người)`
+      payload.status === "accepted"
+        ? payload.plusOnes > 0
+          ? ` (tổng ${totalAttendees} người — đi cùng +${payload.plusOnes})`
+          : " (1 người)"
         : "";
     const fromEmail =
       process.env.RESEND_FROM_EMAIL?.trim() || "Inviwedd <noreply@inviwedd.date>";
+
+    const footerHtml = isCustomRecipient
+      ? sharePinEnabled && weddingSlug
+        ? `Xem tổng hợp danh sách khách mời bằng mã PIN tại <a href="https://inviwedd.date/share/${encodeURIComponent(weddingSlug)}" style="color: #7A1C24;">inviwedd.date/share/${escapeHtml(weddingSlug)}</a>.`
+        : `Phản hồi này được gửi tự động từ thiệp cưới điện tử Inviwedd. Liên hệ hỗ trợ khi cần nhận bảng tổng hợp danh sách khách mời.`
+      : `Xem danh sách khách mời tại Dashboard của bạn (<a href="https://inviwedd.date/dashboard" style="color: #7A1C24;">inviwedd.date/dashboard</a>).`;
 
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 520px; margin: 0 auto; color: #1F1D1A;">
@@ -122,7 +164,7 @@ export async function notifyOwnerOfRsvp(payload: RsvpNotifyPayload): Promise<voi
           ${payload.wishMessage ? `<p style="margin: 6px 0 0;"><strong>Lời chúc:</strong> “${escapeHtml(payload.wishMessage)}”</p>` : ""}
         </div>
         <p style="margin-top: 14px; font-size: 12px; color: #6B655E;">
-          Xem danh sách khách mời tại Dashboard của bạn (<a href="https://inviwedd.date/dashboard" style="color: #7A1C24;">inviwedd.date/dashboard</a>).
+          ${footerHtml}
         </p>
       </div>
     `;
@@ -135,7 +177,7 @@ export async function notifyOwnerOfRsvp(payload: RsvpNotifyPayload): Promise<voi
       },
       body: JSON.stringify({
         from: fromEmail,
-        to: [ownerEmail],
+        to: [recipientEmail],
         subject: `[Inviwedd] ${sanitizeEmailSubjectPart(payload.guestName)} vừa xác nhận ${statusText.toLowerCase()}`,
         html,
       }),

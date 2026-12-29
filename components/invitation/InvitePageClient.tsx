@@ -50,6 +50,49 @@ export function InvitePageClient({
 }: InvitePageClientProps) {
   // Dữ liệu khách đã được SSR truyền sẵn qua `initialInvite`; chỉ fetch khi thiếu.
   const [invite, setInvite] = React.useState<InviteResponse | null>(initialInvite);
+  const [isInvitationOpened, setIsInvitationOpened] = React.useState(false);
+
+  React.useEffect(() => {
+    let fallbackTimer: number | null = null;
+    const markOpenedNow = () => {
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      setIsInvitationOpened(true);
+    };
+    const markOpenedDelayed = () => {
+      if (fallbackTimer !== null) return;
+      fallbackTimer = window.setTimeout(() => {
+        fallbackTimer = null;
+        setIsInvitationOpened(true);
+      }, 900);
+    };
+    const onRsvpUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ status?: string; plusOnes?: number; diet?: string | null }>).detail;
+      if (!detail?.status) return;
+      setInvite((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: detail.status as InviteResponse["status"],
+              plusOnes: typeof detail.plusOnes === "number" ? detail.plusOnes : prev.plusOnes,
+              diet: (detail.diet ?? prev.diet) as InviteResponse["diet"],
+            }
+          : prev,
+      );
+    };
+
+    window.addEventListener("inviwedd:cover-settled", markOpenedNow);
+    window.addEventListener("inviwedd:open-envelope", markOpenedDelayed);
+    window.addEventListener("inviwedd:rsvp-updated", onRsvpUpdated);
+    return () => {
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      window.removeEventListener("inviwedd:cover-settled", markOpenedNow);
+      window.removeEventListener("inviwedd:open-envelope", markOpenedDelayed);
+      window.removeEventListener("inviwedd:rsvp-updated", onRsvpUpdated);
+    };
+  }, []);
 
   React.useEffect(() => {
     if (initialInvite) return;
@@ -170,7 +213,7 @@ export function InvitePageClient({
         initialSongRequest={invite?.songRequest ?? null}
         initialRideNeeded={invite?.rideNeeded ?? false}
       />
-      {invite && invite.status !== "declined" && (
+      {isInvitationOpened && invite && invite.status === "accepted" && (
         <div id="the-moi-boarding-pass" className="w-full max-w-xl mx-auto px-4 sm:px-6 pt-6 pb-14">
           <GuestBoardingPass
             guestName={guestLabel ?? invite.name}

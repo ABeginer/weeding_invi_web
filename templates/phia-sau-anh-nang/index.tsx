@@ -53,7 +53,7 @@ const TEXT_SECONDARY = "#6B645D";
 const ACCENT_SAGE = "#8B9382";
 const ACCENT_BROWN = "#A4927D";
 
-const TITLE_FONT = 'var(--font-cormorant), "Cormorant Garamond", Georgia, serif';
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
 const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const EASE_CINEMATIC = [0.22, 1, 0.36, 1] as const;
@@ -1191,21 +1191,21 @@ export function PhiaSauAnhNangTemplate({
               </p>
 
               <h2
-                className="mb-4 text-[28px] sm:text-[38px] leading-[1.14] font-normal tracking-wide whitespace-nowrap drop-shadow-sm"
+                className="mb-4 flex flex-col items-center px-2 text-[38px] sm:text-[46px] leading-[1.25] font-normal tracking-normal drop-shadow-sm"
                 style={{
-                  fontFamily: TITLE_FONT,
+                  fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
                   fontSynthesis: "none",
                   color: hasHeroPhoto ? "#F6F5F0" : TEXT_PRIMARY,
                 }}
               >
-                <span>{groomName}</span>
+                <span className="block">{groomName}</span>
                 <span
-                  className="mx-2.5 italic font-normal"
+                  className="my-0.5 block text-[0.58em] leading-none font-normal opacity-90"
                   style={{ color: hasHeroPhoto ? "#EAE2D3" : ACCENT_BROWN }}
                 >
                   &amp;
                 </span>
-                <span>{brideName}</span>
+                <span className="block">{brideName}</span>
               </h2>
 
               {guestName && guestName.trim().length > 0 && (
@@ -1403,21 +1403,21 @@ export function PhiaSauAnhNangTemplate({
                 </p>
 
                 <h1
-                  className="mt-4 flex flex-col items-center text-[34px] sm:text-[46px] leading-[1.12] font-normal tracking-wide"
+                  className="mt-4 flex flex-col items-center px-2 text-[40px] sm:text-[48px] leading-[1.25] font-normal tracking-normal"
                   style={{
-                    fontFamily: TITLE_FONT,
+                    fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
                     fontSynthesis: "none",
                     color: TEXT_PRIMARY,
                   }}
                 >
                   <span>{groomFullName}</span>
                   <span
-                    className="my-0.5 italic text-2xl sm:text-3xl font-normal"
+                    className="my-0.5 text-[0.58em] leading-none font-normal opacity-85"
                     style={{ color: ACCENT_SAGE }}
                   >
                     &amp;
                   </span>
-                  <span className="italic">{brideFullName}</span>
+                  <span>{brideFullName}</span>
                 </h1>
 
                 {data.quote && (
@@ -1681,6 +1681,7 @@ export function PhiaSauAnhNangTemplate({
                               )}
 
                               <div className="mt-3.5">
+                                {directionsUrl && (
                                 <a
                                   href={directionsUrl}
                                   target="_blank"
@@ -1698,6 +1699,7 @@ export function PhiaSauAnhNangTemplate({
                                   />
                                   <span>Chỉ Đường Google Maps</span>
                                 </a>
+                                )}
                               </div>
                             </div>
                           );

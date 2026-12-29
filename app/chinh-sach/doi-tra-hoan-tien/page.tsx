@@ -3,7 +3,7 @@ import { PolicyLayout } from "@/components/policy/PolicyLayout";
 import { LEGAL_INFO } from "@/lib/legal-config";
 
 export const metadata: Metadata = {
-  title: "Chính sách đổi trả & Hoàn tiền | Inviwedd",
+  title: "Chính sách đổi trả & Hoàn tiền",
   description:
     "Quy định về điều kiện, trường hợp hoàn tiền 100% và quy trình xử lý hoàn trả tiền dịch vụ thiệp cưới điện tử Inviwedd trong vòng 3-5 ngày làm việc.",
 };

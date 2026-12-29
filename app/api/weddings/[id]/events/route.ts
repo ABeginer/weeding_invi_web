@@ -2,7 +2,7 @@ import { getEventLimitMessage, getPlanLimits } from "@/config/plans";
 import { authRoute, fail, json, readBody } from "@/lib/server/http";
 import { toEvent, type EventRow } from "@/lib/server/mappers";
 import { db } from "@/lib/server/supabase";
-import { getOwnedWedding, listWeddingEvents } from "@/lib/server/weddings";
+import { getEditableWedding, getReadableWedding, listWeddingEvents } from "@/lib/server/weddings";
 import {
   reorderPositionsSchema,
   weddingEventInputSchema,
@@ -12,7 +12,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getReadableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const events = await listWeddingEvents(wedding.id);
@@ -21,7 +21,7 @@ export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
 
 export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   const client = db();
@@ -81,7 +81,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
 
 export const PATCH = authRoute<Ctx>(async (req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
 
   let rawJson: unknown = null;

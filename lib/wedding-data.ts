@@ -48,7 +48,7 @@ function normalizeTimeline(raw: unknown): WeddingTimelineItem[] {
     .map((item) => ({
       id: typeof item.id === "string" ? item.id : undefined,
       time: clampString(item.time, 5),
-      label: clampString(item.label, 80),
+      label: clampString(item.label, 110),
     }))
     .filter((item) => item.time || item.label)
     .slice(0, 6);
@@ -145,6 +145,31 @@ function normalizeStringArray(raw: unknown, max: number): string[] | undefined {
   return values.length > 0 ? values : undefined;
 }
 
+export function resolveShareFeatures(
+  features?: { checkin?: boolean; photoWall?: boolean; guests?: boolean } | null,
+): { checkin: boolean; photoWall: boolean; guests: boolean } {
+  return {
+    checkin: features?.checkin !== false,
+    photoWall: features?.photoWall !== false,
+    guests: features?.guests !== false,
+  };
+}
+
+function normalizeShareFeatures(raw: unknown): {
+  checkin: boolean;
+  photoWall: boolean;
+  guests: boolean;
+} {
+  if (!isRecord(raw)) {
+    return { checkin: true, photoWall: true, guests: true };
+  }
+  return {
+    checkin: raw.checkin !== false,
+    photoWall: raw.photoWall !== false,
+    guests: raw.guests !== false,
+  };
+}
+
 function normalizePhotoModeration(
   raw: unknown,
 ): Record<string, "pending" | "approved" | "hidden"> | undefined {
@@ -193,6 +218,7 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
       bridePhotoId: nullableUuid(raw.bridePhotoId),
       gift: normalizeGiftInfo(raw.gift),
       dressCode: normalizeStringArray(raw.dressCode, 3),
+      hideDressCode: raw.hideDressCode === true,
       hiddenSections: normalizeStringArray(raw.hiddenSections, 20),
       sectionOrder: normalizeStringArray(raw.sectionOrder, 20),
       hideCouplePhotos: raw.hideCouplePhotos === true,
@@ -223,9 +249,12 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
         typeof raw.sharePin === "string" && /^\d{4}$/.test(raw.sharePin.trim())
           ? raw.sharePin.trim()
           : undefined,
+      shareFeatures: normalizeShareFeatures(raw.shareFeatures),
       preWeddingVideoUrl: clampString(raw.preWeddingVideoUrl, 500),
       showPreWeddingVideo: raw.showPreWeddingVideo !== false,
+      allowPublicRsvp: raw.allowPublicRsvp === true,
       notifyRsvpEmail: raw.notifyRsvpEmail === true,
+      notifyRsvpEmailTo: clampString(raw.notifyRsvpEmailTo, 160),
       customTheme: normalizeCustomTheme(raw.customTheme),
     };
   }
@@ -270,6 +299,7 @@ export function normalizeWeddingContent(raw: unknown): WeddingContent {
     bridePhotoId: nullableUuid(raw.bridePhotoId),
     gift: normalizeGiftInfo(raw.gift),
     dressCode: normalizeStringArray(raw.dressCode, 3),
+    hideDressCode: raw.hideDressCode === true,
     hiddenSections: normalizeStringArray(raw.hiddenSections, 20),
     sectionOrder: normalizeStringArray(raw.sectionOrder, 20),
     hideCouplePhotos: raw.hideCouplePhotos === true,
@@ -408,6 +438,7 @@ export function toTemplateData({
       },
     events: sortedEvents,
     dressCode: content.dressCode,
+    hideDressCode: content.hideDressCode === true,
     hiddenSections: content.hiddenSections,
     showWishesOnCard: content.showWishesOnCard === true,
     wishDisplayStyle: content.wishDisplayStyle === "overlay" ? "overlay" : "box",
@@ -418,6 +449,7 @@ export function toTemplateData({
     story: plan !== "free" ? content.story : undefined,
     castDossier: content.castDossier,
     mealMode: content.mealMode === "veg" || content.mealMode === "both" ? content.mealMode : "meat",
+    allowPublicRsvp: content.allowPublicRsvp === true && plan !== "free",
     preWeddingVideoUrl: content.preWeddingVideoUrl?.trim() || null,
     showPreWeddingVideo: content.showPreWeddingVideo !== false,
     customTheme: normalizeCustomTheme(content.customTheme),
@@ -493,7 +525,7 @@ export function toTemplateData({
       thankYouTitle: uiOverrides?.thankYouTitle ?? "Trân Trọng Cảm Ơn",
       thankYouBody:
         uiOverrides?.thankYouBody ??
-        `Cảm ơn sự yêu thương, hiện diện và lời chúc phúc bạn dành cho ${groomName} & ${brideName}.`,
+        `Cảm ơn sự yêu thương, hiện diện và lời chúc phúc mọi người dành cho ${groomName} & ${brideName}.`,
       signature:
         uiOverrides?.signature ??
         `${groomName} ♥ ${brideName}${dotDate ? ` · ${dotDate}` : ""}`,

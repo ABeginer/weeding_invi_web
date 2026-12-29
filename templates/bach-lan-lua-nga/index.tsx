@@ -53,8 +53,9 @@ const TEXT_MUTED = "#786D63";
 const CTA_GOLD = "#8C724A";
 const CTA_HOVER = "#735C3A";
 
-const TITLE_FONT = "'Playfair Display', Georgia, serif";
-const BODY_FONT = "'Be Vietnam Pro', sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const COUPLE_FONT = 'var(--font-great-vibes), "Great Vibes", cursive';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 /* ------------------------------------------------------------
    Hiệu ứng Ánh Sáng Champagne Dịu (ChampagneLightDust)
@@ -412,8 +413,8 @@ export default function BachLanLuaNgaTemplate({
             {/* Tên cặp đôi 3 dòng: Chú rể / & / Cô dâu */}
             <div className="my-3 space-y-0.5">
               <h1
-                className="text-2xl sm:text-3xl font-normal tracking-wide text-[#3A322C] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-2xl sm:text-3xl font-normal tracking-normal text-[#3A322C] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {groomName}
               </h1>
@@ -428,8 +429,8 @@ export default function BachLanLuaNgaTemplate({
                 <span className="h-px w-6 bg-[#C8AD7F]/40" />
               </div>
               <h1
-                className="text-2xl sm:text-3xl font-normal tracking-wide text-[#3A322C] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-2xl sm:text-3xl font-normal tracking-normal text-[#3A322C] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {brideName}
               </h1>
@@ -510,8 +511,8 @@ export default function BachLanLuaNgaTemplate({
             {/* Tên cặp đôi 3 dòng nghệ thuật */}
             <div className="mt-2 mb-3 space-y-1">
               <h1
-                className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-wide text-[#3A322C] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-normal text-[#3A322C] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {groomName}
               </h1>
@@ -526,8 +527,8 @@ export default function BachLanLuaNgaTemplate({
                 <span className="h-px w-10 sm:w-16 bg-[#C8AD7F]/40" />
               </div>
               <h1
-                className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-wide text-[#3A322C] break-words"
-                style={{ fontFamily: TITLE_FONT }}
+                className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-normal text-[#3A322C] break-words"
+                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
               >
                 {brideName}
               </h1>
@@ -563,7 +564,7 @@ export default function BachLanLuaNgaTemplate({
                   />
                   <p
                     className="font-serif text-lg sm:text-xl font-normal text-[#3A322C]"
-                    style={{ fontFamily: TITLE_FONT }}
+                    style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                   >
                     {groomName} &amp; {brideName}
                   </p>
@@ -659,7 +660,7 @@ export default function BachLanLuaNgaTemplate({
                           </p>
                           <p
                             className="text-lg sm:text-xl font-normal text-[#3A322C] mt-0.5"
-                            style={{ fontFamily: TITLE_FONT }}
+                            style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                           >
                             {data.couple?.brideFullName || brideName}
                           </p>
@@ -682,7 +683,7 @@ export default function BachLanLuaNgaTemplate({
                           </p>
                           <p
                             className="text-lg sm:text-xl font-normal text-[#3A322C] mt-0.5"
-                            style={{ fontFamily: TITLE_FONT }}
+                            style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                           >
                             {data.couple?.groomFullName || groomName}
                           </p>
@@ -708,7 +709,7 @@ export default function BachLanLuaNgaTemplate({
                           </p>
                           <p
                             className="text-lg sm:text-xl font-normal text-[#3A322C] mt-0.5"
-                            style={{ fontFamily: TITLE_FONT }}
+                            style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                           >
                             {data.couple?.groomFullName || groomName}
                           </p>
@@ -731,7 +732,7 @@ export default function BachLanLuaNgaTemplate({
                           </p>
                           <p
                             className="text-lg sm:text-xl font-normal text-[#3A322C] mt-0.5"
-                            style={{ fontFamily: TITLE_FONT }}
+                            style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                           >
                             {data.couple?.brideFullName || brideName}
                           </p>
@@ -777,7 +778,7 @@ export default function BachLanLuaNgaTemplate({
                               </div>
                               <p
                                 className="text-lg sm:text-xl font-normal text-[#3A322C] mt-4"
-                                style={{ fontFamily: TITLE_FONT }}
+                                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                               >
                                 {data.couple?.brideFullName || brideName}
                               </p>
@@ -798,7 +799,7 @@ export default function BachLanLuaNgaTemplate({
                               </div>
                               <p
                                 className="text-lg sm:text-xl font-normal text-[#3A322C] mt-4"
-                                style={{ fontFamily: TITLE_FONT }}
+                                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                               >
                                 {data.couple?.groomFullName || groomName}
                               </p>
@@ -822,7 +823,7 @@ export default function BachLanLuaNgaTemplate({
                               </div>
                               <p
                                 className="text-lg sm:text-xl font-normal text-[#3A322C] mt-4"
-                                style={{ fontFamily: TITLE_FONT }}
+                                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                               >
                                 {data.couple?.groomFullName || groomName}
                               </p>
@@ -843,7 +844,7 @@ export default function BachLanLuaNgaTemplate({
                               </div>
                               <p
                                 className="text-lg sm:text-xl font-normal text-[#3A322C] mt-4"
-                                style={{ fontFamily: TITLE_FONT }}
+                                style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
                               >
                                 {data.couple?.brideFullName || brideName}
                               </p>
@@ -1377,7 +1378,7 @@ export default function BachLanLuaNgaTemplate({
             </div>
             <p
               className="text-lg sm:text-xl font-normal text-[#3A322C]"
-              style={{ fontFamily: TITLE_FONT }}
+              style={{ fontFamily: COUPLE_FONT, fontSynthesis: "none" }}
             >
               {groomName} &amp; {brideName}
             </p>

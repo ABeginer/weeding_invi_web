@@ -311,9 +311,17 @@ export function InvitationExperienceProvider({
       if (!targetEl) return;
       const prevBehavior = targetEl.style.scrollBehavior;
       targetEl.style.scrollBehavior = "auto";
+      const prevBodyBehavior =
+        !container && typeof document !== "undefined" ? document.body.style.scrollBehavior : "";
+      if (!container && typeof document !== "undefined") {
+        document.body.style.scrollBehavior = "auto";
+      }
       behaviorOverridden = true;
       restoreScrollBehaviorRef.current = () => {
         targetEl.style.scrollBehavior = prevBehavior;
+        if (!container && typeof document !== "undefined") {
+          document.body.style.scrollBehavior = prevBodyBehavior;
+        }
       };
     };
 
@@ -330,7 +338,7 @@ export function InvitationExperienceProvider({
         lastMaxMeasureAt = currentTime;
       } else if (
         hasSeenScrollable &&
-        (currentTime - lastMaxMeasureAt >= 1000 || virtualY >= cachedMaxScroll - 40)
+        (currentTime - lastMaxMeasureAt >= 3000 || virtualY >= cachedMaxScroll - 240)
       ) {
         cachedMaxScroll = measureMaxScroll(cachedContainer);
         lastMaxMeasureAt = currentTime;
@@ -362,7 +370,7 @@ export function InvitationExperienceProvider({
 
       const rawDt = (currentTime - lastTimeRef.current) / 1000;
       lastTimeRef.current = currentTime;
-      const safeDelta = Math.min(Math.max(rawDt, 0), 0.034);
+      const safeDelta = Math.min(Math.max(rawDt, 0), 0.05);
 
       virtualY = Math.min(maxScroll, virtualY + SPEED_PX_PER_SEC * safeDelta);
 
@@ -370,7 +378,12 @@ export function InvitationExperienceProvider({
         if (container) {
           container.scrollTop = virtualY;
         } else if (typeof window !== "undefined") {
-          window.scrollTo(0, virtualY);
+          const se = document.scrollingElement as HTMLElement | null;
+          if (se) {
+            se.scrollTop = virtualY;
+          } else {
+            window.scrollTo(0, virtualY);
+          }
         }
         lastAppliedY = virtualY;
       }
@@ -805,12 +818,17 @@ export function FloatingExperienceControls({
   return (
     <nav
       aria-label="Điều khiển trải nghiệm thiệp"
+      style={{
+        transform: "translate3d(0,0,0)",
+        WebkitBackfaceVisibility: "hidden",
+        backfaceVisibility: "hidden",
+      }}
       className={cn(
         "fixed right-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 flex flex-col items-center gap-2.5 sm:right-6 sm:bottom-6 touch-manipulation",
         hideOnDesktop && "lg:hidden",
       )}
     >
-      {/* Nút Auto-Scroll (Bật / Tạm dừng cuộn tự động) */}
+      {/* Nút Auto-Scroll (Bật / Tạm dừng cuộn tự động — nền đặc chống giật Gaussian blur trên iOS WKWebView) */}
       <button
         type="button"
         onClick={toggleAutoScroll}
@@ -818,29 +836,22 @@ export function FloatingExperienceControls({
         aria-label={isAutoScrolling ? "Tạm dừng cuộn tự động" : "Bật cuộn tự động"}
         title={isAutoScrolling ? "Tạm dừng cuộn" : "Cuộn tự động"}
         className={cn(
-          "group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border text-xs font-medium shadow-lg backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 sm:h-12 sm:w-12",
+          "group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border text-xs font-medium shadow-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 sm:h-12 sm:w-12",
           isAutoScrolling
-            ? "border-amber-400/50 bg-stone-900/90 text-amber-300 shadow-[0_4px_16px_rgba(251,191,36,0.25)] hover:bg-stone-900"
-            : "border-white/20 bg-stone-900/75 text-stone-300 shadow-md hover:border-white/40 hover:bg-stone-900/90 hover:text-white",
+            ? "border-amber-400/70 bg-[#1C1A17]/92 text-amber-300 shadow-[0_4px_14px_rgba(0,0,0,0.28)] hover:bg-[#1C1A17]"
+            : "border-white/25 bg-[#1C1A17]/86 text-stone-200 shadow-md hover:border-white/45 hover:bg-[#1C1A17] hover:text-white",
         )}
       >
-        {isAutoScrolling ? (
-          <div className="relative flex items-center justify-center">
-            <span
-              aria-hidden="true"
-              className="absolute -inset-1 animate-ping rounded-full bg-amber-400/20 motion-reduce:hidden"
-            />
-            <ChevronsDown className="relative h-5 w-5 animate-bounce motion-reduce:animate-none" aria-hidden="true" />
-          </div>
-        ) : (
-          <ChevronsDown className="h-5 w-5 opacity-75 group-hover:opacity-100" aria-hidden="true" />
-        )}
-        <span className="pointer-events-none absolute right-full mr-2.5 hidden whitespace-nowrap rounded-lg bg-stone-900/90 px-2.5 py-1 text-xs text-stone-100 shadow-md backdrop-blur-sm sm:group-hover:inline-block">
+        <ChevronsDown
+          className={cn("relative h-5 w-5", isAutoScrolling ? "text-amber-300" : "opacity-85 group-hover:opacity-100")}
+          aria-hidden="true"
+        />
+        <span className="pointer-events-none absolute right-full mr-2.5 hidden whitespace-nowrap rounded-lg bg-[#1C1A17]/95 px-2.5 py-1 text-xs text-stone-100 shadow-md sm:group-hover:inline-block">
           {isAutoScrolling ? "Tạm dừng cuộn" : "Cuộn tự động"}
         </span>
       </button>
 
-      {/* Nút Nhạc nền (Play / Pause) */}
+      {/* Nút Nhạc nền (Play / Pause — nền đặc chống lag compositor iOS) */}
       {audioAvailable && (
         <button
           type="button"
@@ -849,14 +860,14 @@ export function FloatingExperienceControls({
           aria-label={isMusicPlaying ? `Tắt nhạc nền: ${musicTitle}` : `Bật nhạc nền: ${musicTitle}`}
           title={isMusicPlaying ? `Tắt nhạc: ${musicTitle}` : `Bật nhạc: ${musicTitle}`}
           className={cn(
-            "group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border text-xs font-medium shadow-lg backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 sm:h-12 sm:w-12",
+            "group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border text-xs font-medium shadow-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 sm:h-12 sm:w-12",
             isMusicPlaying
-              ? "border-rose-400/50 bg-stone-900/90 text-rose-300 shadow-[0_4px_16px_rgba(244,63,94,0.25)] hover:bg-stone-900"
-              : "border-white/20 bg-stone-900/75 text-stone-300 shadow-md hover:border-white/40 hover:bg-stone-900/90 hover:text-white",
+              ? "border-rose-400/65 bg-[#1C1A17]/92 text-rose-300 shadow-[0_4px_14px_rgba(0,0,0,0.28)] hover:bg-[#1C1A17]"
+              : "border-white/25 bg-[#1C1A17]/86 text-stone-200 shadow-md hover:border-white/45 hover:bg-[#1C1A17] hover:text-white",
           )}
         >
           {isMusicPlaying ? (
-            <span className="relative flex items-center justify-center motion-safe:animate-[inv-spin-slow_6s_linear_infinite]">
+            <span className="relative flex items-center justify-center lg:motion-safe:animate-[inv-spin-slow_6s_linear_infinite]">
               <Disc3 className="h-5 w-5" aria-hidden="true" />
             </span>
           ) : (
@@ -868,7 +879,7 @@ export function FloatingExperienceControls({
               />
             </div>
           )}
-          <span className="pointer-events-none absolute right-full mr-2.5 hidden whitespace-nowrap rounded-lg bg-stone-900/90 px-2.5 py-1 text-xs text-stone-100 shadow-md backdrop-blur-sm sm:group-hover:inline-block">
+          <span className="pointer-events-none absolute right-full mr-2.5 hidden whitespace-nowrap rounded-lg bg-[#1C1A17]/95 px-2.5 py-1 text-xs text-stone-100 shadow-md sm:group-hover:inline-block">
             {isMusicPlaying ? "Tắt nhạc nền" : "Bật nhạc nền"}
           </span>
         </button>

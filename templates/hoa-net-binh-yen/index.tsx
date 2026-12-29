@@ -51,8 +51,8 @@ const OLIVE_INK = "#2A3026";
 const MOSS_MUTED = "#636B5D";
 const CHAMPAGNE_GOLD = "#C2B08F";
 
-const TITLE_FONT = "var(--font-cormorant), Georgia, serif";
-const BODY_FONT = "var(--font-be-vietnam), system-ui, sans-serif";
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const DEFAULT_DRESS_COLORS = [
   "#FAF9F6",
@@ -254,15 +254,23 @@ function KinfolkHeroAtelier({
 
       {useHeading ? (
         <h1
-          className="mt-4 font-light"
-          style={{ fontFamily: TITLE_FONT, color: OLIVE_INK }}
+          className="mt-4 px-2 font-normal leading-[1.25]"
+          style={{
+            fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+            color: OLIVE_INK,
+            fontSynthesis: "none",
+          }}
         >
           {nameBlock}
         </h1>
       ) : (
         <p
-          className="mt-4 font-light"
-          style={{ fontFamily: TITLE_FONT, color: OLIVE_INK }}
+          className="mt-4 px-2 font-normal leading-[1.25]"
+          style={{
+            fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+            color: OLIVE_INK,
+            fontSynthesis: "none",
+          }}
         >
           {nameBlock}
         </p>
@@ -1235,24 +1243,28 @@ export function HoaNetBinhYenTemplate({
                 </p>
 
                 <h1
-                  className="mt-3 font-light"
-                  style={{ fontFamily: TITLE_FONT, color: OLIVE_INK }}
+                  className="mt-3 px-2 font-normal leading-[1.25]"
+                  style={{
+                    fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+                    color: OLIVE_INK,
+                    fontSynthesis: "none",
+                  }}
                 >
                   <span
-                    className="block leading-[1.06] break-words not-italic"
-                    style={{ fontSize: "clamp(1.65rem, 6.8vw, 2.15rem)" }}
+                    className="block leading-[1.25] break-words"
+                    style={{ fontSize: "clamp(2rem, 8.2vw, 2.5rem)" }}
                   >
                     {groomName}
                   </span>
                   <span
-                    className="my-0.5 block text-lg font-light italic"
+                    className="my-0.5 block text-[0.58em] font-normal leading-none"
                     style={{ color: MOSS_MUTED }}
                   >
                     &amp;
                   </span>
                   <span
-                    className="block leading-[1.06] break-words italic"
-                    style={{ fontSize: "clamp(1.65rem, 6.8vw, 2.15rem)" }}
+                    className="block leading-[1.25] break-words"
+                    style={{ fontSize: "clamp(2rem, 8.2vw, 2.5rem)" }}
                   >
                     {brideName}
                   </span>

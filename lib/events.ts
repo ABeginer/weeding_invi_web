@@ -139,14 +139,9 @@ function sanitizeDirectionsUrl(raw: string | null | undefined): string | null {
 }
 
 /**
- * Tạo link Google Maps dẫn đường cho một sự kiện (chỉ nhận https:// từ domain bản đồ an toàn; nếu không hợp lệ thì tự tạo link tìm kiếm Google Maps)
+ * Trả về link Google Maps dẫn đường hợp lệ (https:// từ domain bản đồ an toàn) khi chủ tiệc đã nhập.
+ * Nếu không nhập link (hoặc link không hợp lệ) thì trả về `null` để ẩn nút chỉ đường.
  */
-export function getEventDirectionsUrl(event: WeddingEvent): string {
-  const safeUrl = sanitizeDirectionsUrl(event.mapDirectionsUrl);
-  if (safeUrl) {
-    return safeUrl;
-  }
-  const query = [event.venueName, event.venueAddress].filter(Boolean).join(" ");
-  if (!query) return "#";
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+export function getEventDirectionsUrl(event: WeddingEvent): string | null {
+  return sanitizeDirectionsUrl(event.mapDirectionsUrl);
 }

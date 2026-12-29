@@ -132,11 +132,15 @@ function Cover({
           </p>
 
           <p
-            className="mt-4 text-[32px] leading-[1.14] sm:text-[40px]"
-            style={{ fontFamily: "var(--font-playfair)", color: RED }}
+            className="mt-4 px-2 text-[38px] font-normal leading-[1.25] sm:text-[46px]"
+            style={{
+              fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+              color: RED,
+              fontSynthesis: "none",
+            }}
           >
             <span className="block">{groomName}</span>
-            <span className="my-1 block text-xl font-normal sm:text-2xl">&amp;</span>
+            <span className="my-0.5 block text-[0.58em] leading-none opacity-85">&amp;</span>
             <span className="block">{brideName}</span>
           </p>
 
@@ -238,12 +242,18 @@ function SaveTheDateHero({ data }: { data: WeddingTemplateProps["data"] }) {
         Lễ Thành Hôn
       </p>
       <p
-        className="mx-auto mt-4 max-w-[360px] break-words text-[clamp(27px,7vw,38px)] leading-[1.15]"
-        style={{ fontFamily: "var(--font-playfair)", color: INK, fontStyle: "italic" }}
+        className="mx-auto mt-4 flex max-w-[360px] flex-col items-center px-2 break-words text-[38px] font-normal leading-[1.25] sm:text-[46px]"
+        style={{
+          fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+          color: INK,
+          fontSynthesis: "none",
+        }}
       >
-        {data.couple.groomName}{" "}
-        <span className="mx-1 not-italic" style={{ color: RED }}>&amp;</span>{" "}
-        {data.couple.brideName}
+        <span className="block max-w-full break-words">{data.couple.groomName}</span>
+        <span className="my-0.5 block text-[0.58em] leading-none opacity-85" style={{ color: RED }}>
+          &amp;
+        </span>
+        <span className="block max-w-full break-words">{data.couple.brideName}</span>
       </p>
 
       <div className="relative mx-auto mt-8 w-full max-w-[340px] pb-10">
@@ -1097,8 +1107,12 @@ export default function NauToiGianTemplate(props: WeddingTemplateProps) {
           <footer className="mt-8 px-4 pb-8 text-center">
             <Heart className="mx-auto h-4 w-4" style={{ color: RED }} />
             <p
-              className="mt-2 text-xl"
-              style={{ fontFamily: "var(--font-playfair)", color: RED }}
+              className="mt-2 px-2 text-[28px] font-normal leading-[1.25]"
+              style={{
+                fontFamily: 'var(--font-alex-brush), "Alex Brush", cursive',
+                color: RED,
+                fontSynthesis: "none",
+              }}
             >
               {data.couple.groomName} &amp; {data.couple.brideName}
             </p>

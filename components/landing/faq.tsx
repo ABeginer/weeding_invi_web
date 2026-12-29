@@ -8,6 +8,26 @@ export interface FaqItem {
 
 export const FAQ_ITEMS: FaqItem[] = [
   {
+    question: "Inviwedd là gì?",
+    answer:
+      "Inviwedd là nền tảng tạo thiệp cưới online và thiệp cưới điện tử chuẩn lễ nghĩa Việt Nam. Bạn có thể tạo thiệp trong 5 phút, cá nhân hóa tên và xưng hô từng khách gửi qua Zalo, theo dõi xác nhận tham dự (RSVP), tích hợp mừng cưới VietQR, check-in mã QR theo bàn tiệc và chiếu ảnh khách chụp lên màn hình LED sảnh tiệc.",
+  },
+  {
+    question: "Inviwedd giá bao nhiêu? Gói Miễn phí, Standard và Pro khác nhau thế nào?",
+    answer:
+      "Inviwedd có 3 gói thanh toán một lần: Gói Miễn phí (0đ) tối đa 20 khách mời và 2 buổi lễ; Gói Standard (159.000đ, giá gốc 199.000đ) không giới hạn khách, tặng sẵn 2 thiệp riêng cho Nhà Trai & Nhà Gái, mở toàn bộ mẫu thiệp, tải nhạc MP3 riêng, 50 ảnh cưới HD, Album QR 30 ảnh, xuất Video 9:16 và lưu trữ 2 năm; Gói Pro (399.000đ, giá gốc 499.000đ) thêm vé mời số bàn & check-in QR, trình chiếu ảnh khách lên màn hình LED trực tiếp, mã PIN lễ tân, Album QR 300 ảnh và lưu trữ 3 năm.",
+  },
+  {
+    question: "Một gói Standard 159.000đ có tạo được 2 thiệp riêng cho Nhà Trai và Nhà Gái không?",
+    answer:
+      "Có. Khi nâng cấp gói Standard (159.000đ) hoặc Pro (399.000đ), bạn được tặng miễn phí ngay thiệp thứ 2 để tách riêng Lễ Thành Hôn (Nhà Trai) và Lễ Vu Quy (Nhà Gái) với giờ tiệc, địa điểm và thứ tự phụ huynh độc lập, đồng thời dùng chung toàn bộ ảnh cưới đã tải lên.",
+  },
+  {
+    question: "Inviwedd khác gì in thiệp giấy hoặc tự thiết kế bằng Canva?",
+    answer:
+      "Khác với ảnh tĩnh từ Canva hay thiệp giấy không sửa được sau khi in, thiệp Inviwedd tự động đổi xưng hô theo vai vế cho từng link gửi Zalo, cho phép cập nhật giờ/địa điểm tức thì, tích hợp bản đồ Google Maps, thu thập phản hồi RSVP, xuất Excel danh sách khách và hỗ trợ check-in QR tại sảnh tiệc. Bạn vẫn nên kết hợp 30%–40% thiệp giấy cho ông bà, họ hàng lớn tuổi và dùng thiệp online cho 60%–70% bạn bè, đồng nghiệp ở xa.",
+  },
+  {
     question: "Dữ liệu được lưu bao lâu?",
     answer:
       "Gói Miễn phí lưu 6 tháng, gói Standard lưu 2 năm và gói Pro lưu 3 năm. Bạn có thể nâng cấp bất cứ lúc nào để giữ thiệp lâu hơn.",
@@ -20,7 +40,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Thanh toán như thế nào?",
     answer:
-      "Chuyển khoản ngân hàng qua mã VietQR (PayOS), hệ thống tự động kích hoạt ngay sau 1–3 giây khi nhận được giao dịch.",
+      "Chuyển khoản ngân hàng qua mã VietQR tự động, hệ thống kích hoạt gói ngay sau 1–3 giây khi nhận được giao dịch.",
   },
   {
     question: "Khách có cần tài khoản để xem thiệp không?",
@@ -50,7 +70,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Dùng thử gói Miễn phí (20 khách) rồi nâng cấp có phải tạo lại thiệp không?",
     answer:
-      "Không. Toàn bộ nội dung thiệp, danh sách khách đã nhập, phản hồi RSVP và các đường link đã gửi đều được giữ nguyên 100% khi bạn nâng cấp lên Standard hoặc Pro.",
+      "Không. Toàn bộ nội dung thiệp, danh sách khách đã nhập, phản hồi tham dự và các đường link đã gửi đều được giữ nguyên 100% khi bạn nâng cấp lên Standard hoặc Pro.",
   },
 ];
 

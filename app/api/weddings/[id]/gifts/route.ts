@@ -5,7 +5,7 @@ import { fetchAllRows } from "@/lib/server/pagination";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { db } from "@/lib/server/supabase";
 import { isUuid } from "@/lib/server/validate";
-import { getOwnedWedding } from "@/lib/server/weddings";
+import { getEditableWedding, getReadableWedding } from "@/lib/server/weddings";
 import {
   GIFT_NOTE_MAX,
   parseGiftAmount,
@@ -19,7 +19,7 @@ const PLAN_LOCKED_MESSAGE =
 
 export const GET = authRoute<Ctx>(async (_req, user, { params }) => {
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getReadableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!isPaid(wedding.plan)) return fail(PLAN_LOCKED_MESSAGE, 403);
 
@@ -50,7 +50,7 @@ export const POST = authRoute<Ctx>(async (req, user, { params }) => {
   if (!limited.ok) return tooManyRequests(limited);
 
   const { id } = await params;
-  const wedding = await getOwnedWedding(id, user.id);
+  const wedding = await getEditableWedding(id, user);
   if (!wedding) return fail("Không tìm thấy thiệp cưới.", 404);
   if (!isPaid(wedding.plan)) return fail(PLAN_LOCKED_MESSAGE, 403);
 

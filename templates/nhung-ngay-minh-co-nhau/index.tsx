@@ -50,9 +50,9 @@ const ACCENT_PINK_DEEP = "#C28F87";
 const ACCENT_SAGE = "#9BA391";
 const BORDER_HAIRLINE = "rgba(162, 142, 122, 0.34)";
 
-const TITLE_FONT = 'var(--font-newsreader), "Newsreader", Georgia, serif';
-const HAND_FONT = 'var(--font-mali), "Mali", cursive, sans-serif';
-const MONO_FONT = 'var(--font-courier-prime), "Courier Prime", monospace';
+const TITLE_FONT = 'var(--font-playfair), "Playfair Display", Georgia, serif';
+const HAND_FONT = 'var(--font-alex-brush), "Alex Brush", cursive';
+const MONO_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 const BODY_FONT = 'var(--font-be-vietnam), "Be Vietnam Pro", sans-serif';
 
 const COVER_FINISH_MS = 1500;
@@ -633,61 +633,61 @@ function DiaryStoryTimeline({
           animate={stackInView ? { x: [0, -6, 0] } : { x: 0 }}
           transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 2.3, ease: "easeInOut" }}
         >
-        <button
-          type="button"
-          onClick={handleNextCard}
-          data-story-note={safeIdx}
-          aria-label={`Chuyển sang kỷ niệm tiếp theo (${code}/${totalStr})`}
-          className="group relative z-10 w-full cursor-pointer touch-manipulation bg-[#FAF9F5] p-2.5 pb-6 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C28F87]"
-          style={{
-            boxShadow: PAPER_CONTACT_SHADOW,
-            transform: `rotate(${safeIdx % 2 === 0 ? "-1.8deg" : "1.6deg"})`,
-            transition: reducedMotion
-              ? "none"
-              : "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)",
-          }}
-        >
-          <img
-            src={tapeAsset}
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            className="pointer-events-none absolute -top-2.5 left-1/2 z-20 h-5 w-20 -translate-x-1/2 rotate-2 object-contain opacity-92"
-          />
-          <img
-            src={`${ASSET_BASE}/paper-clip-vintage.webp`}
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            className="pointer-events-none absolute -top-4 right-3 z-20 h-9 w-auto rotate-12 object-contain"
-          />
-
-          <div className="relative aspect-[4/4.2] w-full overflow-hidden bg-[#EBE5D9]">
+          <button
+            type="button"
+            onClick={handleNextCard}
+            data-story-note={safeIdx}
+            aria-label={`Chuyển sang kỷ niệm tiếp theo (${code}/${totalStr})`}
+            className="group relative z-10 w-full cursor-pointer touch-manipulation bg-[#FAF9F5] p-2.5 pb-6 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C28F87]"
+            style={{
+              boxShadow: PAPER_CONTACT_SHADOW,
+              transform: `rotate(${safeIdx % 2 === 0 ? "-1.8deg" : "1.6deg"})`,
+              transition: reducedMotion
+                ? "none"
+                : "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          >
             <img
-              src={photoUrl}
-              alt={current.title || `Ngày ${code}`}
+              src={tapeAsset}
+              alt=""
+              aria-hidden="true"
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.03]"
+              className="pointer-events-none absolute -top-2.5 left-1/2 z-20 h-5 w-20 -translate-x-1/2 rotate-2 object-contain opacity-92"
             />
-            <span
-              className="absolute left-2 top-2 rounded-xs bg-[#FAF9F5]/92 px-2 py-0.5 text-[11px]"
-              style={{ fontFamily: HAND_FONT, color: ACCENT_PINK_DEEP }}
-            >
-              Ngày {code}
-              {current.year ? ` · ${current.year}` : ""}
-            </span>
-          </div>
+            <img
+              src={`${ASSET_BASE}/paper-clip-vintage.webp`}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              className="pointer-events-none absolute -top-4 right-3 z-20 h-9 w-auto rotate-12 object-contain"
+            />
 
-          <span
-            className="mt-2 block text-center text-xs"
-            style={{ fontFamily: HAND_FONT, color: TEXT_SECONDARY }}
-          >
-            {marginCaption}
-          </span>
-        </button>
+            <div className="relative aspect-[4/4.2] w-full overflow-hidden bg-[#EBE5D9]">
+              <img
+                src={photoUrl}
+                alt={current.title || `Ngày ${code}`}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+              <span
+                className="absolute left-2 top-2 rounded-xs bg-[#FAF9F5]/92 px-2 py-0.5 text-[11px]"
+                style={{ fontFamily: HAND_FONT, color: ACCENT_PINK_DEEP }}
+              >
+                Ngày {code}
+                {current.year ? ` · ${current.year}` : ""}
+              </span>
+            </div>
+
+            <span
+              className="mt-2 block text-center text-xs"
+              style={{ fontFamily: HAND_FONT, color: TEXT_SECONDARY }}
+            >
+              {marginCaption}
+            </span>
+          </button>
         </m.div>
       </div>
 
@@ -1483,22 +1483,25 @@ export function NhungNgayMinhCoNhauTemplate({
                     />
                   </div>
 
-                  {/* Tên cặp đôi viết ở chân Polaroid */}
+                  {/* Tên cặp đôi viết ở chân Polaroid (Chú rể / & / Cô dâu mỗi phần 1 hàng) */}
                   <div className="mt-2.5 px-1">
                     <h2
-                      className="font-normal leading-[1.15] tracking-wide"
+                      className="font-normal leading-[1.12] tracking-wide"
                       style={{
                         fontFamily: TITLE_FONT,
                         fontSynthesis: "none",
                         color: TEXT_PRIMARY,
-                        fontSize: "clamp(1.26rem, 5.4vw, 1.68rem)",
+                        fontSize: "clamp(1.2rem, 5vw, 1.56rem)",
                       }}
                     >
-                      {groomName}{" "}
-                      <span className="italic" style={{ color: ACCENT_PINK_DEEP }}>
+                      <span className="block">{groomName}</span>
+                      <span
+                        className="my-0.5 block text-[0.82em] italic"
+                        style={{ color: ACCENT_PINK_DEEP }}
+                      >
                         &amp;
-                      </span>{" "}
-                      {brideName}
+                      </span>
+                      <span className="block">{brideName}</span>
                     </h2>
                   </div>
 
@@ -1655,116 +1658,116 @@ export function NhungNgayMinhCoNhauTemplate({
                     ease: "easeInOut",
                   }}
                 >
-                <div
-                  className="relative aspect-[4/4.8] w-full cursor-pointer"
-                  onClick={handleToggleHeroFlip}
-                  style={{
-                    transformStyle: "preserve-3d",
-                    WebkitTransformStyle: "preserve-3d",
-                    transform: heroFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
-                    transition: reduce
-                      ? "transform 0.05s"
-                      : "transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)",
-                  }}
-                >
-                  {/* Mặt trước: Ảnh cưới Polaroid dán băng keo beige & tem ngày kiểu film */}
                   <div
-                    className={cn(
-                      "absolute inset-0 z-10 flex flex-col bg-[#FAF9F5] p-3 pb-5 transition-opacity duration-150",
-                      heroFlipped ? "pointer-events-none opacity-0 delay-150" : "pointer-events-auto opacity-100 delay-150",
-                    )}
+                    className="relative aspect-[4/4.8] w-full cursor-pointer"
+                    onClick={handleToggleHeroFlip}
                     style={{
-                      boxShadow: PAPER_CONTACT_SHADOW,
-                      transform: "translateZ(1px)",
-                      backfaceVisibility: "hidden",
-                      WebkitBackfaceVisibility: "hidden",
+                      transformStyle: "preserve-3d",
+                      WebkitTransformStyle: "preserve-3d",
+                      transform: heroFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                      transition: reduce
+                        ? "transform 0.05s"
+                        : "transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)",
                     }}
                   >
-                    <img
-                      src={`${ASSET_BASE}/washi-tape-beige.webp`}
-                      alt=""
-                      aria-hidden="true"
-                      loading="eager"
-                      decoding="async"
-                      className="pointer-events-none absolute -top-2.5 left-1/2 z-20 h-5 w-20 -translate-x-1/2 object-contain opacity-92"
-                    />
-                    <div className="relative flex-1 overflow-hidden bg-[#EBE5D9]">
+                    {/* Mặt trước: Ảnh cưới Polaroid dán băng keo beige & tem ngày kiểu film */}
+                    <div
+                      className={cn(
+                        "absolute inset-0 z-10 flex flex-col bg-[#FAF9F5] p-3 pb-5 transition-opacity duration-150",
+                        heroFlipped ? "pointer-events-none opacity-0 delay-150" : "pointer-events-auto opacity-100 delay-150",
+                      )}
+                      style={{
+                        boxShadow: PAPER_CONTACT_SHADOW,
+                        transform: "translateZ(1px)",
+                        backfaceVisibility: "hidden",
+                        WebkitBackfaceVisibility: "hidden",
+                      }}
+                    >
                       <img
-                        src={heroPhotoUrl}
-                        alt={`${groomFullName} & ${brideFullName}`}
+                        src={`${ASSET_BASE}/washi-tape-beige.webp`}
+                        alt=""
+                        aria-hidden="true"
                         loading="eager"
                         decoding="async"
-                        className="h-full w-full object-cover object-[50%_20%] saturate-[0.92] contrast-[0.98]"
+                        className="pointer-events-none absolute -top-2.5 left-1/2 z-20 h-5 w-20 -translate-x-1/2 object-contain opacity-92"
                       />
+                      <div className="relative flex-1 overflow-hidden bg-[#EBE5D9]">
+                        <img
+                          src={heroPhotoUrl}
+                          alt={`${groomFullName} & ${brideFullName}`}
+                          loading="eager"
+                          decoding="async"
+                          className="h-full w-full object-cover object-[50%_20%] saturate-[0.92] contrast-[0.98]"
+                        />
+                      </div>
+                      <div className="mt-2.5 flex items-center justify-between px-1">
+                        <span
+                          className="text-xs"
+                          style={{ fontFamily: HAND_FONT, color: TEXT_SECONDARY }}
+                        >
+                          Ngày chung đôi
+                        </span>
+                        <span
+                          className="text-[11px] font-bold tracking-[0.14em]"
+                          style={{ fontFamily: MONO_FONT, color: ACCENT_PINK_DEEP }}
+                        >
+                          {dateDot}
+                        </span>
+                      </div>
                     </div>
-                    <div className="mt-2.5 flex items-center justify-between px-1">
+
+                    {/* Mặt sau: Lời viết tay Mali, quote, trái tim bút chì SVG */}
+                    <div
+                      className={cn(
+                        "absolute inset-0 flex flex-col items-center justify-center border border-dashed bg-[#FAF9F5] px-6 py-8 text-center transition-opacity duration-150",
+                        heroFlipped ? "pointer-events-auto opacity-100 delay-150" : "pointer-events-none opacity-0 delay-150",
+                      )}
+                      style={{
+                        borderColor: BORDER_HAIRLINE,
+                        boxShadow: PAPER_CONTACT_SHADOW,
+                        transform: "rotateY(180deg) translateZ(1px)",
+                        backfaceVisibility: "hidden",
+                        WebkitBackfaceVisibility: "hidden",
+                      }}
+                    >
                       <span
-                        className="text-xs"
-                        style={{ fontFamily: HAND_FONT, color: TEXT_SECONDARY }}
-                      >
-                        Ngày chung đôi
-                      </span>
-                      <span
-                        className="text-[11px] font-bold tracking-[0.14em]"
+                        className="text-[11px] font-bold tracking-[0.2em]"
                         style={{ fontFamily: MONO_FONT, color: ACCENT_PINK_DEEP }}
                       >
                         {dateDot}
                       </span>
+
+                      <p
+                        className="mt-4 text-lg"
+                        style={{ fontFamily: HAND_FONT, color: ACCENT_PINK_DEEP }}
+                      >
+                        Nhắn gửi bạn thương
+                      </p>
+
+                      <PencilHeartUnderline animateOnView={false} />
+
+                      <p
+                        className="mt-4 text-sm italic leading-[1.78]"
+                        style={{
+                          fontFamily: TITLE_FONT,
+                          fontSynthesis: "none",
+                          color: TEXT_PRIMARY,
+                        }}
+                      >
+                        &ldquo;
+                        {data.quote ||
+                          "Giữa hàng ngàn khoảnh khắc vội qua, tụi mình chọn giữ từng bức ảnh chụp lấy liền để kể lại câu chuyện chung đôi."}
+                        &rdquo;
+                      </p>
+
+                      <span
+                        className="mt-5 text-sm"
+                        style={{ fontFamily: HAND_FONT, color: TEXT_SECONDARY }}
+                      >
+                        — {coupleDisplayName} —
+                      </span>
                     </div>
                   </div>
-
-                  {/* Mặt sau: Lời viết tay Mali, quote, trái tim bút chì SVG */}
-                  <div
-                    className={cn(
-                      "absolute inset-0 flex flex-col items-center justify-center border border-dashed bg-[#FAF9F5] px-6 py-8 text-center transition-opacity duration-150",
-                      heroFlipped ? "pointer-events-auto opacity-100 delay-150" : "pointer-events-none opacity-0 delay-150",
-                    )}
-                    style={{
-                      borderColor: BORDER_HAIRLINE,
-                      boxShadow: PAPER_CONTACT_SHADOW,
-                      transform: "rotateY(180deg) translateZ(1px)",
-                      backfaceVisibility: "hidden",
-                      WebkitBackfaceVisibility: "hidden",
-                    }}
-                  >
-                    <span
-                      className="text-[11px] font-bold tracking-[0.2em]"
-                      style={{ fontFamily: MONO_FONT, color: ACCENT_PINK_DEEP }}
-                    >
-                      {dateDot}
-                    </span>
-
-                    <p
-                      className="mt-4 text-lg"
-                      style={{ fontFamily: HAND_FONT, color: ACCENT_PINK_DEEP }}
-                    >
-                      Nhắn gửi bạn thương
-                    </p>
-
-                    <PencilHeartUnderline animateOnView={false} />
-
-                    <p
-                      className="mt-4 text-sm italic leading-[1.78]"
-                      style={{
-                        fontFamily: TITLE_FONT,
-                        fontSynthesis: "none",
-                        color: TEXT_PRIMARY,
-                      }}
-                    >
-                      &ldquo;
-                      {data.quote ||
-                        "Giữa hàng ngàn khoảnh khắc vội qua, tụi mình chọn giữ từng bức ảnh chụp lấy liền để kể lại câu chuyện chung đôi."}
-                      &rdquo;
-                    </p>
-
-                    <span
-                      className="mt-5 text-sm"
-                      style={{ fontFamily: HAND_FONT, color: TEXT_SECONDARY }}
-                    >
-                      — {coupleDisplayName} —
-                    </span>
-                  </div>
-                </div>
                 </m.div>
               </div>
 
@@ -2096,6 +2099,7 @@ export function NhungNgayMinhCoNhauTemplate({
                                     </p>
                                   )}
 
+                                  {directionsHref && (
                                   <a
                                     href={directionsHref}
                                     target="_blank"
@@ -2106,6 +2110,7 @@ export function NhungNgayMinhCoNhauTemplate({
                                     <PencilPinIcon />
                                     <span>Xem bản đồ</span>
                                   </a>
+                                  )}
                                 </div>
 
                                 {/* Cuống vé bên phải ngăn bằng đường đục lỗ nét đứt */}
